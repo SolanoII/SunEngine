@@ -52,6 +52,7 @@ namespace SunEngine {
         int64_t energy = 0;       // valuta principale: a fine partita meta' dei punti studio guadagnati
         int64_t blackStone = 0;   // "Pietra Nera": valuta premium (a pagamento)
         bool vip = false;         // VIP (negozio, 1000 Pietra Nera): +25% di punti studio ed energia a fine partita
+        int  garageUpgrades = 0;  // ampliamenti del garage comprati nel negozio (+5 posti ciascuno)
 
         // --- Progressione ---
         // Punti studio per TIPO di unita' (id blueprint): si guadagnano giocando con quell'unita' e si
@@ -109,7 +110,7 @@ namespace SunEngine {
                               {"cameraShake", cameraShake}, {"hitStop", hitStop}, {"lookMode", lookMode},
                               {"netId", std::to_string(netId)}, {"netName", netName}, {"netServer", netServer} };
             j["currency"] = { {"energy", energy}, {"blackStone", blackStone} };
-            j["shop"] = { {"vip", vip} };
+            j["shop"] = { {"vip", vip}, {"garageUpgrades", garageUpgrades} };
             // std::map per ottenere un ordine stabile (serve al confronto "e' cambiato qualcosa?")
             nlohmann::json w = nlohmann::json::object();
             std::vector<std::string> keys;
@@ -184,7 +185,10 @@ namespace SunEngine {
                     for (const auto& v : r["researchedNodes"]) if (v.is_string()) p.researchedNodes.insert(v.get<std::string>());
                 }
             }
-            if (j.contains("shop") && j["shop"].is_object()) p.vip = j["shop"].value("vip", false);
+            if (j.contains("shop") && j["shop"].is_object()) {
+                p.vip = j["shop"].value("vip", false);
+                p.garageUpgrades = std::max(0, j["shop"].value("garageUpgrades", 0));
+            }
             if (j.contains("story") && j["story"].is_object()) p.story = j["story"];
             if (j.contains("looks") && j["looks"].is_array())
                 for (const auto& v : j["looks"]) if (v.is_string()) p.looksOwned.insert(v.get<std::string>());

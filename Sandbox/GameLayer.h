@@ -1050,7 +1050,15 @@ namespace SunEngine {
         float m_GarageCamDistSmooth = 3.2f;   // distanza attuale (si allarga coi compagni di squadra)
 
         std::vector<TrainedUnit> m_PlayerRoster;
-        const int MAX_ROSTER_SIZE = 10;
+        // Posti nel garage: 10 di base, +5 per ogni ampliamento comprato nel negozio
+        static constexpr int kBaseRosterSize = 10;
+        static constexpr int kGarageSlotsPerUpgrade = 5;
+        int MaxRosterSize() const { return kBaseRosterSize + kGarageSlotsPerUpgrade * std::max(0, m_Profile.garageUpgrades); }
+        // Prezzo in Pietra Nera dell'ampliamento numero n (da 0): 100, 200, 400, 600, 800, poi sempre 1000
+        static int64_t GarageUpgradePrice(int n) {
+            static constexpr int64_t kPrices[] = { 100, 200, 400, 600, 800 };
+            return n < 5 ? kPrices[std::max(0, n)] : 1000;
+        }
         int m_SelectedVaultIndex = 0;
 
         bool m_ShowRecruitModal = false;

@@ -1873,7 +1873,7 @@ namespace SunEngine {
         try {
             for (const auto& u : m_Profile.roster) {
                 if (!u.is_object()) continue;
-                if (static_cast<int>(loaded.size()) >= MAX_ROSTER_SIZE) break;
+                if (static_cast<int>(loaded.size()) >= MaxRosterSize()) break;
 
                 TrainedUnit t;
                 t.blueprintId = u.value("blueprintId", std::string());
@@ -7257,7 +7257,7 @@ namespace SunEngine {
             for (const auto& faction : m_ResearchTree.GetFactions()) {
                 for (const auto& n : faction.nodes) {
                     if (!n.parentId.empty() || n.premium || !BlueprintManager::Get().GetUnit(n.unitId)) continue;   // le unita' d'elite si comprano
-                    if (static_cast<int>(m_PlayerRoster.size()) >= MAX_ROSTER_SIZE) break;
+                    if (static_cast<int>(m_PlayerRoster.size()) >= MaxRosterSize()) break;
                     m_PlayerRoster.push_back(TrainedUnit{ n.defaultName, n.unitId,
                         glm::vec4(n.color[0], n.color[1], n.color[2], n.color[3]) });
                     m_PlayerRoster.back().ApplyDefaultLoadout();
@@ -7278,7 +7278,7 @@ namespace SunEngine {
 
     // Addebita l'energia e aggiunge una nuova unita' al garage.
     bool GameLayer::PurchaseResearchedUnit(const ResearchNode& node) {
-        if (static_cast<int>(m_PlayerRoster.size()) >= MAX_ROSTER_SIZE) return false;
+        if (static_cast<int>(m_PlayerRoster.size()) >= MaxRosterSize()) return false;
         if (!BlueprintManager::Get().GetUnit(node.unitId)) return false;
         if (!m_ResearchTree.Pay(m_Profile, node)) return false;
 
@@ -7931,7 +7931,7 @@ namespace SunEngine {
                 ImGui::Spacing();
                 Ui::Currency("COSTO", static_cast<long long>(n.premiumCost), Ui::Col::Amethyst);
                 const bool canPay = m_Profile.blackStone >= n.premiumCost;
-                const bool roomLeft = static_cast<int>(m_PlayerRoster.size()) < MAX_ROSTER_SIZE;
+                const bool roomLeft = static_cast<int>(m_PlayerRoster.size()) < MaxRosterSize();
                 char label[96];
                 std::snprintf(label, sizeof(label), "SBLOCCA   %lld VANGUARDIO", static_cast<long long>(n.premiumCost));
                 if (Ui::Button(label, ImVec2(actionW - 40.0f, 40.0f), Ui::Btn::Primary, bp != nullptr && canPay && roomLeft)) {
@@ -7988,11 +7988,11 @@ namespace SunEngine {
                 // Fase 2: acquisto con energia -> nuova unita' nel garage (l'unita' d'elite e' una sola)
                 int ownedHere = 0;
                 for (const auto& u : m_PlayerRoster) ownedHere += (u.blueprintId == n.unitId ? 1 : 0);
-                const bool roomLeft = static_cast<int>(m_PlayerRoster.size()) < MAX_ROSTER_SIZE && !(n.premium && ownedHere > 0);
+                const bool roomLeft = static_cast<int>(m_PlayerRoster.size()) < MaxRosterSize() && !(n.premium && ownedHere > 0);
                 const bool canPay = m_Profile.energy >= n.purchaseCost;
                 ImGui::TextColored(Ui::Col::Ash, "Unita' in garage");
                 ImGui::SameLine();
-                ImGui::TextColored(static_cast<int>(m_PlayerRoster.size()) < MAX_ROSTER_SIZE ? Ui::Col::Bone : Ui::Col::Ember, "%d / %d", static_cast<int>(m_PlayerRoster.size()), MAX_ROSTER_SIZE);
+                ImGui::TextColored(static_cast<int>(m_PlayerRoster.size()) < MaxRosterSize() ? Ui::Col::Bone : Ui::Col::Ember, "%d / %d", static_cast<int>(m_PlayerRoster.size()), MaxRosterSize());
                 ImGui::Spacing();
                 char label[96];
                 std::snprintf(label, sizeof(label), "ACQUISTA UNITA'   %lld ENERGIA", static_cast<long long>(n.purchaseCost));
@@ -8112,6 +8112,43 @@ namespace SunEngine {
         ImGui::EndChild();
         ImGui::PopStyleColor();
 
+        // ---- Ampliamento del garage: +5 posti, prezzo crescente (100, 200, 400, 600, 800, poi sempre 1000) ----
+        ImGui::SameLine(0.0f, 24.0f);
+        {
+            const ImVec2 a = ImGui::GetCursorScreenPos(), b(a.x + 440.0f, a.y + 210.0f);
+            ImDrawList* dl = ImGui::GetWindowDrawList();
+            Ui::ChamferRect(dl, a, b, 16.0f, IM_COL32(16, 14, 18, 240), Ui::U32(Ui::Col::Amethyst, 0.9f), 1.5f);
+        }
+        ImGui::PushStyleColor(ImGuiCol_ChildBg, ImVec4(0.0f, 0.0f, 0.0f, 0.0f));
+        ImGui::BeginChild("##garageslots", ImVec2(440, 210), false);
+        ImGui::SetCursorPos(ImVec2(18.0f, 14.0f));
+        ImGui::BeginGroup();
+        Ui::Title("POSTI IN GARAGE", Ui::Col::Bone);
+        {
+            const int bought = std::max(0, m_Profile.garageUpgrades);
+            const int64_t price = GarageUpgradePrice(bought);
+            ImGui::PushTextWrapPos(400.0f);
+            ImGui::TextColored(Ui::Col::Ash, "+%d posti per le unita' nel garage, per sempre.", kGarageSlotsPerUpgrade);
+            ImGui::PopTextWrapPos();
+            ImGui::TextColored(Ui::Col::Bone, "Posti: %d   (unita' nel garage: %d)", MaxRosterSize(), static_cast<int>(m_PlayerRoster.size()));
+            ImGui::TextColored(Ui::Col::Ash, "Ampliamenti comprati: %d", bought);
+            ImGui::Spacing();
+            const bool canBuy = m_Profile.blackStone >= price;
+            char label[80];
+            std::snprintf(label, sizeof(label), "+%d POSTI   %lld VANGUARDIO", kGarageSlotsPerUpgrade, static_cast<long long>(price));
+            if (Ui::Button(label, ImVec2(400.0f, 40.0f), Ui::Btn::Primary, canBuy)) {
+                m_Profile.blackStone -= price;
+                m_Profile.garageUpgrades = bought + 1;
+                SaveProfileIfChanged();
+                SUN_CORE_INFO("Negozio: garage ampliato a {0} posti ({1} Pietra Nera)", MaxRosterSize(), price);
+            }
+            if (!canBuy) ImGui::TextColored(Ui::Col::Rust, "Vanguardio insufficiente.");
+            else ImGui::TextColored(Ui::Col::Ash, "Il prossimo costera' %lld.", static_cast<long long>(GarageUpgradePrice(bought + 1)));
+        }
+        ImGui::EndGroup();
+        ImGui::EndChild();
+        ImGui::PopStyleColor();
+
         ImGui::End();
     }
 
@@ -8122,7 +8159,7 @@ namespace SunEngine {
         ImGui::SetNextWindowSize(ImVec2(340, io.DisplaySize.y - 100.0f));
         ImGui::Begin("IL MIO ESERCITO", nullptr, ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_NoMove);
 
-        ImGui::Text("Unita Addestrate: %d / %d", (int)m_PlayerRoster.size(), MAX_ROSTER_SIZE);
+        ImGui::Text("Unita Addestrate: %d / %d", (int)m_PlayerRoster.size(), MaxRosterSize());
         ImGui::Separator(); ImGui::Spacing();
 
         for (int i = 0; i < static_cast<int>(m_PlayerRoster.size()); ++i) {
@@ -8143,7 +8180,7 @@ namespace SunEngine {
             ImGui::PopStyleColor();
         }
 
-        if (static_cast<int>(m_PlayerRoster.size()) < MAX_ROSTER_SIZE) {
+        if (static_cast<int>(m_PlayerRoster.size()) < MaxRosterSize()) {
             ImGui::Spacing();
             // Le nuove unita' non si reclutano piu' liberamente: si sbloccano e si acquistano nella Ricerca
             if (Ui::PlainButton("+ NUOVA UNITA (RICERCA)", ImVec2(-1, 40))) {
