@@ -107,6 +107,18 @@ walls_along(rear, WALL_H, COMMS)
 duckboards(line)
 
 
+def slope_steps(xc, length, z_face, toward, height, depth, n=4):
+    """collisione del pendio di terra (earth_bank): blocchi nascosti a gradini sotto la scarpata, dal muro verso fuori.
+    Seguono il profilo della mesh (altezza = H * t^1.35, t = 1 al muro) e salgono di meno di 0.6 m per gradino: ci si
+    cammina sopra, i colpi si fermano nella terra come si vede."""
+    for k in range(n):
+        reach = depth * (k + 1) / n                      # dal muro fin qui
+        t = 1.0 - (k + 0.5) / n
+        h = height * t ** 1.35
+        if h < 0.08: continue
+        block(xc, 0, z_face + toward * reach / 2, length, h, reach, EARTH, 'earthworks', hidden=True)
+
+
 def glacis(pts, toward, height, depth, gaps):
     """terra ammucchiata fuori dal muro (solo da vedere): da fuori la trincea e' un argine di terra, non uno steccato.
     toward = -1 se il fuori e' verso -z. Solo i tratti lungo x; spezzata ai varchi."""
@@ -121,6 +133,7 @@ def glacis(pts, toward, height, depth, gaps):
             sz = depth / 7.0
             zc = az + toward * (WALL_T / 2 - 0.1 + 3.5 * sz)
             prop('earth_bank', (s0 + s1) / 2, zc, 180.0 if toward < 0 else 0.0, [(s1 - s0) / 10.0, height / 3.8, sz], y=-0.05)
+            slope_steps((s0 + s1) / 2, s1 - s0, az + toward * (WALL_T / 2 - 0.1), toward, height, depth)
 
 
 glacis(front, -1, 1.75, 3.0, SORTIES)   # parapetto: argine verso il nemico
@@ -178,15 +191,21 @@ for x in (-6.5, 0.0, 6.5):                                 # muretti di sacchi d
 for z, shift in ((24.5, 0.0), (22.5, 1.5)):               # due file di reticolati, varchi davanti ai varchi del parapetto
     x = -44.0 + shift
     while x < 44.0:
-        if all(abs(x - g) > 3.2 for g in SORTIES[:2]): prop('barbed_wire', x, z, rng.uniform(-6, 6), [1.0, rng.uniform(0.85, 1.1), 1.0])
+        if all(abs(x - g) > 3.2 for g in SORTIES[:2]):
+            prop('barbed_wire', x, z, rng.uniform(-6, 6), [1.0, rng.uniform(0.85, 1.1), 1.0])
+            block(x, 0, z, 2.9, 0.85, 0.7, RUBBLE, 'metal', hidden=True)   # il reticolato ferma il passo e i colpi bassi
         x += 3.0
 for _ in range(7):                                         # cavalli di frisia
-    prop('czech_hedgehog', rng.uniform(-40, 40), rng.uniform(13, 20), rng.uniform(0, 360), rng.uniform(0.9, 1.2))
+    hx, hz, hy, hs = rng.uniform(-40, 40), rng.uniform(13, 20), rng.uniform(0, 360), rng.uniform(0.9, 1.2)
+    prop('czech_hedgehog', hx, hz, hy, hs)
+    block(hx, 0, hz, 1.1 * hs, 1.15 * hs, 1.1 * hs, RUBBLE, 'metal', hidden=True)
 for (x, z) in ((-31, 9), (13, 17), (36, 5), (-9, 21), (27, 12)):   # alberi morti (tronchi: il gioco ci mette l'albero)
     block(x, 0, z, 0.6, rng.uniform(3.5, 5.0), 0.6, TRUNK, 'wood')
 for (x, z) in ((-22, 14), (6, 11), (31, 19), (-37, 18)):           # sacchi abbandonati: riparo nei crateri
     block(x, 0, z, 2.6, 0.9, 0.8, SAND, 'sandbags')
-prop('grave_cross', -3.5, 9.0, 12); prop('grave_cross', 7.5, 6.5, -20); prop('grave_cross', -18.0, 18.0, 4)
+for (cx, cz, cy) in ((-3.5, 9.0, 12), (7.5, 6.5, -20), (-18.0, 18.0, 4)):
+    prop('grave_cross', cx, cz, cy)
+    block(cx, 0, cz, 0.2, 1.55, 0.2, TRUNK, 'wood', hidden=True)
 
 # rovina della fattoria al centro (gia' simmetrica: si scrive una volta)
 for (x, z, sx, sy, sz) in ((0, -4.5, 9.0, 2.4, 0.6), (4.2, -1.5, 0.6, 1.7, 6.0), (-4.2, 1.0, 0.6, 1.2, 4.0), (-2.0, 4.5, 4.5, 0.9, 0.6)):
@@ -211,10 +230,11 @@ for (x, z, s) in ((-36, 46, 0.9), (34, 49, 0.8), (-22, 62, 0.7), (40, 60, 0.6), 
     prop('crater', x, z, rng.uniform(0, 360), s)
 
 # ------------------------------------------------------------------ bordi: muri invisibili coperti da terrapieni
-for z in (-67.0, 67.0):
-    block(0, 0, z, 96, 6, 2, CONC, 'concrete', out=SHARED, hidden=True)
-for x in (-47.0, 47.0):
-    block(x, 0, 0, 2, 6, 136, CONC, 'concrete', out=SHARED, hidden=True)
+# i muri cominciano a meta' dei terrapieni: chi va verso il bordo si ferma sul pendio, non ci affonda dentro
+for z in (-65.75, 65.75):
+    block(0, 0, z, 96, 6, 4.5, CONC, 'concrete', out=SHARED, hidden=True)
+for x in (-45.75, 45.75):
+    block(x, 0, 0, 3.5, 6, 136, CONC, 'concrete', out=SHARED, hidden=True)
 for x in range(-45, 46, 10):
     prop('earth_bank', x, 63.9, 180.0, [1.05, 0.8, 0.45], out=SHARED)
     prop('earth_bank', -x, -63.9, 0.0, [1.05, 0.8, 0.45], out=SHARED)

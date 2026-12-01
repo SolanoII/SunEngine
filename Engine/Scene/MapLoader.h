@@ -17,6 +17,8 @@ namespace SunEngine {
     };
 
     // Oggetto solo da vedere scritto nel JSON della mappa ("type": "prop"): modello di Models/Props/<id>.glb
+    class NavMeshBuilder;
+
     struct MapPropSpawn {
         std::string id;
         glm::vec3 position{ 0.0f };   // base del modello
@@ -31,7 +33,7 @@ namespace SunEngine {
         std::vector<glm::vec3> enemySpawnPoints;
         std::vector<TrainingDummySpawn> trainingDummies;   // opzionale: "training_dummies" nel JSON
         std::vector<MapPropSpawn> props;                   // opzionale: strutture "type": "prop" (crateri, passerelle...)
-        bool scatterProps = true;                          // "scatter_props": false = niente filo/frisia/croci a caso
+        bool scatterProps = true;                          // "scatter_props": false = niente filo/frisia/croci a caso (sparsi qui, con la collisione)
         // Ownership esclusiva: quando MapData muore, la mesh viene liberata
         NavMeshPtr navMesh;
     };
@@ -43,6 +45,8 @@ namespace SunEngine {
     private:
         struct DecorSource { glm::vec3 center; glm::vec3 scale; int material; };
         static void ScatterDecor(Scene& scene, const std::string& mapId, const glm::vec3& terrainSize, const std::vector<DecorSource>& blocks);
+        // reticolati, cavalli di frisia e croci sparsi sul terreno libero: prop + blocco nascosto (collisione e navmesh)
+        static void ScatterSolidProps(Scene& scene, MapData& data, const glm::vec3& terrainSize, const std::vector<DecorSource>& blocks, NavMeshBuilder& nav);
         static entt::entity CreateBlock(Scene& scene, const glm::vec3& pos, const glm::vec3& scale,
             const glm::vec4& color,
             const glm::vec3& rotEuler = glm::vec3(0.0f));

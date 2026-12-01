@@ -212,6 +212,9 @@ namespace SunEngine {
         float maxHealth = 100.0f;
     };
 
+    // Blocco di mappa con "hidden": true: solo collisione e navmesh (bordi, pendii di terra, reticolati...), la figura e' di un prop
+    struct MapCollisionOnlyTag {};
+
     struct ColliderComponent {
         glm::vec3 halfExtents = glm::vec3(0.5f);
         // Offset dal TransformComponent.Position al CENTRO del box, in spazio

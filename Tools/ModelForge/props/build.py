@@ -182,7 +182,8 @@ def add(nt, a, b):
 # proiettate a cubo sulle coordinate oggetto con la loro misura reale; sopra restano sporco, fango e usura procedurali.
 PHOTO_DIR = os.path.join(HERE, '_photo')
 PHOTO = {'Burlap': ('hessian_230', 0.55), 'Wood': ('rough_wood', 0.55), 'Bark': ('bark_brown_02', 0.45),
-         'Iron': ('rusty_metal_04', 0.6), 'Earth': ('brown_mud_02', 0.5), 'Crater': ('brown_mud_02', 0.5)}
+         'Iron': ('rusty_metal_04', 0.6), 'Earth': ('brown_mud_02', 0.5), 'Crater': ('brown_mud_02', 0.5),
+         'Bank': ('brown_mud_02', 0.95)}
 PHOTO_IDS = ['hessian_230', 'rough_wood', 'bark_brown_02', 'rusty_metal_04', 'brown_mud_02']
 
 
@@ -304,6 +305,20 @@ def procedural(nt, kind):
         c = mixc(nt, mul(nt, mrange(nt, nmid.outputs['Fac'], 0.5, 0.65), 0.7), c, (0.025, 0.02, 0.016))     # pozzanghere scure
         r = mixf(nt, mrange(nt, nmid.outputs['Fac'], 0.5, 0.65), 0.95, 0.35)
         return c, r, 0.0, add(nt, mul(nt, nmid.outputs['Fac'], 0.6), mul(nt, st, 0.4)), 0.5
+    if kind == 'Bank':
+        # terra degli argini: come il terreno della mappa (fango chiaro e secco), zolle piu' scure, crosta asciutta in
+        # cima, umida e scura al piede; niente tinta unita da telone
+        ph = photo(nt, obj, kind)
+        base = ph[0] if ph else (0.16, 0.13, 0.1)
+        c = mixc(nt, mul(nt, mrange(nt, nbig.outputs['Fac'], 0.35, 0.7), 0.5), base, (0.07, 0.055, 0.04))
+        c = mixc(nt, mul(nt, mrange(nt, Z, 1.2, 3.2), 0.45), c, (0.26, 0.22, 0.17))                         # crosta secca in alto
+        c = mixc(nt, mul(nt, mrange(nt, Z, 0.5, 0.0), 0.6), c, (0.05, 0.04, 0.03))                          # piede umido
+        clods = node(nt, 'ShaderNodeTexVoronoi'); clods.inputs['Scale'].default_value = 6.0; L(obj, clods.inputs['Vector'])
+        cl = mrange(nt, clods.outputs['Distance'], 0.25, 0.05)
+        c = mixc(nt, mul(nt, cl, 0.35), c, (0.06, 0.05, 0.037))
+        r = ph[1] if ph else 0.92
+        h = add(nt, mul(nt, ph[2], 0.6) if ph else nmid.outputs['Fac'], mul(nt, cl, 0.8))
+        return c, r, 0.0, h, 0.7
     if kind == 'Crater':
         # terra del cratere: bruciata e nera al centro, bagnata sul fondo, zolle chiare sull'orlo
         ph = photo(nt, obj, kind)
@@ -336,7 +351,7 @@ def procedural(nt, kind):
     raise ValueError(kind)
 
 
-def bake_material(ob, kind, size, prefix):
+def bake_material(ob, kind, size, prefix, bump_dist=0.004):
     name = f'{prefix}_{kind}'
     activate(ob)
     bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT')
@@ -368,7 +383,7 @@ def bake_material(ob, kind, size, prefix):
     for ch, src in (('Green', rough), ('Blue', metal)): _set(nt, comb.inputs[ch], float(src) if isinstance(src, (int, float)) else src)
     L(comb.outputs[0], emis.inputs['Color'])
     target('ORM', True); bpy.ops.object.bake(type='EMIT')
-    bump = node(nt, 'ShaderNodeBump', Strength=strength, Distance=0.004); _set(nt, bump.inputs['Height'], height)
+    bump = node(nt, 'ShaderNodeBump', Strength=strength, Distance=bump_dist); _set(nt, bump.inputs['Height'], height)
     L(bump.outputs['Normal'], bs.inputs['Normal']); L(bs.outputs[0], out.inputs['Surface'])
     target('Normal', True); SC.render.bake.normal_space = 'TANGENT'; bpy.ops.object.bake(type='NORMAL')
     for n in list(nt.nodes):
@@ -386,7 +401,7 @@ def bake_material(ob, kind, size, prefix):
     L(bs.outputs[0], out.inputs['Surface'])
 
 
-def finish(pid, parts, sizes=None):
+def finish(pid, parts, sizes=None, bump_dist=0.004):
     """parts: {materiale: [oggetti]} -> un oggetto per materiale, cottura, .glb"""
     sizes = sizes or {}
     objs = []
@@ -398,7 +413,7 @@ def finish(pid, parts, sizes=None):
         bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
         ob = join(obs, f'{pid}_{kind}')
         smooth(ob)
-        bake_material(ob, kind, sizes.get(kind, 1024), pid)
+        bake_material(ob, kind, sizes.get(kind, 1024), pid, bump_dist)
         objs.append(ob)
     for o in bpy.context.view_layer.objects: o.select_set(False)
     for o in objs: o.select_set(True)
@@ -665,16 +680,34 @@ def build_crater():
 
 
 def build_earth_bank():
-    """scarpata di terra lunga 10 m, profonda 7, alta 3.8: copre i muri di bordo della mappa (dietro e' verticale)"""
-    nu, nv, L_, D, H = 50, 30, 10.0, 7.0, 3.8
+    """scarpata di terra lunga 10 m, profonda 7, alta 3.8 (argini davanti alle trincee e ai bordi della mappa; nel gioco si
+    scala). Terra ammucchiata a zolle irregolari (rumore di Perlin, niente onde regolari), testate chiuse, dietro verticale."""
+    from mathutils import noise, Vector
+    nu, nv, L_, D, H = 90, 48, 10.0, 7.0, 3.8
     def surf(i, j):
         x = -L_ / 2 + L_ * i / nu; t = j / nv
         y = -D / 2 + D * t
-        h = H * (t ** 1.35) * (0.85 + 0.15 * math.sin(x * 0.9 + 1.0)) + 0.25 * noise3((x * 0.6, y * 0.6, 0.1), 7) + 0.06 * noise3((x * 3, y * 3, 0.5), 3)
+        prof = H * (t ** 1.35) * (0.9 + 0.1 * noise.noise(Vector((x * 0.18, 3.1, 0.4))))
+        lumps = (0.32 * noise.fractal(Vector((x * 0.32, y * 0.32, 0.7)), 0.6, 2.0, 3)
+                 + 0.1 * noise.noise(Vector((x * 1.6, y * 1.6, 2.3)))
+                 + 0.035 * noise.noise(Vector((x * 5.0, y * 5.0, 4.1))))
+        h = prof + lumps * min(1.0, t * 2.2)                 # al piede la terra si posa a filo del terreno
         return (x, y, max(h, 0.0) - 0.05)
     top = grid_surface('Bank', surf, nu, nv)
     back = box('BankBack', (0, D / 2 - 0.1, H / 2), (L_, 0.2, H))
-    finish('earth_bank', {'Earth': [top, back]}, {'Earth': 1024})
+    # testate chiuse: dove l'argine finisce (ai varchi, in fondo ai tratti) si vede la sezione piena di terra,
+    # non il bordo sottile della superficie che sembrava un nastro sospeso
+    caps = []
+    for i, sgn in ((0, -1), (nu, 1)):
+        prof = [surf(i, j) for j in range(nv + 1)]
+        x = prof[0][0]
+        V = [(x, p[1], p[2]) for p in prof] + [(x, D / 2, -0.05), (x, -D / 2, -0.05)]
+        F = [tuple(range(len(V))) if sgn > 0 else tuple(reversed(range(len(V))))]
+        cap = link(f'BankCap{i}', V, F)
+        activate(cap); bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT')
+        bpy.ops.mesh.quads_convert_to_tris(ngon_method='CLIP'); bpy.ops.object.mode_set(mode='OBJECT')
+        caps.append(cap)
+    finish('earth_bank', {'Bank': [top, back] + caps}, {'Bank': 1024}, bump_dist=0.03)
 
 
 def build_duckboard():

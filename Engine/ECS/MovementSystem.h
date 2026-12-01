@@ -621,7 +621,9 @@ public:
 
             // FIX #21: nessun terreno sotto (bordo mappa) -> annulla lo spostamento orizzontale di
             // questo frame e mantieni Y, invece di teletrasportare a y=0.
-            if (auto groundY = GetGroundHeightAt(scene, transform.Position, transform.Position.y)) {
+            // appoggio misurato sotto il baricentro (0.15 m), non su tutto l'ingombro: prima bastava sfiorare un gradino di
+            // 45 cm (gradino di tiro, scalini) per restare sospesi alla sua altezza accanto al blocco
+            if (auto groundY = GetGroundHeightAt(scene, transform.Position, transform.Position.y, 0.15f)) {
                 transform.Position.y = glm::mix(transform.Position.y, *groundY, 20.0f * deltaTime);
             }
             else {

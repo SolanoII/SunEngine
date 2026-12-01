@@ -25,5 +25,22 @@ La mappa e' simmetrica (rotazione di 180 gradi): si disegna la meta' della squad
 | `{"type": "prop", "model": "crater", "position": [x, y, z], "yaw": 90, "scale": 1.2}` | solo da vedere: `Models/Props/<model>.glb`, base nel punto dato; `scale` numero o `[x, y, z]` |
 | `"scatter_props": false` | niente reticolati/croci sparsi a caso (la mappa li mette gia' a mano) |
 
-I blocchi di sacchi, terrapieni bassi e tronchi vengono comunque vestiti dai prop (`Sandbox/GameLayerProps.cpp`).
-I prop non hanno collisione: chi ci passa sopra cammina sul terreno.
+I blocchi di sacchi, terrapieni bassi e tronchi vengono comunque vestiti dai prop (`Sandbox/GameLayerProps.cpp`), che
+prendono altezza e spessore esatti del blocco (misurati sulla mesh): quello che si vede e' quello che ferma.
+
+## Collisioni: cio' che si vede, ferma
+
+I prop non hanno collisione da soli: per ogni cosa solida lo script mette sotto un blocco `"hidden": true` (collisione,
+colpi e navmesh, senza figura; il gioco non lo veste e non ci sparge detriti attorno):
+
+| prop | collisione |
+|---|---|
+| `barbed_wire` | blocco basso 2.9 x 0.85 x 0.7: ferma il passo e i colpi bassi, si passa dai varchi |
+| `czech_hedgehog` | 1.1 x 1.15 x 1.1 (per la scala del prop) |
+| `grave_cross` | palo 0.2 x 1.55 x 0.2 |
+| `earth_bank` davanti alle trincee | gradini nascosti sotto la scarpata (`slope_steps`, 4 per argine, meno di 0.6 m l'uno): ci si sale camminando, i colpi si fermano nella terra |
+| `earth_bank` ai bordi | i muri invisibili cominciano a meta' del pendio: ci si ferma sulla terra, non ci si affonda dentro |
+| `crater`, `duckboard` | nessuna: sono a filo del terreno (l'orlo del cratere si attraversa) |
+
+Le mappe con `"scatter_props"` (filo, cavalli di frisia e croci sparsi a caso) li ricevono da `MapLoader::ScatterSolidProps`,
+ognuno con il suo blocco nascosto e nella navmesh.

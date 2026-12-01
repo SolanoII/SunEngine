@@ -6343,70 +6343,47 @@ namespace SunEngine {
 
             glm::vec3 lookTarget = transform.Position + glm::vec3(0.0f, unitHeight * 0.65f, 0.0f);
             float totalPitch = transform.AimPitch + recoilPitch + feelKick.pitch;
-            float totalYaw = transform.AimYaw + recoilYaw + feelKick.yaw;
+            const float totalYaw = transform.AimYaw + recoilYaw + feelKick.yaw;
 
-            float pitchRad = glm::radians(totalPitch);
-            float yawRad = glm::radians(totalYaw);
-            glm::vec3 camDir(
-                std::sin(yawRad) * std::cos(pitchRad),
-                std::sin(pitchRad),
-                std::cos(yawRad) * std::cos(pitchRad)
-            );
-
-            glm::vec3 idealCamPos = lookTarget + camDir * dynamicDistance;
-
-            auto colliderView = m_Scene.GetRegistry().view<ColliderComponent, TransformComponent>(
-                entt::exclude<PlayerTag, HealthComponent, CorpseComponent>
-            );
-
-            float minHitT = dynamicDistance;
-            glm::vec3 rayDir = glm::normalize(idealCamPos - lookTarget);
-
-            for (auto entity : colliderView) {
-                const auto& col = colliderView.get<ColliderComponent>(entity);
-                const auto& trans = colliderView.get<TransformComponent>(entity);
-
-                // FIX #1: centro = Position + localCenterOffset
-                glm::vec3 half = col.halfExtents * trans.Scale;
-                glm::vec3 center = GetColliderWorldCenter(trans, col);
-                glm::vec3 minBox = center - half;
-                glm::vec3 maxBox = center + half;
-
-                float tMin = 0.0f, tMax = dynamicDistance;
-                bool hit = true;
-
-                for (int a = 0; a < 3; ++a) {
-                    if (std::abs(rayDir[a]) < 0.0001f) {
-                        if (lookTarget[a] < minBox[a] || lookTarget[a] > maxBox[a]) { hit = false; break; }
+            // Collisione della camera. La camera sta in lookTarget + R(yaw, pitch) * (spalla, altezza, distanza), come la
+            // calcola Camera::Update: si lancia una sfera (raggio 0.25 m) dal bersaglio fin li' contro i blocchi della mappa
+            // e, se tocca, si accorcia TUTTO l'offset (anche spalla e altezza), cosi' la camera resta sul segmento libero e
+            // non entra mai nei muri (prima si controllava solo la distanza all'indietro, con l'inclinazione rovesciata).
+            {
+                const glm::mat4 yawRot = glm::rotate(glm::mat4(1.0f), glm::radians(totalYaw), glm::vec3(0, 1, 0));
+                const glm::mat4 pitchRot = glm::rotate(glm::mat4(1.0f), glm::radians(totalPitch), glm::vec3(1, 0, 0));
+                const glm::vec3 offset = glm::vec3(yawRot * pitchRot * glm::vec4(dynamicShoulderOffset, dynamicHeightOffset, dynamicDistance, 0.0f));
+                const float camRadius = 0.25f;
+                float frac = 1.0f;
+                auto colliderView = m_Scene.GetRegistry().view<ColliderComponent, TransformComponent>(
+                    entt::exclude<PlayerTag, HealthComponent, CorpseComponent>
+                );
+                for (auto entity : colliderView) {
+                    const auto& col = colliderView.get<ColliderComponent>(entity);
+                    const auto& trans = colliderView.get<TransformComponent>(entity);
+                    const glm::vec3 half = col.halfExtents * trans.Scale + glm::vec3(camRadius);
+                    const glm::vec3 center = GetColliderWorldCenter(trans, col);
+                    const glm::vec3 lo = center - half, hi = center + half;
+                    // il bersaglio dentro il blocco (gia' dentro di per se'): questo blocco non conta
+                    if (lookTarget.x > lo.x && lookTarget.x < hi.x && lookTarget.y > lo.y && lookTarget.y < hi.y && lookTarget.z > lo.z && lookTarget.z < hi.z) continue;
+                    float t0 = 0.0f, t1 = 1.0f;
+                    bool hit = true;
+                    for (int ax = 0; ax < 3 && hit; ++ax) {
+                        if (std::abs(offset[ax]) < 1e-5f) { if (lookTarget[ax] < lo[ax] || lookTarget[ax] > hi[ax]) hit = false; continue; }
+                        float ta = (lo[ax] - lookTarget[ax]) / offset[ax], tb = (hi[ax] - lookTarget[ax]) / offset[ax];
+                        if (ta > tb) std::swap(ta, tb);
+                        t0 = std::max(t0, ta); t1 = std::min(t1, tb);
+                        if (t1 < t0) hit = false;
                     }
-                    else {
-                        float invD = 1.0f / rayDir[a];
-                        float t0 = (minBox[a] - lookTarget[a]) * invD;
-                        float t1 = (maxBox[a] - lookTarget[a]) * invD;
-                        if (invD < 0.0f) std::swap(t0, t1);
-                        tMin = std::max(tMin, t0);
-                        tMax = std::min(tMax, t1);
-                        if (tMax < tMin) { hit = false; break; }
-                    }
+                    if (hit && t0 < frac) frac = t0;
                 }
-
-                if (hit && tMin < minHitT && tMin > 0.2f) {
-                    minHitT = tMin - 0.20f;
-                }
-            }
-
-            dynamicDistance = std::clamp(minHitT, 0.6f, dynamicDistance);
-
-            glm::vec3 projectedCamPos = lookTarget + camDir * dynamicDistance;
-            // FIX #21: senza terreno sotto la camera non applico il clamp (prima: terreno fittizio a y=0)
-            float groundY = GetGroundHeightAt(m_Scene, projectedCamPos, projectedCamPos.y).value_or(-1.0e6f);
-            float minCamY = groundY + 0.35f;
-
-            if (projectedCamPos.y < minCamY) {
-                if (std::abs(camDir.y) > 0.05f) {
-                    float requiredDist = (lookTarget.y - minCamY) / std::abs(camDir.y);
-                    dynamicDistance = std::clamp(requiredDist, 0.5f, dynamicDistance);
-                }
+                // sotto i piedi: mai sotto il terreno
+                const glm::vec3 camPos = lookTarget + offset * frac;
+                const float groundY = GetGroundHeightAt(m_Scene, camPos, camPos.y).value_or(-1.0e6f);
+                if (camPos.y < groundY + 0.3f && offset.y < -1e-4f)
+                    frac = std::min(frac, std::max(0.0f, (lookTarget.y - (groundY + 0.3f)) / -offset.y));
+                frac = std::clamp(frac, 0.08f, 1.0f);
+                dynamicShoulderOffset *= frac; dynamicHeightOffset *= frac; dynamicDistance *= frac;
             }
 
             m_Camera.SetCameraOffsets(dynamicShoulderOffset, dynamicHeightOffset, dynamicDistance);

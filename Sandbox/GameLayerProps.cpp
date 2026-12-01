@@ -6,8 +6,8 @@
 //   - sacchi di sabbia       -> sandbag_wall (pezzi da 2 m, adattati al blocco)
 //   - terrapieni di trincea  -> trench_berm  (pezzi da 3 m)
 //   - tronchi (+ chiome)     -> dead_tree    (albero morto spezzato; la chioma a cubo sparisce)
-// Poi sul terreno libero si spargono filo spinato, cavalli di frisia e croci di legno (detriti: si spengono con
-// l'opzione grafica dei detriti). Sempre uguali per la stessa mappa (seme dal nome).
+// Filo spinato, cavalli di frisia e croci sparsi sul terreno libero li mette MapLoader (con un blocco nascosto per la
+// collisione): qui arrivano come prop della mappa. Tutto cio' che ha una figura solida ha anche la sua collisione.
 #include "GameLayer.h"
 #include "Engine/Renderer/AuthoredModel.h"
 #include "Engine/Renderer/SurfaceMaterials.h"
@@ -81,7 +81,7 @@ namespace SunEngine {
         std::vector<Blk> blocks;
         glm::vec3 terrainC(0.0f), terrainS(0.0f);
         for (auto e : reg.view<TransformComponent, SurfaceMaterialComponent, ColliderComponent, MeshComponent>()) {
-            if (reg.any_of<MapDecorTag, BlockModelComponent>(e)) continue;
+            if (reg.any_of<MapDecorTag, BlockModelComponent, MapCollisionOnlyTag>(e)) continue;   // i blocchi nascosti non si vestono
             const auto& t = reg.get<TransformComponent>(e);
             const int mat = reg.get<SurfaceMaterialComponent>(e).id;
             if (mat == Surface_Mud) {   // il terreno: il blocco di fango piu' grande
@@ -93,7 +93,12 @@ namespace SunEngine {
 
         int dressed = 0;
         // Pezzi uguali messi in fila lungo il lato lungo del blocco, stirati per riempirlo esattamente
-        auto dressRow = [&](const Blk& b, const PropFit& fit, const BlockModel* bm) {
+        auto dressRow = [&](const Blk& b, const PropFit& fitIn, const BlockModel* bm) {
+            // altezza e spessore dalla mesh vera: il pezzo occupa esattamente il blocco (la collisione); in lunghezza i
+            // pezzi restano di fit.size.x, cosi' le estremita' irregolari si accavallano senza buchi
+            PropFit fit = fitIn;
+            fit.size.y = std::max(0.05f, bm->boundsMax.y - std::max(0.0f, bm->boundsMin.y));
+            fit.size.z = std::max(0.05f, bm->boundsMax.z - bm->boundsMin.z);
             const bool alongX = b.s.x >= b.s.z;
             const float len = alongX ? b.s.x : b.s.z, depth = alongX ? b.s.z : b.s.x;
             const int n = std::max(1, static_cast<int>(std::lround(len / fit.size.x)));
@@ -143,36 +148,9 @@ namespace SunEngine {
             spawn(bm, ps.position, ps.yawDegrees, ps.scale, false);
             ++placed;
         }
-        // Terreno libero: filo spinato, cavalli di frisia, croci
-        int scattered = 0;
-        if (m_CurrentMapData.scatterProps && terrainS.x > 10.0f && terrainS.z > 10.0f) {
-            const float groundY = terrainC.y + terrainS.y * 0.5f;
-            auto freeAt = [&](const glm::vec3& p, float r) {
-                for (const auto& b : blocks) {
-                    const glm::vec2 d = glm::abs(glm::vec2(p.x - b.c.x, p.z - b.c.z)) - glm::vec2(b.s.x, b.s.z) * 0.5f;
-                    if (d.x < r && d.y < r) return false;
-                }
-                for (const auto& sp : m_CurrentMapData.playerSpawnPoints) if (glm::length(glm::vec2(p.x - sp.x, p.z - sp.z)) < 7.0f) return false;
-                for (const auto& sp : m_CurrentMapData.enemySpawnPoints) if (glm::length(glm::vec2(p.x - sp.x, p.z - sp.z)) < 7.0f) return false;
-                return true;
-            };
-            const float area = terrainS.x * terrainS.z;
-            struct Kind { const char* id; int count; float radius; };
-            const Kind kinds[] = { { "barbed_wire", static_cast<int>(area / 520.0f), 2.0f },
-                                   { "czech_hedgehog", static_cast<int>(area / 900.0f), 1.3f },
-                                   { "grave_cross", static_cast<int>(area / 1300.0f), 1.0f } };
-            for (const auto& k : kinds) {
-                const BlockModel* bm = model(k.id);
-                if (!bm) continue;
-                for (int i = 0, tries = 0; i < k.count && tries < k.count * 20; ++tries) {
-                    const glm::vec3 p(terrainC.x + (rnd() - 0.5f) * (terrainS.x - 8.0f), groundY, terrainC.z + (rnd() - 0.5f) * (terrainS.z - 8.0f));
-                    if (!freeAt(p, k.radius)) continue;
-                    const float s = 0.9f + rnd() * 0.25f;
-                    spawn(bm, p - glm::vec3(0.0f, 0.03f, 0.0f), rnd() * 360.0f, glm::vec3(s), true);
-                    ++i; ++scattered;
-                }
-            }
-        }
+        // (filo spinato, cavalli di frisia e croci sparsi sul terreno libero arrivano gia' in m_CurrentMapData.props, con la
+        //  loro collisione: MapLoader::ScatterSolidProps)
+        const int scattered = 0;
         SUN_CORE_INFO("Mappa {0}: {1} blocchi vestiti con i prop, {2} prop della mappa, {3} sparsi", mapId, dressed, placed, scattered);
     }
 }

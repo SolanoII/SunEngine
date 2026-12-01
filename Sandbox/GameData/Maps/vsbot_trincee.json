@@ -1422,6 +1422,90 @@
    ]
   },
   {
+   "type": "block",
+   "position": [
+    -42.45,
+    0,
+    28.725
+   ],
+   "scale": [
+    5.9,
+    1.461,
+    0.75
+   ],
+   "color": [
+    0.34,
+    0.27,
+    0.19,
+    1
+   ],
+   "material": "earthworks",
+   "hidden": true
+  },
+  {
+   "type": "block",
+   "position": [
+    -42.45,
+    0,
+    28.35
+   ],
+   "scale": [
+    5.9,
+    0.928,
+    1.5
+   ],
+   "color": [
+    0.34,
+    0.27,
+    0.19,
+    1
+   ],
+   "material": "earthworks",
+   "hidden": true
+  },
+  {
+   "type": "block",
+   "position": [
+    -42.45,
+    0,
+    27.975
+   ],
+   "scale": [
+    5.9,
+    0.466,
+    2.25
+   ],
+   "color": [
+    0.34,
+    0.27,
+    0.19,
+    1
+   ],
+   "material": "earthworks",
+   "hidden": true
+  },
+  {
+   "type": "block",
+   "position": [
+    -42.45,
+    0,
+    27.6
+   ],
+   "scale": [
+    5.9,
+    0.106,
+    3.0
+   ],
+   "color": [
+    0.34,
+    0.27,
+    0.19,
+    1
+   ],
+   "material": "earthworks",
+   "hidden": true
+  },
+  {
    "type": "prop",
    "model": "earth_bank",
    "position": [
@@ -1435,6 +1519,90 @@
     0.461,
     0.429
    ]
+  },
+  {
+   "type": "block",
+   "position": [
+    -33.75,
+    0,
+    28.725
+   ],
+   "scale": [
+    5.5,
+    1.461,
+    0.75
+   ],
+   "color": [
+    0.34,
+    0.27,
+    0.19,
+    1
+   ],
+   "material": "earthworks",
+   "hidden": true
+  },
+  {
+   "type": "block",
+   "position": [
+    -33.75,
+    0,
+    28.35
+   ],
+   "scale": [
+    5.5,
+    0.928,
+    1.5
+   ],
+   "color": [
+    0.34,
+    0.27,
+    0.19,
+    1
+   ],
+   "material": "earthworks",
+   "hidden": true
+  },
+  {
+   "type": "block",
+   "position": [
+    -33.75,
+    0,
+    27.975
+   ],
+   "scale": [
+    5.5,
+    0.466,
+    2.25
+   ],
+   "color": [
+    0.34,
+    0.27,
+    0.19,
+    1
+   ],
+   "material": "earthworks",
+   "hidden": true
+  },
+  {
+   "type": "block",
+   "position": [
+    -33.75,
+    0,
+    27.6
+   ],
+   "scale": [
+    5.5,
+    0.106,
+    3.0
+   ],
+   "color": [
+    0.34,
+    0.27,
+    0.19,
+    1
+   ],
+   "material": "earthworks",
+   "hidden": true
   },
   {
    "type": "prop",
@@ -1452,6 +1620,90 @@
    ]
   },
   {
+   "type": "block",
+   "position": [
+    -27.5,
+    0,
+    32.725
+   ],
+   "scale": [
+    8.6,
+    1.461,
+    0.75
+   ],
+   "color": [
+    0.34,
+    0.27,
+    0.19,
+    1
+   ],
+   "material": "earthworks",
+   "hidden": true
+  },
+  {
+   "type": "block",
+   "position": [
+    -27.5,
+    0,
+    32.35
+   ],
+   "scale": [
+    8.6,
+    0.928,
+    1.5
+   ],
+   "color": [
+    0.34,
+    0.27,
+    0.19,
+    1
+   ],
+   "material": "earthworks",
+   "hidden": true
+  },
+  {
+   "type": "block",
+   "position": [
+    -27.5,
+    0,
+    31.975
+   ],
+   "scale": [
+    8.6,
+    0.466,
+    2.25
+   ],
+   "color": [
+    0.34,
+    0.27,
+    0.19,
+    1
+   ],
+   "material": "earthworks",
+   "hidden": true
+  },
+  {
+   "type": "block",
+   "position": [
+    -27.5,
+    0,
+    31.6
+   ],
+   "scale": [
+    8.6,
+    0.106,
+    3.0
+   ],
+   "color": [
+    0.34,
+    0.27,
+    0.19,
+    1
+   ],
+   "material": "earthworks",
+   "hidden": true
+  },
+  {
    "type": "prop",
    "model": "earth_bank",
    "position": [
@@ -1465,6 +1717,90 @@
     0.461,
     0.429
    ]
+  },
+  {
+   "type": "block",
+   "position": [
+    -21.0,
+    0,
+    28.725
+   ],
+   "scale": [
+    6.0,
+    1.461,
+    0.75
+   ],
+   "color": [
+    0.34,
+    0.27,
+    0.19,
+    1
+   ],
+   "material": "earthworks",
+   "hidden": true
+  },
+  {
+   "type": "block",
+   "position": [
+    -21.0,
+    0,
+    28.35
+   ],
+   "scale": [
+    6.0,
+    0.928,
+    1.5
+   ],
+   "color": [
+    0.34,
+    0.27,
+    0.19,
+    1
+   ],
+   "material": "earthworks",
+   "hidden": true
+  },
+  {
+   "type": "block",
+   "position": [
+    -21.0,
+    0,
+    27.975
+   ],
+   "scale": [
+    6.0,
+    0.466,
+    2.25
+   ],
+   "color": [
+    0.34,
+    0.27,
+    0.19,
+    1
+   ],
+   "material": "earthworks",
+   "hidden": true
+  },
+  {
+   "type": "block",
+   "position": [
+    -21.0,
+    0,
+    27.6
+   ],
+   "scale": [
+    6.0,
+    0.106,
+    3.0
+   ],
+   "color": [
+    0.34,
+    0.27,
+    0.19,
+    1
+   ],
+   "material": "earthworks",
+   "hidden": true
   },
   {
    "type": "prop",
@@ -1482,6 +1818,90 @@
    ]
   },
   {
+   "type": "block",
+   "position": [
+    -12.0,
+    0,
+    28.725
+   ],
+   "scale": [
+    6.0,
+    1.461,
+    0.75
+   ],
+   "color": [
+    0.34,
+    0.27,
+    0.19,
+    1
+   ],
+   "material": "earthworks",
+   "hidden": true
+  },
+  {
+   "type": "block",
+   "position": [
+    -12.0,
+    0,
+    28.35
+   ],
+   "scale": [
+    6.0,
+    0.928,
+    1.5
+   ],
+   "color": [
+    0.34,
+    0.27,
+    0.19,
+    1
+   ],
+   "material": "earthworks",
+   "hidden": true
+  },
+  {
+   "type": "block",
+   "position": [
+    -12.0,
+    0,
+    27.975
+   ],
+   "scale": [
+    6.0,
+    0.466,
+    2.25
+   ],
+   "color": [
+    0.34,
+    0.27,
+    0.19,
+    1
+   ],
+   "material": "earthworks",
+   "hidden": true
+  },
+  {
+   "type": "block",
+   "position": [
+    -12.0,
+    0,
+    27.6
+   ],
+   "scale": [
+    6.0,
+    0.106,
+    3.0
+   ],
+   "color": [
+    0.34,
+    0.27,
+    0.19,
+    1
+   ],
+   "material": "earthworks",
+   "hidden": true
+  },
+  {
    "type": "prop",
    "model": "earth_bank",
    "position": [
@@ -1497,6 +1917,90 @@
    ]
   },
   {
+   "type": "block",
+   "position": [
+    -5.5,
+    0,
+    32.725
+   ],
+   "scale": [
+    8.6,
+    1.461,
+    0.75
+   ],
+   "color": [
+    0.34,
+    0.27,
+    0.19,
+    1
+   ],
+   "material": "earthworks",
+   "hidden": true
+  },
+  {
+   "type": "block",
+   "position": [
+    -5.5,
+    0,
+    32.35
+   ],
+   "scale": [
+    8.6,
+    0.928,
+    1.5
+   ],
+   "color": [
+    0.34,
+    0.27,
+    0.19,
+    1
+   ],
+   "material": "earthworks",
+   "hidden": true
+  },
+  {
+   "type": "block",
+   "position": [
+    -5.5,
+    0,
+    31.975
+   ],
+   "scale": [
+    8.6,
+    0.466,
+    2.25
+   ],
+   "color": [
+    0.34,
+    0.27,
+    0.19,
+    1
+   ],
+   "material": "earthworks",
+   "hidden": true
+  },
+  {
+   "type": "block",
+   "position": [
+    -5.5,
+    0,
+    31.6
+   ],
+   "scale": [
+    8.6,
+    0.106,
+    3.0
+   ],
+   "color": [
+    0.34,
+    0.27,
+    0.19,
+    1
+   ],
+   "material": "earthworks",
+   "hidden": true
+  },
+  {
    "type": "prop",
    "model": "earth_bank",
    "position": [
@@ -1510,6 +2014,90 @@
     0.461,
     0.429
    ]
+  },
+  {
+   "type": "block",
+   "position": [
+    5.5,
+    0,
+    28.725
+   ],
+   "scale": [
+    15.0,
+    1.461,
+    0.75
+   ],
+   "color": [
+    0.34,
+    0.27,
+    0.19,
+    1
+   ],
+   "material": "earthworks",
+   "hidden": true
+  },
+  {
+   "type": "block",
+   "position": [
+    5.5,
+    0,
+    28.35
+   ],
+   "scale": [
+    15.0,
+    0.928,
+    1.5
+   ],
+   "color": [
+    0.34,
+    0.27,
+    0.19,
+    1
+   ],
+   "material": "earthworks",
+   "hidden": true
+  },
+  {
+   "type": "block",
+   "position": [
+    5.5,
+    0,
+    27.975
+   ],
+   "scale": [
+    15.0,
+    0.466,
+    2.25
+   ],
+   "color": [
+    0.34,
+    0.27,
+    0.19,
+    1
+   ],
+   "material": "earthworks",
+   "hidden": true
+  },
+  {
+   "type": "block",
+   "position": [
+    5.5,
+    0,
+    27.6
+   ],
+   "scale": [
+    15.0,
+    0.106,
+    3.0
+   ],
+   "color": [
+    0.34,
+    0.27,
+    0.19,
+    1
+   ],
+   "material": "earthworks",
+   "hidden": true
   },
   {
    "type": "prop",
@@ -1527,6 +2115,90 @@
    ]
   },
   {
+   "type": "block",
+   "position": [
+    13.6,
+    0,
+    32.725
+   ],
+   "scale": [
+    2.8,
+    1.461,
+    0.75
+   ],
+   "color": [
+    0.34,
+    0.27,
+    0.19,
+    1
+   ],
+   "material": "earthworks",
+   "hidden": true
+  },
+  {
+   "type": "block",
+   "position": [
+    13.6,
+    0,
+    32.35
+   ],
+   "scale": [
+    2.8,
+    0.928,
+    1.5
+   ],
+   "color": [
+    0.34,
+    0.27,
+    0.19,
+    1
+   ],
+   "material": "earthworks",
+   "hidden": true
+  },
+  {
+   "type": "block",
+   "position": [
+    13.6,
+    0,
+    31.975
+   ],
+   "scale": [
+    2.8,
+    0.466,
+    2.25
+   ],
+   "color": [
+    0.34,
+    0.27,
+    0.19,
+    1
+   ],
+   "material": "earthworks",
+   "hidden": true
+  },
+  {
+   "type": "block",
+   "position": [
+    13.6,
+    0,
+    31.6
+   ],
+   "scale": [
+    2.8,
+    0.106,
+    3.0
+   ],
+   "color": [
+    0.34,
+    0.27,
+    0.19,
+    1
+   ],
+   "material": "earthworks",
+   "hidden": true
+  },
+  {
    "type": "prop",
    "model": "earth_bank",
    "position": [
@@ -1540,6 +2212,90 @@
     0.461,
     0.429
    ]
+  },
+  {
+   "type": "block",
+   "position": [
+    19.4,
+    0,
+    32.725
+   ],
+   "scale": [
+    2.8,
+    1.461,
+    0.75
+   ],
+   "color": [
+    0.34,
+    0.27,
+    0.19,
+    1
+   ],
+   "material": "earthworks",
+   "hidden": true
+  },
+  {
+   "type": "block",
+   "position": [
+    19.4,
+    0,
+    32.35
+   ],
+   "scale": [
+    2.8,
+    0.928,
+    1.5
+   ],
+   "color": [
+    0.34,
+    0.27,
+    0.19,
+    1
+   ],
+   "material": "earthworks",
+   "hidden": true
+  },
+  {
+   "type": "block",
+   "position": [
+    19.4,
+    0,
+    31.975
+   ],
+   "scale": [
+    2.8,
+    0.466,
+    2.25
+   ],
+   "color": [
+    0.34,
+    0.27,
+    0.19,
+    1
+   ],
+   "material": "earthworks",
+   "hidden": true
+  },
+  {
+   "type": "block",
+   "position": [
+    19.4,
+    0,
+    31.6
+   ],
+   "scale": [
+    2.8,
+    0.106,
+    3.0
+   ],
+   "color": [
+    0.34,
+    0.27,
+    0.19,
+    1
+   ],
+   "material": "earthworks",
+   "hidden": true
   },
   {
    "type": "prop",
@@ -1557,6 +2313,90 @@
    ]
   },
   {
+   "type": "block",
+   "position": [
+    27.5,
+    0,
+    28.725
+   ],
+   "scale": [
+    15.0,
+    1.461,
+    0.75
+   ],
+   "color": [
+    0.34,
+    0.27,
+    0.19,
+    1
+   ],
+   "material": "earthworks",
+   "hidden": true
+  },
+  {
+   "type": "block",
+   "position": [
+    27.5,
+    0,
+    28.35
+   ],
+   "scale": [
+    15.0,
+    0.928,
+    1.5
+   ],
+   "color": [
+    0.34,
+    0.27,
+    0.19,
+    1
+   ],
+   "material": "earthworks",
+   "hidden": true
+  },
+  {
+   "type": "block",
+   "position": [
+    27.5,
+    0,
+    27.975
+   ],
+   "scale": [
+    15.0,
+    0.466,
+    2.25
+   ],
+   "color": [
+    0.34,
+    0.27,
+    0.19,
+    1
+   ],
+   "material": "earthworks",
+   "hidden": true
+  },
+  {
+   "type": "block",
+   "position": [
+    27.5,
+    0,
+    27.6
+   ],
+   "scale": [
+    15.0,
+    0.106,
+    3.0
+   ],
+   "color": [
+    0.34,
+    0.27,
+    0.19,
+    1
+   ],
+   "material": "earthworks",
+   "hidden": true
+  },
+  {
    "type": "prop",
    "model": "earth_bank",
    "position": [
@@ -1570,6 +2410,90 @@
     0.461,
     0.429
    ]
+  },
+  {
+   "type": "block",
+   "position": [
+    35.35,
+    0,
+    32.725
+   ],
+   "scale": [
+    2.3,
+    1.461,
+    0.75
+   ],
+   "color": [
+    0.34,
+    0.27,
+    0.19,
+    1
+   ],
+   "material": "earthworks",
+   "hidden": true
+  },
+  {
+   "type": "block",
+   "position": [
+    35.35,
+    0,
+    32.35
+   ],
+   "scale": [
+    2.3,
+    0.928,
+    1.5
+   ],
+   "color": [
+    0.34,
+    0.27,
+    0.19,
+    1
+   ],
+   "material": "earthworks",
+   "hidden": true
+  },
+  {
+   "type": "block",
+   "position": [
+    35.35,
+    0,
+    31.975
+   ],
+   "scale": [
+    2.3,
+    0.466,
+    2.25
+   ],
+   "color": [
+    0.34,
+    0.27,
+    0.19,
+    1
+   ],
+   "material": "earthworks",
+   "hidden": true
+  },
+  {
+   "type": "block",
+   "position": [
+    35.35,
+    0,
+    31.6
+   ],
+   "scale": [
+    2.3,
+    0.106,
+    3.0
+   ],
+   "color": [
+    0.34,
+    0.27,
+    0.19,
+    1
+   ],
+   "material": "earthworks",
+   "hidden": true
   },
   {
    "type": "prop",
@@ -1587,6 +2511,90 @@
    ]
   },
   {
+   "type": "block",
+   "position": [
+    42.45,
+    0,
+    32.725
+   ],
+   "scale": [
+    5.9,
+    1.461,
+    0.75
+   ],
+   "color": [
+    0.34,
+    0.27,
+    0.19,
+    1
+   ],
+   "material": "earthworks",
+   "hidden": true
+  },
+  {
+   "type": "block",
+   "position": [
+    42.45,
+    0,
+    32.35
+   ],
+   "scale": [
+    5.9,
+    0.928,
+    1.5
+   ],
+   "color": [
+    0.34,
+    0.27,
+    0.19,
+    1
+   ],
+   "material": "earthworks",
+   "hidden": true
+  },
+  {
+   "type": "block",
+   "position": [
+    42.45,
+    0,
+    31.975
+   ],
+   "scale": [
+    5.9,
+    0.466,
+    2.25
+   ],
+   "color": [
+    0.34,
+    0.27,
+    0.19,
+    1
+   ],
+   "material": "earthworks",
+   "hidden": true
+  },
+  {
+   "type": "block",
+   "position": [
+    42.45,
+    0,
+    31.6
+   ],
+   "scale": [
+    5.9,
+    0.106,
+    3.0
+   ],
+   "color": [
+    0.34,
+    0.27,
+    0.19,
+    1
+   ],
+   "material": "earthworks",
+   "hidden": true
+  },
+  {
    "type": "prop",
    "model": "earth_bank",
    "position": [
@@ -1600,6 +2608,69 @@
     0.342,
     0.286
    ]
+  },
+  {
+   "type": "block",
+   "position": [
+    -39.8,
+    0,
+    33.15
+   ],
+   "scale": [
+    11.2,
+    1.086,
+    0.5
+   ],
+   "color": [
+    0.34,
+    0.27,
+    0.19,
+    1
+   ],
+   "material": "earthworks",
+   "hidden": true
+  },
+  {
+   "type": "block",
+   "position": [
+    -39.8,
+    0,
+    33.4
+   ],
+   "scale": [
+    11.2,
+    0.689,
+    1.0
+   ],
+   "color": [
+    0.34,
+    0.27,
+    0.19,
+    1
+   ],
+   "material": "earthworks",
+   "hidden": true
+  },
+  {
+   "type": "block",
+   "position": [
+    -39.8,
+    0,
+    33.65
+   ],
+   "scale": [
+    11.2,
+    0.346,
+    1.5
+   ],
+   "color": [
+    0.34,
+    0.27,
+    0.19,
+    1
+   ],
+   "material": "earthworks",
+   "hidden": true
   },
   {
    "type": "prop",
@@ -1617,6 +2688,69 @@
    ]
   },
   {
+   "type": "block",
+   "position": [
+    -32.0,
+    0,
+    37.15
+   ],
+   "scale": [
+    6.0,
+    1.086,
+    0.5
+   ],
+   "color": [
+    0.34,
+    0.27,
+    0.19,
+    1
+   ],
+   "material": "earthworks",
+   "hidden": true
+  },
+  {
+   "type": "block",
+   "position": [
+    -32.0,
+    0,
+    37.4
+   ],
+   "scale": [
+    6.0,
+    0.689,
+    1.0
+   ],
+   "color": [
+    0.34,
+    0.27,
+    0.19,
+    1
+   ],
+   "material": "earthworks",
+   "hidden": true
+  },
+  {
+   "type": "block",
+   "position": [
+    -32.0,
+    0,
+    37.65
+   ],
+   "scale": [
+    6.0,
+    0.346,
+    1.5
+   ],
+   "color": [
+    0.34,
+    0.27,
+    0.19,
+    1
+   ],
+   "material": "earthworks",
+   "hidden": true
+  },
+  {
    "type": "prop",
    "model": "earth_bank",
    "position": [
@@ -1630,6 +2764,69 @@
     0.342,
     0.286
    ]
+  },
+  {
+   "type": "block",
+   "position": [
+    -23.0,
+    0,
+    37.15
+   ],
+   "scale": [
+    6.0,
+    1.086,
+    0.5
+   ],
+   "color": [
+    0.34,
+    0.27,
+    0.19,
+    1
+   ],
+   "material": "earthworks",
+   "hidden": true
+  },
+  {
+   "type": "block",
+   "position": [
+    -23.0,
+    0,
+    37.4
+   ],
+   "scale": [
+    6.0,
+    0.689,
+    1.0
+   ],
+   "color": [
+    0.34,
+    0.27,
+    0.19,
+    1
+   ],
+   "material": "earthworks",
+   "hidden": true
+  },
+  {
+   "type": "block",
+   "position": [
+    -23.0,
+    0,
+    37.65
+   ],
+   "scale": [
+    6.0,
+    0.346,
+    1.5
+   ],
+   "color": [
+    0.34,
+    0.27,
+    0.19,
+    1
+   ],
+   "material": "earthworks",
+   "hidden": true
   },
   {
    "type": "prop",
@@ -1647,6 +2844,69 @@
    ]
   },
   {
+   "type": "block",
+   "position": [
+    -16.5,
+    0,
+    33.15
+   ],
+   "scale": [
+    8.6,
+    1.086,
+    0.5
+   ],
+   "color": [
+    0.34,
+    0.27,
+    0.19,
+    1
+   ],
+   "material": "earthworks",
+   "hidden": true
+  },
+  {
+   "type": "block",
+   "position": [
+    -16.5,
+    0,
+    33.4
+   ],
+   "scale": [
+    8.6,
+    0.689,
+    1.0
+   ],
+   "color": [
+    0.34,
+    0.27,
+    0.19,
+    1
+   ],
+   "material": "earthworks",
+   "hidden": true
+  },
+  {
+   "type": "block",
+   "position": [
+    -16.5,
+    0,
+    33.65
+   ],
+   "scale": [
+    8.6,
+    0.346,
+    1.5
+   ],
+   "color": [
+    0.34,
+    0.27,
+    0.19,
+    1
+   ],
+   "material": "earthworks",
+   "hidden": true
+  },
+  {
    "type": "prop",
    "model": "earth_bank",
    "position": [
@@ -1660,6 +2920,69 @@
     0.342,
     0.286
    ]
+  },
+  {
+   "type": "block",
+   "position": [
+    -5.5,
+    0,
+    37.15
+   ],
+   "scale": [
+    15.0,
+    1.086,
+    0.5
+   ],
+   "color": [
+    0.34,
+    0.27,
+    0.19,
+    1
+   ],
+   "material": "earthworks",
+   "hidden": true
+  },
+  {
+   "type": "block",
+   "position": [
+    -5.5,
+    0,
+    37.4
+   ],
+   "scale": [
+    15.0,
+    0.689,
+    1.0
+   ],
+   "color": [
+    0.34,
+    0.27,
+    0.19,
+    1
+   ],
+   "material": "earthworks",
+   "hidden": true
+  },
+  {
+   "type": "block",
+   "position": [
+    -5.5,
+    0,
+    37.65
+   ],
+   "scale": [
+    15.0,
+    0.346,
+    1.5
+   ],
+   "color": [
+    0.34,
+    0.27,
+    0.19,
+    1
+   ],
+   "material": "earthworks",
+   "hidden": true
   },
   {
    "type": "prop",
@@ -1677,6 +3000,69 @@
    ]
   },
   {
+   "type": "block",
+   "position": [
+    5.5,
+    0,
+    33.15
+   ],
+   "scale": [
+    8.6,
+    1.086,
+    0.5
+   ],
+   "color": [
+    0.34,
+    0.27,
+    0.19,
+    1
+   ],
+   "material": "earthworks",
+   "hidden": true
+  },
+  {
+   "type": "block",
+   "position": [
+    5.5,
+    0,
+    33.4
+   ],
+   "scale": [
+    8.6,
+    0.689,
+    1.0
+   ],
+   "color": [
+    0.34,
+    0.27,
+    0.19,
+    1
+   ],
+   "material": "earthworks",
+   "hidden": true
+  },
+  {
+   "type": "block",
+   "position": [
+    5.5,
+    0,
+    33.65
+   ],
+   "scale": [
+    8.6,
+    0.346,
+    1.5
+   ],
+   "color": [
+    0.34,
+    0.27,
+    0.19,
+    1
+   ],
+   "material": "earthworks",
+   "hidden": true
+  },
+  {
    "type": "prop",
    "model": "earth_bank",
    "position": [
@@ -1690,6 +3076,69 @@
     0.342,
     0.286
    ]
+  },
+  {
+   "type": "block",
+   "position": [
+    16.5,
+    0,
+    37.15
+   ],
+   "scale": [
+    15.0,
+    1.086,
+    0.5
+   ],
+   "color": [
+    0.34,
+    0.27,
+    0.19,
+    1
+   ],
+   "material": "earthworks",
+   "hidden": true
+  },
+  {
+   "type": "block",
+   "position": [
+    16.5,
+    0,
+    37.4
+   ],
+   "scale": [
+    15.0,
+    0.689,
+    1.0
+   ],
+   "color": [
+    0.34,
+    0.27,
+    0.19,
+    1
+   ],
+   "material": "earthworks",
+   "hidden": true
+  },
+  {
+   "type": "block",
+   "position": [
+    16.5,
+    0,
+    37.65
+   ],
+   "scale": [
+    15.0,
+    0.346,
+    1.5
+   ],
+   "color": [
+    0.34,
+    0.27,
+    0.19,
+    1
+   ],
+   "material": "earthworks",
+   "hidden": true
   },
   {
    "type": "prop",
@@ -1707,6 +3156,69 @@
    ]
   },
   {
+   "type": "block",
+   "position": [
+    24.6,
+    0,
+    33.15
+   ],
+   "scale": [
+    2.8,
+    1.086,
+    0.5
+   ],
+   "color": [
+    0.34,
+    0.27,
+    0.19,
+    1
+   ],
+   "material": "earthworks",
+   "hidden": true
+  },
+  {
+   "type": "block",
+   "position": [
+    24.6,
+    0,
+    33.4
+   ],
+   "scale": [
+    2.8,
+    0.689,
+    1.0
+   ],
+   "color": [
+    0.34,
+    0.27,
+    0.19,
+    1
+   ],
+   "material": "earthworks",
+   "hidden": true
+  },
+  {
+   "type": "block",
+   "position": [
+    24.6,
+    0,
+    33.65
+   ],
+   "scale": [
+    2.8,
+    0.346,
+    1.5
+   ],
+   "color": [
+    0.34,
+    0.27,
+    0.19,
+    1
+   ],
+   "material": "earthworks",
+   "hidden": true
+  },
+  {
    "type": "prop",
    "model": "earth_bank",
    "position": [
@@ -1722,6 +3234,69 @@
    ]
   },
   {
+   "type": "block",
+   "position": [
+    30.4,
+    0,
+    33.15
+   ],
+   "scale": [
+    2.8,
+    1.086,
+    0.5
+   ],
+   "color": [
+    0.34,
+    0.27,
+    0.19,
+    1
+   ],
+   "material": "earthworks",
+   "hidden": true
+  },
+  {
+   "type": "block",
+   "position": [
+    30.4,
+    0,
+    33.4
+   ],
+   "scale": [
+    2.8,
+    0.689,
+    1.0
+   ],
+   "color": [
+    0.34,
+    0.27,
+    0.19,
+    1
+   ],
+   "material": "earthworks",
+   "hidden": true
+  },
+  {
+   "type": "block",
+   "position": [
+    30.4,
+    0,
+    33.65
+   ],
+   "scale": [
+    2.8,
+    0.346,
+    1.5
+   ],
+   "color": [
+    0.34,
+    0.27,
+    0.19,
+    1
+   ],
+   "material": "earthworks",
+   "hidden": true
+  },
+  {
    "type": "prop",
    "model": "earth_bank",
    "position": [
@@ -1735,6 +3310,69 @@
     0.342,
     0.286
    ]
+  },
+  {
+   "type": "block",
+   "position": [
+    38.2,
+    0,
+    37.15
+   ],
+   "scale": [
+    14.4,
+    1.086,
+    0.5
+   ],
+   "color": [
+    0.34,
+    0.27,
+    0.19,
+    1
+   ],
+   "material": "earthworks",
+   "hidden": true
+  },
+  {
+   "type": "block",
+   "position": [
+    38.2,
+    0,
+    37.4
+   ],
+   "scale": [
+    14.4,
+    0.689,
+    1.0
+   ],
+   "color": [
+    0.34,
+    0.27,
+    0.19,
+    1
+   ],
+   "material": "earthworks",
+   "hidden": true
+  },
+  {
+   "type": "block",
+   "position": [
+    38.2,
+    0,
+    37.65
+   ],
+   "scale": [
+    14.4,
+    0.346,
+    1.5
+   ],
+   "color": [
+    0.34,
+    0.27,
+    0.19,
+    1
+   ],
+   "material": "earthworks",
+   "hidden": true
   },
   {
    "type": "block",
@@ -3177,6 +4815,27 @@
    ]
   },
   {
+   "type": "block",
+   "position": [
+    -44.0,
+    0,
+    24.5
+   ],
+   "scale": [
+    2.9,
+    0.85,
+    0.7
+   ],
+   "color": [
+    0.42,
+    0.4,
+    0.37,
+    1
+   ],
+   "material": "metal",
+   "hidden": true
+  },
+  {
    "type": "prop",
    "model": "barbed_wire",
    "position": [
@@ -3190,6 +4849,27 @@
     0.906,
     1.0
    ]
+  },
+  {
+   "type": "block",
+   "position": [
+    -41.0,
+    0,
+    24.5
+   ],
+   "scale": [
+    2.9,
+    0.85,
+    0.7
+   ],
+   "color": [
+    0.42,
+    0.4,
+    0.37,
+    1
+   ],
+   "material": "metal",
+   "hidden": true
   },
   {
    "type": "prop",
@@ -3207,6 +4887,27 @@
    ]
   },
   {
+   "type": "block",
+   "position": [
+    -38.0,
+    0,
+    24.5
+   ],
+   "scale": [
+    2.9,
+    0.85,
+    0.7
+   ],
+   "color": [
+    0.42,
+    0.4,
+    0.37,
+    1
+   ],
+   "material": "metal",
+   "hidden": true
+  },
+  {
    "type": "prop",
    "model": "barbed_wire",
    "position": [
@@ -3220,6 +4921,27 @@
     0.949,
     1.0
    ]
+  },
+  {
+   "type": "block",
+   "position": [
+    -35.0,
+    0,
+    24.5
+   ],
+   "scale": [
+    2.9,
+    0.85,
+    0.7
+   ],
+   "color": [
+    0.42,
+    0.4,
+    0.37,
+    1
+   ],
+   "material": "metal",
+   "hidden": true
   },
   {
    "type": "prop",
@@ -3237,6 +4959,27 @@
    ]
   },
   {
+   "type": "block",
+   "position": [
+    -32.0,
+    0,
+    24.5
+   ],
+   "scale": [
+    2.9,
+    0.85,
+    0.7
+   ],
+   "color": [
+    0.42,
+    0.4,
+    0.37,
+    1
+   ],
+   "material": "metal",
+   "hidden": true
+  },
+  {
    "type": "prop",
    "model": "barbed_wire",
    "position": [
@@ -3250,6 +4993,27 @@
     0.922,
     1.0
    ]
+  },
+  {
+   "type": "block",
+   "position": [
+    -29.0,
+    0,
+    24.5
+   ],
+   "scale": [
+    2.9,
+    0.85,
+    0.7
+   ],
+   "color": [
+    0.42,
+    0.4,
+    0.37,
+    1
+   ],
+   "material": "metal",
+   "hidden": true
   },
   {
    "type": "prop",
@@ -3267,6 +5031,27 @@
    ]
   },
   {
+   "type": "block",
+   "position": [
+    -26.0,
+    0,
+    24.5
+   ],
+   "scale": [
+    2.9,
+    0.85,
+    0.7
+   ],
+   "color": [
+    0.42,
+    0.4,
+    0.37,
+    1
+   ],
+   "material": "metal",
+   "hidden": true
+  },
+  {
    "type": "prop",
    "model": "barbed_wire",
    "position": [
@@ -3280,6 +5065,27 @@
     1.054,
     1.0
    ]
+  },
+  {
+   "type": "block",
+   "position": [
+    -23.0,
+    0,
+    24.5
+   ],
+   "scale": [
+    2.9,
+    0.85,
+    0.7
+   ],
+   "color": [
+    0.42,
+    0.4,
+    0.37,
+    1
+   ],
+   "material": "metal",
+   "hidden": true
   },
   {
    "type": "prop",
@@ -3297,6 +5103,27 @@
    ]
   },
   {
+   "type": "block",
+   "position": [
+    -20.0,
+    0,
+    24.5
+   ],
+   "scale": [
+    2.9,
+    0.85,
+    0.7
+   ],
+   "color": [
+    0.42,
+    0.4,
+    0.37,
+    1
+   ],
+   "material": "metal",
+   "hidden": true
+  },
+  {
    "type": "prop",
    "model": "barbed_wire",
    "position": [
@@ -3310,6 +5137,27 @@
     0.943,
     1.0
    ]
+  },
+  {
+   "type": "block",
+   "position": [
+    -11.0,
+    0,
+    24.5
+   ],
+   "scale": [
+    2.9,
+    0.85,
+    0.7
+   ],
+   "color": [
+    0.42,
+    0.4,
+    0.37,
+    1
+   ],
+   "material": "metal",
+   "hidden": true
   },
   {
    "type": "prop",
@@ -3327,6 +5175,27 @@
    ]
   },
   {
+   "type": "block",
+   "position": [
+    -8.0,
+    0,
+    24.5
+   ],
+   "scale": [
+    2.9,
+    0.85,
+    0.7
+   ],
+   "color": [
+    0.42,
+    0.4,
+    0.37,
+    1
+   ],
+   "material": "metal",
+   "hidden": true
+  },
+  {
    "type": "prop",
    "model": "barbed_wire",
    "position": [
@@ -3340,6 +5209,27 @@
     0.901,
     1.0
    ]
+  },
+  {
+   "type": "block",
+   "position": [
+    -5.0,
+    0,
+    24.5
+   ],
+   "scale": [
+    2.9,
+    0.85,
+    0.7
+   ],
+   "color": [
+    0.42,
+    0.4,
+    0.37,
+    1
+   ],
+   "material": "metal",
+   "hidden": true
   },
   {
    "type": "prop",
@@ -3357,6 +5247,27 @@
    ]
   },
   {
+   "type": "block",
+   "position": [
+    -2.0,
+    0,
+    24.5
+   ],
+   "scale": [
+    2.9,
+    0.85,
+    0.7
+   ],
+   "color": [
+    0.42,
+    0.4,
+    0.37,
+    1
+   ],
+   "material": "metal",
+   "hidden": true
+  },
+  {
    "type": "prop",
    "model": "barbed_wire",
    "position": [
@@ -3370,6 +5281,27 @@
     0.996,
     1.0
    ]
+  },
+  {
+   "type": "block",
+   "position": [
+    1.0,
+    0,
+    24.5
+   ],
+   "scale": [
+    2.9,
+    0.85,
+    0.7
+   ],
+   "color": [
+    0.42,
+    0.4,
+    0.37,
+    1
+   ],
+   "material": "metal",
+   "hidden": true
   },
   {
    "type": "prop",
@@ -3387,6 +5319,27 @@
    ]
   },
   {
+   "type": "block",
+   "position": [
+    4.0,
+    0,
+    24.5
+   ],
+   "scale": [
+    2.9,
+    0.85,
+    0.7
+   ],
+   "color": [
+    0.42,
+    0.4,
+    0.37,
+    1
+   ],
+   "material": "metal",
+   "hidden": true
+  },
+  {
    "type": "prop",
    "model": "barbed_wire",
    "position": [
@@ -3400,6 +5353,27 @@
     1.025,
     1.0
    ]
+  },
+  {
+   "type": "block",
+   "position": [
+    7.0,
+    0,
+    24.5
+   ],
+   "scale": [
+    2.9,
+    0.85,
+    0.7
+   ],
+   "color": [
+    0.42,
+    0.4,
+    0.37,
+    1
+   ],
+   "material": "metal",
+   "hidden": true
   },
   {
    "type": "prop",
@@ -3417,6 +5391,27 @@
    ]
   },
   {
+   "type": "block",
+   "position": [
+    10.0,
+    0,
+    24.5
+   ],
+   "scale": [
+    2.9,
+    0.85,
+    0.7
+   ],
+   "color": [
+    0.42,
+    0.4,
+    0.37,
+    1
+   ],
+   "material": "metal",
+   "hidden": true
+  },
+  {
    "type": "prop",
    "model": "barbed_wire",
    "position": [
@@ -3430,6 +5425,27 @@
     1.069,
     1.0
    ]
+  },
+  {
+   "type": "block",
+   "position": [
+    13.0,
+    0,
+    24.5
+   ],
+   "scale": [
+    2.9,
+    0.85,
+    0.7
+   ],
+   "color": [
+    0.42,
+    0.4,
+    0.37,
+    1
+   ],
+   "material": "metal",
+   "hidden": true
   },
   {
    "type": "prop",
@@ -3447,6 +5463,27 @@
    ]
   },
   {
+   "type": "block",
+   "position": [
+    22.0,
+    0,
+    24.5
+   ],
+   "scale": [
+    2.9,
+    0.85,
+    0.7
+   ],
+   "color": [
+    0.42,
+    0.4,
+    0.37,
+    1
+   ],
+   "material": "metal",
+   "hidden": true
+  },
+  {
    "type": "prop",
    "model": "barbed_wire",
    "position": [
@@ -3460,6 +5497,27 @@
     0.88,
     1.0
    ]
+  },
+  {
+   "type": "block",
+   "position": [
+    25.0,
+    0,
+    24.5
+   ],
+   "scale": [
+    2.9,
+    0.85,
+    0.7
+   ],
+   "color": [
+    0.42,
+    0.4,
+    0.37,
+    1
+   ],
+   "material": "metal",
+   "hidden": true
   },
   {
    "type": "prop",
@@ -3477,6 +5535,27 @@
    ]
   },
   {
+   "type": "block",
+   "position": [
+    28.0,
+    0,
+    24.5
+   ],
+   "scale": [
+    2.9,
+    0.85,
+    0.7
+   ],
+   "color": [
+    0.42,
+    0.4,
+    0.37,
+    1
+   ],
+   "material": "metal",
+   "hidden": true
+  },
+  {
    "type": "prop",
    "model": "barbed_wire",
    "position": [
@@ -3490,6 +5569,27 @@
     0.972,
     1.0
    ]
+  },
+  {
+   "type": "block",
+   "position": [
+    31.0,
+    0,
+    24.5
+   ],
+   "scale": [
+    2.9,
+    0.85,
+    0.7
+   ],
+   "color": [
+    0.42,
+    0.4,
+    0.37,
+    1
+   ],
+   "material": "metal",
+   "hidden": true
   },
   {
    "type": "prop",
@@ -3507,6 +5607,27 @@
    ]
   },
   {
+   "type": "block",
+   "position": [
+    34.0,
+    0,
+    24.5
+   ],
+   "scale": [
+    2.9,
+    0.85,
+    0.7
+   ],
+   "color": [
+    0.42,
+    0.4,
+    0.37,
+    1
+   ],
+   "material": "metal",
+   "hidden": true
+  },
+  {
    "type": "prop",
    "model": "barbed_wire",
    "position": [
@@ -3520,6 +5641,27 @@
     0.993,
     1.0
    ]
+  },
+  {
+   "type": "block",
+   "position": [
+    37.0,
+    0,
+    24.5
+   ],
+   "scale": [
+    2.9,
+    0.85,
+    0.7
+   ],
+   "color": [
+    0.42,
+    0.4,
+    0.37,
+    1
+   ],
+   "material": "metal",
+   "hidden": true
   },
   {
    "type": "prop",
@@ -3537,6 +5679,27 @@
    ]
   },
   {
+   "type": "block",
+   "position": [
+    40.0,
+    0,
+    24.5
+   ],
+   "scale": [
+    2.9,
+    0.85,
+    0.7
+   ],
+   "color": [
+    0.42,
+    0.4,
+    0.37,
+    1
+   ],
+   "material": "metal",
+   "hidden": true
+  },
+  {
    "type": "prop",
    "model": "barbed_wire",
    "position": [
@@ -3550,6 +5713,27 @@
     0.999,
     1.0
    ]
+  },
+  {
+   "type": "block",
+   "position": [
+    43.0,
+    0,
+    24.5
+   ],
+   "scale": [
+    2.9,
+    0.85,
+    0.7
+   ],
+   "color": [
+    0.42,
+    0.4,
+    0.37,
+    1
+   ],
+   "material": "metal",
+   "hidden": true
   },
   {
    "type": "prop",
@@ -3567,6 +5751,27 @@
    ]
   },
   {
+   "type": "block",
+   "position": [
+    -42.5,
+    0,
+    22.5
+   ],
+   "scale": [
+    2.9,
+    0.85,
+    0.7
+   ],
+   "color": [
+    0.42,
+    0.4,
+    0.37,
+    1
+   ],
+   "material": "metal",
+   "hidden": true
+  },
+  {
    "type": "prop",
    "model": "barbed_wire",
    "position": [
@@ -3580,6 +5785,27 @@
     1.086,
     1.0
    ]
+  },
+  {
+   "type": "block",
+   "position": [
+    -39.5,
+    0,
+    22.5
+   ],
+   "scale": [
+    2.9,
+    0.85,
+    0.7
+   ],
+   "color": [
+    0.42,
+    0.4,
+    0.37,
+    1
+   ],
+   "material": "metal",
+   "hidden": true
   },
   {
    "type": "prop",
@@ -3597,6 +5823,27 @@
    ]
   },
   {
+   "type": "block",
+   "position": [
+    -36.5,
+    0,
+    22.5
+   ],
+   "scale": [
+    2.9,
+    0.85,
+    0.7
+   ],
+   "color": [
+    0.42,
+    0.4,
+    0.37,
+    1
+   ],
+   "material": "metal",
+   "hidden": true
+  },
+  {
    "type": "prop",
    "model": "barbed_wire",
    "position": [
@@ -3610,6 +5857,27 @@
     1.025,
     1.0
    ]
+  },
+  {
+   "type": "block",
+   "position": [
+    -33.5,
+    0,
+    22.5
+   ],
+   "scale": [
+    2.9,
+    0.85,
+    0.7
+   ],
+   "color": [
+    0.42,
+    0.4,
+    0.37,
+    1
+   ],
+   "material": "metal",
+   "hidden": true
   },
   {
    "type": "prop",
@@ -3627,6 +5895,27 @@
    ]
   },
   {
+   "type": "block",
+   "position": [
+    -30.5,
+    0,
+    22.5
+   ],
+   "scale": [
+    2.9,
+    0.85,
+    0.7
+   ],
+   "color": [
+    0.42,
+    0.4,
+    0.37,
+    1
+   ],
+   "material": "metal",
+   "hidden": true
+  },
+  {
    "type": "prop",
    "model": "barbed_wire",
    "position": [
@@ -3640,6 +5929,27 @@
     0.921,
     1.0
    ]
+  },
+  {
+   "type": "block",
+   "position": [
+    -27.5,
+    0,
+    22.5
+   ],
+   "scale": [
+    2.9,
+    0.85,
+    0.7
+   ],
+   "color": [
+    0.42,
+    0.4,
+    0.37,
+    1
+   ],
+   "material": "metal",
+   "hidden": true
   },
   {
    "type": "prop",
@@ -3657,6 +5967,27 @@
    ]
   },
   {
+   "type": "block",
+   "position": [
+    -24.5,
+    0,
+    22.5
+   ],
+   "scale": [
+    2.9,
+    0.85,
+    0.7
+   ],
+   "color": [
+    0.42,
+    0.4,
+    0.37,
+    1
+   ],
+   "material": "metal",
+   "hidden": true
+  },
+  {
    "type": "prop",
    "model": "barbed_wire",
    "position": [
@@ -3670,6 +6001,27 @@
     0.965,
     1.0
    ]
+  },
+  {
+   "type": "block",
+   "position": [
+    -21.5,
+    0,
+    22.5
+   ],
+   "scale": [
+    2.9,
+    0.85,
+    0.7
+   ],
+   "color": [
+    0.42,
+    0.4,
+    0.37,
+    1
+   ],
+   "material": "metal",
+   "hidden": true
   },
   {
    "type": "prop",
@@ -3687,6 +6039,27 @@
    ]
   },
   {
+   "type": "block",
+   "position": [
+    -12.5,
+    0,
+    22.5
+   ],
+   "scale": [
+    2.9,
+    0.85,
+    0.7
+   ],
+   "color": [
+    0.42,
+    0.4,
+    0.37,
+    1
+   ],
+   "material": "metal",
+   "hidden": true
+  },
+  {
    "type": "prop",
    "model": "barbed_wire",
    "position": [
@@ -3700,6 +6073,27 @@
     1.042,
     1.0
    ]
+  },
+  {
+   "type": "block",
+   "position": [
+    -9.5,
+    0,
+    22.5
+   ],
+   "scale": [
+    2.9,
+    0.85,
+    0.7
+   ],
+   "color": [
+    0.42,
+    0.4,
+    0.37,
+    1
+   ],
+   "material": "metal",
+   "hidden": true
   },
   {
    "type": "prop",
@@ -3717,6 +6111,27 @@
    ]
   },
   {
+   "type": "block",
+   "position": [
+    -6.5,
+    0,
+    22.5
+   ],
+   "scale": [
+    2.9,
+    0.85,
+    0.7
+   ],
+   "color": [
+    0.42,
+    0.4,
+    0.37,
+    1
+   ],
+   "material": "metal",
+   "hidden": true
+  },
+  {
    "type": "prop",
    "model": "barbed_wire",
    "position": [
@@ -3730,6 +6145,27 @@
     1.068,
     1.0
    ]
+  },
+  {
+   "type": "block",
+   "position": [
+    -3.5,
+    0,
+    22.5
+   ],
+   "scale": [
+    2.9,
+    0.85,
+    0.7
+   ],
+   "color": [
+    0.42,
+    0.4,
+    0.37,
+    1
+   ],
+   "material": "metal",
+   "hidden": true
   },
   {
    "type": "prop",
@@ -3747,6 +6183,27 @@
    ]
   },
   {
+   "type": "block",
+   "position": [
+    -0.5,
+    0,
+    22.5
+   ],
+   "scale": [
+    2.9,
+    0.85,
+    0.7
+   ],
+   "color": [
+    0.42,
+    0.4,
+    0.37,
+    1
+   ],
+   "material": "metal",
+   "hidden": true
+  },
+  {
    "type": "prop",
    "model": "barbed_wire",
    "position": [
@@ -3760,6 +6217,27 @@
     1.071,
     1.0
    ]
+  },
+  {
+   "type": "block",
+   "position": [
+    2.5,
+    0,
+    22.5
+   ],
+   "scale": [
+    2.9,
+    0.85,
+    0.7
+   ],
+   "color": [
+    0.42,
+    0.4,
+    0.37,
+    1
+   ],
+   "material": "metal",
+   "hidden": true
   },
   {
    "type": "prop",
@@ -3777,6 +6255,27 @@
    ]
   },
   {
+   "type": "block",
+   "position": [
+    5.5,
+    0,
+    22.5
+   ],
+   "scale": [
+    2.9,
+    0.85,
+    0.7
+   ],
+   "color": [
+    0.42,
+    0.4,
+    0.37,
+    1
+   ],
+   "material": "metal",
+   "hidden": true
+  },
+  {
    "type": "prop",
    "model": "barbed_wire",
    "position": [
@@ -3790,6 +6289,27 @@
     0.954,
     1.0
    ]
+  },
+  {
+   "type": "block",
+   "position": [
+    8.5,
+    0,
+    22.5
+   ],
+   "scale": [
+    2.9,
+    0.85,
+    0.7
+   ],
+   "color": [
+    0.42,
+    0.4,
+    0.37,
+    1
+   ],
+   "material": "metal",
+   "hidden": true
   },
   {
    "type": "prop",
@@ -3807,6 +6327,27 @@
    ]
   },
   {
+   "type": "block",
+   "position": [
+    11.5,
+    0,
+    22.5
+   ],
+   "scale": [
+    2.9,
+    0.85,
+    0.7
+   ],
+   "color": [
+    0.42,
+    0.4,
+    0.37,
+    1
+   ],
+   "material": "metal",
+   "hidden": true
+  },
+  {
    "type": "prop",
    "model": "barbed_wire",
    "position": [
@@ -3820,6 +6361,27 @@
     0.888,
     1.0
    ]
+  },
+  {
+   "type": "block",
+   "position": [
+    20.5,
+    0,
+    22.5
+   ],
+   "scale": [
+    2.9,
+    0.85,
+    0.7
+   ],
+   "color": [
+    0.42,
+    0.4,
+    0.37,
+    1
+   ],
+   "material": "metal",
+   "hidden": true
   },
   {
    "type": "prop",
@@ -3837,6 +6399,27 @@
    ]
   },
   {
+   "type": "block",
+   "position": [
+    23.5,
+    0,
+    22.5
+   ],
+   "scale": [
+    2.9,
+    0.85,
+    0.7
+   ],
+   "color": [
+    0.42,
+    0.4,
+    0.37,
+    1
+   ],
+   "material": "metal",
+   "hidden": true
+  },
+  {
    "type": "prop",
    "model": "barbed_wire",
    "position": [
@@ -3850,6 +6433,27 @@
     0.971,
     1.0
    ]
+  },
+  {
+   "type": "block",
+   "position": [
+    26.5,
+    0,
+    22.5
+   ],
+   "scale": [
+    2.9,
+    0.85,
+    0.7
+   ],
+   "color": [
+    0.42,
+    0.4,
+    0.37,
+    1
+   ],
+   "material": "metal",
+   "hidden": true
   },
   {
    "type": "prop",
@@ -3867,6 +6471,27 @@
    ]
   },
   {
+   "type": "block",
+   "position": [
+    29.5,
+    0,
+    22.5
+   ],
+   "scale": [
+    2.9,
+    0.85,
+    0.7
+   ],
+   "color": [
+    0.42,
+    0.4,
+    0.37,
+    1
+   ],
+   "material": "metal",
+   "hidden": true
+  },
+  {
    "type": "prop",
    "model": "barbed_wire",
    "position": [
@@ -3880,6 +6505,27 @@
     0.955,
     1.0
    ]
+  },
+  {
+   "type": "block",
+   "position": [
+    32.5,
+    0,
+    22.5
+   ],
+   "scale": [
+    2.9,
+    0.85,
+    0.7
+   ],
+   "color": [
+    0.42,
+    0.4,
+    0.37,
+    1
+   ],
+   "material": "metal",
+   "hidden": true
   },
   {
    "type": "prop",
@@ -3897,6 +6543,27 @@
    ]
   },
   {
+   "type": "block",
+   "position": [
+    35.5,
+    0,
+    22.5
+   ],
+   "scale": [
+    2.9,
+    0.85,
+    0.7
+   ],
+   "color": [
+    0.42,
+    0.4,
+    0.37,
+    1
+   ],
+   "material": "metal",
+   "hidden": true
+  },
+  {
    "type": "prop",
    "model": "barbed_wire",
    "position": [
@@ -3910,6 +6577,27 @@
     1.023,
     1.0
    ]
+  },
+  {
+   "type": "block",
+   "position": [
+    38.5,
+    0,
+    22.5
+   ],
+   "scale": [
+    2.9,
+    0.85,
+    0.7
+   ],
+   "color": [
+    0.42,
+    0.4,
+    0.37,
+    1
+   ],
+   "material": "metal",
+   "hidden": true
   },
   {
    "type": "prop",
@@ -3927,6 +6615,27 @@
    ]
   },
   {
+   "type": "block",
+   "position": [
+    41.5,
+    0,
+    22.5
+   ],
+   "scale": [
+    2.9,
+    0.85,
+    0.7
+   ],
+   "color": [
+    0.42,
+    0.4,
+    0.37,
+    1
+   ],
+   "material": "metal",
+   "hidden": true
+  },
+  {
    "type": "prop",
    "model": "czech_hedgehog",
    "position": [
@@ -3936,6 +6645,27 @@
    ],
    "yaw": 323.8,
    "scale": 1.134
+  },
+  {
+   "type": "block",
+   "position": [
+    14.096,
+    0,
+    13.378
+   ],
+   "scale": [
+    1.247,
+    1.304,
+    1.247
+   ],
+   "color": [
+    0.42,
+    0.4,
+    0.37,
+    1
+   ],
+   "material": "metal",
+   "hidden": true
   },
   {
    "type": "prop",
@@ -3949,6 +6679,27 @@
    "scale": 1.02
   },
   {
+   "type": "block",
+   "position": [
+    29.961,
+    0,
+    18.585
+   ],
+   "scale": [
+    1.122,
+    1.173,
+    1.122
+   ],
+   "color": [
+    0.42,
+    0.4,
+    0.37,
+    1
+   ],
+   "material": "metal",
+   "hidden": true
+  },
+  {
    "type": "prop",
    "model": "czech_hedgehog",
    "position": [
@@ -3958,6 +6709,27 @@
    ],
    "yaw": 22.4,
    "scale": 0.92
+  },
+  {
+   "type": "block",
+   "position": [
+    -31.717,
+    0,
+    17.44
+   ],
+   "scale": [
+    1.012,
+    1.058,
+    1.012
+   ],
+   "color": [
+    0.42,
+    0.4,
+    0.37,
+    1
+   ],
+   "material": "metal",
+   "hidden": true
   },
   {
    "type": "prop",
@@ -3971,6 +6743,27 @@
    "scale": 0.916
   },
   {
+   "type": "block",
+   "position": [
+    -23.299,
+    0,
+    14.136
+   ],
+   "scale": [
+    1.007,
+    1.053,
+    1.007
+   ],
+   "color": [
+    0.42,
+    0.4,
+    0.37,
+    1
+   ],
+   "material": "metal",
+   "hidden": true
+  },
+  {
    "type": "prop",
    "model": "czech_hedgehog",
    "position": [
@@ -3980,6 +6773,27 @@
    ],
    "yaw": 36.5,
    "scale": 1.009
+  },
+  {
+   "type": "block",
+   "position": [
+    -39.981,
+    0,
+    14.059
+   ],
+   "scale": [
+    1.11,
+    1.16,
+    1.11
+   ],
+   "color": [
+    0.42,
+    0.4,
+    0.37,
+    1
+   ],
+   "material": "metal",
+   "hidden": true
   },
   {
    "type": "prop",
@@ -3993,6 +6807,27 @@
    "scale": 0.945
   },
   {
+   "type": "block",
+   "position": [
+    -37.96,
+    0,
+    19.12
+   ],
+   "scale": [
+    1.039,
+    1.086,
+    1.039
+   ],
+   "color": [
+    0.42,
+    0.4,
+    0.37,
+    1
+   ],
+   "material": "metal",
+   "hidden": true
+  },
+  {
    "type": "prop",
    "model": "czech_hedgehog",
    "position": [
@@ -4002,6 +6837,27 @@
    ],
    "yaw": 131.1,
    "scale": 0.937
+  },
+  {
+   "type": "block",
+   "position": [
+    -19.819,
+    0,
+    15.432
+   ],
+   "scale": [
+    1.031,
+    1.077,
+    1.031
+   ],
+   "color": [
+    0.42,
+    0.4,
+    0.37,
+    1
+   ],
+   "material": "metal",
+   "hidden": true
   },
   {
    "type": "block",
@@ -4195,6 +7051,27 @@
    "scale": 1.0
   },
   {
+   "type": "block",
+   "position": [
+    -3.5,
+    0,
+    9.0
+   ],
+   "scale": [
+    0.2,
+    1.55,
+    0.2
+   ],
+   "color": [
+    0.3,
+    0.2,
+    0.12,
+    1
+   ],
+   "material": "wood",
+   "hidden": true
+  },
+  {
    "type": "prop",
    "model": "grave_cross",
    "position": [
@@ -4206,6 +7083,27 @@
    "scale": 1.0
   },
   {
+   "type": "block",
+   "position": [
+    7.5,
+    0,
+    6.5
+   ],
+   "scale": [
+    0.2,
+    1.55,
+    0.2
+   ],
+   "color": [
+    0.3,
+    0.2,
+    0.12,
+    1
+   ],
+   "material": "wood",
+   "hidden": true
+  },
+  {
    "type": "prop",
    "model": "grave_cross",
    "position": [
@@ -4215,6 +7113,27 @@
    ],
    "yaw": 4,
    "scale": 1.0
+  },
+  {
+   "type": "block",
+   "position": [
+    -18.0,
+    0,
+    18.0
+   ],
+   "scale": [
+    0.2,
+    1.55,
+    0.2
+   ],
+   "color": [
+    0.3,
+    0.2,
+    0.12,
+    1
+   ],
+   "material": "wood",
+   "hidden": true
   },
   {
    "type": "prop",
@@ -6012,6 +8931,90 @@
    ]
   },
   {
+   "type": "block",
+   "position": [
+    42.45,
+    0,
+    -28.725
+   ],
+   "scale": [
+    5.9,
+    1.461,
+    0.75
+   ],
+   "color": [
+    0.34,
+    0.27,
+    0.19,
+    1
+   ],
+   "material": "earthworks",
+   "hidden": true
+  },
+  {
+   "type": "block",
+   "position": [
+    42.45,
+    0,
+    -28.35
+   ],
+   "scale": [
+    5.9,
+    0.928,
+    1.5
+   ],
+   "color": [
+    0.34,
+    0.27,
+    0.19,
+    1
+   ],
+   "material": "earthworks",
+   "hidden": true
+  },
+  {
+   "type": "block",
+   "position": [
+    42.45,
+    0,
+    -27.975
+   ],
+   "scale": [
+    5.9,
+    0.466,
+    2.25
+   ],
+   "color": [
+    0.34,
+    0.27,
+    0.19,
+    1
+   ],
+   "material": "earthworks",
+   "hidden": true
+  },
+  {
+   "type": "block",
+   "position": [
+    42.45,
+    0,
+    -27.6
+   ],
+   "scale": [
+    5.9,
+    0.106,
+    3.0
+   ],
+   "color": [
+    0.34,
+    0.27,
+    0.19,
+    1
+   ],
+   "material": "earthworks",
+   "hidden": true
+  },
+  {
    "type": "prop",
    "model": "earth_bank",
    "position": [
@@ -6025,6 +9028,90 @@
     0.461,
     0.429
    ]
+  },
+  {
+   "type": "block",
+   "position": [
+    33.75,
+    0,
+    -28.725
+   ],
+   "scale": [
+    5.5,
+    1.461,
+    0.75
+   ],
+   "color": [
+    0.34,
+    0.27,
+    0.19,
+    1
+   ],
+   "material": "earthworks",
+   "hidden": true
+  },
+  {
+   "type": "block",
+   "position": [
+    33.75,
+    0,
+    -28.35
+   ],
+   "scale": [
+    5.5,
+    0.928,
+    1.5
+   ],
+   "color": [
+    0.34,
+    0.27,
+    0.19,
+    1
+   ],
+   "material": "earthworks",
+   "hidden": true
+  },
+  {
+   "type": "block",
+   "position": [
+    33.75,
+    0,
+    -27.975
+   ],
+   "scale": [
+    5.5,
+    0.466,
+    2.25
+   ],
+   "color": [
+    0.34,
+    0.27,
+    0.19,
+    1
+   ],
+   "material": "earthworks",
+   "hidden": true
+  },
+  {
+   "type": "block",
+   "position": [
+    33.75,
+    0,
+    -27.6
+   ],
+   "scale": [
+    5.5,
+    0.106,
+    3.0
+   ],
+   "color": [
+    0.34,
+    0.27,
+    0.19,
+    1
+   ],
+   "material": "earthworks",
+   "hidden": true
   },
   {
    "type": "prop",
@@ -6042,6 +9129,90 @@
    ]
   },
   {
+   "type": "block",
+   "position": [
+    27.5,
+    0,
+    -32.725
+   ],
+   "scale": [
+    8.6,
+    1.461,
+    0.75
+   ],
+   "color": [
+    0.34,
+    0.27,
+    0.19,
+    1
+   ],
+   "material": "earthworks",
+   "hidden": true
+  },
+  {
+   "type": "block",
+   "position": [
+    27.5,
+    0,
+    -32.35
+   ],
+   "scale": [
+    8.6,
+    0.928,
+    1.5
+   ],
+   "color": [
+    0.34,
+    0.27,
+    0.19,
+    1
+   ],
+   "material": "earthworks",
+   "hidden": true
+  },
+  {
+   "type": "block",
+   "position": [
+    27.5,
+    0,
+    -31.975
+   ],
+   "scale": [
+    8.6,
+    0.466,
+    2.25
+   ],
+   "color": [
+    0.34,
+    0.27,
+    0.19,
+    1
+   ],
+   "material": "earthworks",
+   "hidden": true
+  },
+  {
+   "type": "block",
+   "position": [
+    27.5,
+    0,
+    -31.6
+   ],
+   "scale": [
+    8.6,
+    0.106,
+    3.0
+   ],
+   "color": [
+    0.34,
+    0.27,
+    0.19,
+    1
+   ],
+   "material": "earthworks",
+   "hidden": true
+  },
+  {
    "type": "prop",
    "model": "earth_bank",
    "position": [
@@ -6055,6 +9226,90 @@
     0.461,
     0.429
    ]
+  },
+  {
+   "type": "block",
+   "position": [
+    21.0,
+    0,
+    -28.725
+   ],
+   "scale": [
+    6.0,
+    1.461,
+    0.75
+   ],
+   "color": [
+    0.34,
+    0.27,
+    0.19,
+    1
+   ],
+   "material": "earthworks",
+   "hidden": true
+  },
+  {
+   "type": "block",
+   "position": [
+    21.0,
+    0,
+    -28.35
+   ],
+   "scale": [
+    6.0,
+    0.928,
+    1.5
+   ],
+   "color": [
+    0.34,
+    0.27,
+    0.19,
+    1
+   ],
+   "material": "earthworks",
+   "hidden": true
+  },
+  {
+   "type": "block",
+   "position": [
+    21.0,
+    0,
+    -27.975
+   ],
+   "scale": [
+    6.0,
+    0.466,
+    2.25
+   ],
+   "color": [
+    0.34,
+    0.27,
+    0.19,
+    1
+   ],
+   "material": "earthworks",
+   "hidden": true
+  },
+  {
+   "type": "block",
+   "position": [
+    21.0,
+    0,
+    -27.6
+   ],
+   "scale": [
+    6.0,
+    0.106,
+    3.0
+   ],
+   "color": [
+    0.34,
+    0.27,
+    0.19,
+    1
+   ],
+   "material": "earthworks",
+   "hidden": true
   },
   {
    "type": "prop",
@@ -6072,6 +9327,90 @@
    ]
   },
   {
+   "type": "block",
+   "position": [
+    12.0,
+    0,
+    -28.725
+   ],
+   "scale": [
+    6.0,
+    1.461,
+    0.75
+   ],
+   "color": [
+    0.34,
+    0.27,
+    0.19,
+    1
+   ],
+   "material": "earthworks",
+   "hidden": true
+  },
+  {
+   "type": "block",
+   "position": [
+    12.0,
+    0,
+    -28.35
+   ],
+   "scale": [
+    6.0,
+    0.928,
+    1.5
+   ],
+   "color": [
+    0.34,
+    0.27,
+    0.19,
+    1
+   ],
+   "material": "earthworks",
+   "hidden": true
+  },
+  {
+   "type": "block",
+   "position": [
+    12.0,
+    0,
+    -27.975
+   ],
+   "scale": [
+    6.0,
+    0.466,
+    2.25
+   ],
+   "color": [
+    0.34,
+    0.27,
+    0.19,
+    1
+   ],
+   "material": "earthworks",
+   "hidden": true
+  },
+  {
+   "type": "block",
+   "position": [
+    12.0,
+    0,
+    -27.6
+   ],
+   "scale": [
+    6.0,
+    0.106,
+    3.0
+   ],
+   "color": [
+    0.34,
+    0.27,
+    0.19,
+    1
+   ],
+   "material": "earthworks",
+   "hidden": true
+  },
+  {
    "type": "prop",
    "model": "earth_bank",
    "position": [
@@ -6087,6 +9426,90 @@
    ]
   },
   {
+   "type": "block",
+   "position": [
+    5.5,
+    0,
+    -32.725
+   ],
+   "scale": [
+    8.6,
+    1.461,
+    0.75
+   ],
+   "color": [
+    0.34,
+    0.27,
+    0.19,
+    1
+   ],
+   "material": "earthworks",
+   "hidden": true
+  },
+  {
+   "type": "block",
+   "position": [
+    5.5,
+    0,
+    -32.35
+   ],
+   "scale": [
+    8.6,
+    0.928,
+    1.5
+   ],
+   "color": [
+    0.34,
+    0.27,
+    0.19,
+    1
+   ],
+   "material": "earthworks",
+   "hidden": true
+  },
+  {
+   "type": "block",
+   "position": [
+    5.5,
+    0,
+    -31.975
+   ],
+   "scale": [
+    8.6,
+    0.466,
+    2.25
+   ],
+   "color": [
+    0.34,
+    0.27,
+    0.19,
+    1
+   ],
+   "material": "earthworks",
+   "hidden": true
+  },
+  {
+   "type": "block",
+   "position": [
+    5.5,
+    0,
+    -31.6
+   ],
+   "scale": [
+    8.6,
+    0.106,
+    3.0
+   ],
+   "color": [
+    0.34,
+    0.27,
+    0.19,
+    1
+   ],
+   "material": "earthworks",
+   "hidden": true
+  },
+  {
    "type": "prop",
    "model": "earth_bank",
    "position": [
@@ -6100,6 +9523,90 @@
     0.461,
     0.429
    ]
+  },
+  {
+   "type": "block",
+   "position": [
+    -5.5,
+    0,
+    -28.725
+   ],
+   "scale": [
+    15.0,
+    1.461,
+    0.75
+   ],
+   "color": [
+    0.34,
+    0.27,
+    0.19,
+    1
+   ],
+   "material": "earthworks",
+   "hidden": true
+  },
+  {
+   "type": "block",
+   "position": [
+    -5.5,
+    0,
+    -28.35
+   ],
+   "scale": [
+    15.0,
+    0.928,
+    1.5
+   ],
+   "color": [
+    0.34,
+    0.27,
+    0.19,
+    1
+   ],
+   "material": "earthworks",
+   "hidden": true
+  },
+  {
+   "type": "block",
+   "position": [
+    -5.5,
+    0,
+    -27.975
+   ],
+   "scale": [
+    15.0,
+    0.466,
+    2.25
+   ],
+   "color": [
+    0.34,
+    0.27,
+    0.19,
+    1
+   ],
+   "material": "earthworks",
+   "hidden": true
+  },
+  {
+   "type": "block",
+   "position": [
+    -5.5,
+    0,
+    -27.6
+   ],
+   "scale": [
+    15.0,
+    0.106,
+    3.0
+   ],
+   "color": [
+    0.34,
+    0.27,
+    0.19,
+    1
+   ],
+   "material": "earthworks",
+   "hidden": true
   },
   {
    "type": "prop",
@@ -6117,6 +9624,90 @@
    ]
   },
   {
+   "type": "block",
+   "position": [
+    -13.6,
+    0,
+    -32.725
+   ],
+   "scale": [
+    2.8,
+    1.461,
+    0.75
+   ],
+   "color": [
+    0.34,
+    0.27,
+    0.19,
+    1
+   ],
+   "material": "earthworks",
+   "hidden": true
+  },
+  {
+   "type": "block",
+   "position": [
+    -13.6,
+    0,
+    -32.35
+   ],
+   "scale": [
+    2.8,
+    0.928,
+    1.5
+   ],
+   "color": [
+    0.34,
+    0.27,
+    0.19,
+    1
+   ],
+   "material": "earthworks",
+   "hidden": true
+  },
+  {
+   "type": "block",
+   "position": [
+    -13.6,
+    0,
+    -31.975
+   ],
+   "scale": [
+    2.8,
+    0.466,
+    2.25
+   ],
+   "color": [
+    0.34,
+    0.27,
+    0.19,
+    1
+   ],
+   "material": "earthworks",
+   "hidden": true
+  },
+  {
+   "type": "block",
+   "position": [
+    -13.6,
+    0,
+    -31.6
+   ],
+   "scale": [
+    2.8,
+    0.106,
+    3.0
+   ],
+   "color": [
+    0.34,
+    0.27,
+    0.19,
+    1
+   ],
+   "material": "earthworks",
+   "hidden": true
+  },
+  {
    "type": "prop",
    "model": "earth_bank",
    "position": [
@@ -6130,6 +9721,90 @@
     0.461,
     0.429
    ]
+  },
+  {
+   "type": "block",
+   "position": [
+    -19.4,
+    0,
+    -32.725
+   ],
+   "scale": [
+    2.8,
+    1.461,
+    0.75
+   ],
+   "color": [
+    0.34,
+    0.27,
+    0.19,
+    1
+   ],
+   "material": "earthworks",
+   "hidden": true
+  },
+  {
+   "type": "block",
+   "position": [
+    -19.4,
+    0,
+    -32.35
+   ],
+   "scale": [
+    2.8,
+    0.928,
+    1.5
+   ],
+   "color": [
+    0.34,
+    0.27,
+    0.19,
+    1
+   ],
+   "material": "earthworks",
+   "hidden": true
+  },
+  {
+   "type": "block",
+   "position": [
+    -19.4,
+    0,
+    -31.975
+   ],
+   "scale": [
+    2.8,
+    0.466,
+    2.25
+   ],
+   "color": [
+    0.34,
+    0.27,
+    0.19,
+    1
+   ],
+   "material": "earthworks",
+   "hidden": true
+  },
+  {
+   "type": "block",
+   "position": [
+    -19.4,
+    0,
+    -31.6
+   ],
+   "scale": [
+    2.8,
+    0.106,
+    3.0
+   ],
+   "color": [
+    0.34,
+    0.27,
+    0.19,
+    1
+   ],
+   "material": "earthworks",
+   "hidden": true
   },
   {
    "type": "prop",
@@ -6147,6 +9822,90 @@
    ]
   },
   {
+   "type": "block",
+   "position": [
+    -27.5,
+    0,
+    -28.725
+   ],
+   "scale": [
+    15.0,
+    1.461,
+    0.75
+   ],
+   "color": [
+    0.34,
+    0.27,
+    0.19,
+    1
+   ],
+   "material": "earthworks",
+   "hidden": true
+  },
+  {
+   "type": "block",
+   "position": [
+    -27.5,
+    0,
+    -28.35
+   ],
+   "scale": [
+    15.0,
+    0.928,
+    1.5
+   ],
+   "color": [
+    0.34,
+    0.27,
+    0.19,
+    1
+   ],
+   "material": "earthworks",
+   "hidden": true
+  },
+  {
+   "type": "block",
+   "position": [
+    -27.5,
+    0,
+    -27.975
+   ],
+   "scale": [
+    15.0,
+    0.466,
+    2.25
+   ],
+   "color": [
+    0.34,
+    0.27,
+    0.19,
+    1
+   ],
+   "material": "earthworks",
+   "hidden": true
+  },
+  {
+   "type": "block",
+   "position": [
+    -27.5,
+    0,
+    -27.6
+   ],
+   "scale": [
+    15.0,
+    0.106,
+    3.0
+   ],
+   "color": [
+    0.34,
+    0.27,
+    0.19,
+    1
+   ],
+   "material": "earthworks",
+   "hidden": true
+  },
+  {
    "type": "prop",
    "model": "earth_bank",
    "position": [
@@ -6160,6 +9919,90 @@
     0.461,
     0.429
    ]
+  },
+  {
+   "type": "block",
+   "position": [
+    -35.35,
+    0,
+    -32.725
+   ],
+   "scale": [
+    2.3,
+    1.461,
+    0.75
+   ],
+   "color": [
+    0.34,
+    0.27,
+    0.19,
+    1
+   ],
+   "material": "earthworks",
+   "hidden": true
+  },
+  {
+   "type": "block",
+   "position": [
+    -35.35,
+    0,
+    -32.35
+   ],
+   "scale": [
+    2.3,
+    0.928,
+    1.5
+   ],
+   "color": [
+    0.34,
+    0.27,
+    0.19,
+    1
+   ],
+   "material": "earthworks",
+   "hidden": true
+  },
+  {
+   "type": "block",
+   "position": [
+    -35.35,
+    0,
+    -31.975
+   ],
+   "scale": [
+    2.3,
+    0.466,
+    2.25
+   ],
+   "color": [
+    0.34,
+    0.27,
+    0.19,
+    1
+   ],
+   "material": "earthworks",
+   "hidden": true
+  },
+  {
+   "type": "block",
+   "position": [
+    -35.35,
+    0,
+    -31.6
+   ],
+   "scale": [
+    2.3,
+    0.106,
+    3.0
+   ],
+   "color": [
+    0.34,
+    0.27,
+    0.19,
+    1
+   ],
+   "material": "earthworks",
+   "hidden": true
   },
   {
    "type": "prop",
@@ -6177,6 +10020,90 @@
    ]
   },
   {
+   "type": "block",
+   "position": [
+    -42.45,
+    0,
+    -32.725
+   ],
+   "scale": [
+    5.9,
+    1.461,
+    0.75
+   ],
+   "color": [
+    0.34,
+    0.27,
+    0.19,
+    1
+   ],
+   "material": "earthworks",
+   "hidden": true
+  },
+  {
+   "type": "block",
+   "position": [
+    -42.45,
+    0,
+    -32.35
+   ],
+   "scale": [
+    5.9,
+    0.928,
+    1.5
+   ],
+   "color": [
+    0.34,
+    0.27,
+    0.19,
+    1
+   ],
+   "material": "earthworks",
+   "hidden": true
+  },
+  {
+   "type": "block",
+   "position": [
+    -42.45,
+    0,
+    -31.975
+   ],
+   "scale": [
+    5.9,
+    0.466,
+    2.25
+   ],
+   "color": [
+    0.34,
+    0.27,
+    0.19,
+    1
+   ],
+   "material": "earthworks",
+   "hidden": true
+  },
+  {
+   "type": "block",
+   "position": [
+    -42.45,
+    0,
+    -31.6
+   ],
+   "scale": [
+    5.9,
+    0.106,
+    3.0
+   ],
+   "color": [
+    0.34,
+    0.27,
+    0.19,
+    1
+   ],
+   "material": "earthworks",
+   "hidden": true
+  },
+  {
    "type": "prop",
    "model": "earth_bank",
    "position": [
@@ -6190,6 +10117,69 @@
     0.342,
     0.286
    ]
+  },
+  {
+   "type": "block",
+   "position": [
+    39.8,
+    0,
+    -33.15
+   ],
+   "scale": [
+    11.2,
+    1.086,
+    0.5
+   ],
+   "color": [
+    0.34,
+    0.27,
+    0.19,
+    1
+   ],
+   "material": "earthworks",
+   "hidden": true
+  },
+  {
+   "type": "block",
+   "position": [
+    39.8,
+    0,
+    -33.4
+   ],
+   "scale": [
+    11.2,
+    0.689,
+    1.0
+   ],
+   "color": [
+    0.34,
+    0.27,
+    0.19,
+    1
+   ],
+   "material": "earthworks",
+   "hidden": true
+  },
+  {
+   "type": "block",
+   "position": [
+    39.8,
+    0,
+    -33.65
+   ],
+   "scale": [
+    11.2,
+    0.346,
+    1.5
+   ],
+   "color": [
+    0.34,
+    0.27,
+    0.19,
+    1
+   ],
+   "material": "earthworks",
+   "hidden": true
   },
   {
    "type": "prop",
@@ -6207,6 +10197,69 @@
    ]
   },
   {
+   "type": "block",
+   "position": [
+    32.0,
+    0,
+    -37.15
+   ],
+   "scale": [
+    6.0,
+    1.086,
+    0.5
+   ],
+   "color": [
+    0.34,
+    0.27,
+    0.19,
+    1
+   ],
+   "material": "earthworks",
+   "hidden": true
+  },
+  {
+   "type": "block",
+   "position": [
+    32.0,
+    0,
+    -37.4
+   ],
+   "scale": [
+    6.0,
+    0.689,
+    1.0
+   ],
+   "color": [
+    0.34,
+    0.27,
+    0.19,
+    1
+   ],
+   "material": "earthworks",
+   "hidden": true
+  },
+  {
+   "type": "block",
+   "position": [
+    32.0,
+    0,
+    -37.65
+   ],
+   "scale": [
+    6.0,
+    0.346,
+    1.5
+   ],
+   "color": [
+    0.34,
+    0.27,
+    0.19,
+    1
+   ],
+   "material": "earthworks",
+   "hidden": true
+  },
+  {
    "type": "prop",
    "model": "earth_bank",
    "position": [
@@ -6220,6 +10273,69 @@
     0.342,
     0.286
    ]
+  },
+  {
+   "type": "block",
+   "position": [
+    23.0,
+    0,
+    -37.15
+   ],
+   "scale": [
+    6.0,
+    1.086,
+    0.5
+   ],
+   "color": [
+    0.34,
+    0.27,
+    0.19,
+    1
+   ],
+   "material": "earthworks",
+   "hidden": true
+  },
+  {
+   "type": "block",
+   "position": [
+    23.0,
+    0,
+    -37.4
+   ],
+   "scale": [
+    6.0,
+    0.689,
+    1.0
+   ],
+   "color": [
+    0.34,
+    0.27,
+    0.19,
+    1
+   ],
+   "material": "earthworks",
+   "hidden": true
+  },
+  {
+   "type": "block",
+   "position": [
+    23.0,
+    0,
+    -37.65
+   ],
+   "scale": [
+    6.0,
+    0.346,
+    1.5
+   ],
+   "color": [
+    0.34,
+    0.27,
+    0.19,
+    1
+   ],
+   "material": "earthworks",
+   "hidden": true
   },
   {
    "type": "prop",
@@ -6237,6 +10353,69 @@
    ]
   },
   {
+   "type": "block",
+   "position": [
+    16.5,
+    0,
+    -33.15
+   ],
+   "scale": [
+    8.6,
+    1.086,
+    0.5
+   ],
+   "color": [
+    0.34,
+    0.27,
+    0.19,
+    1
+   ],
+   "material": "earthworks",
+   "hidden": true
+  },
+  {
+   "type": "block",
+   "position": [
+    16.5,
+    0,
+    -33.4
+   ],
+   "scale": [
+    8.6,
+    0.689,
+    1.0
+   ],
+   "color": [
+    0.34,
+    0.27,
+    0.19,
+    1
+   ],
+   "material": "earthworks",
+   "hidden": true
+  },
+  {
+   "type": "block",
+   "position": [
+    16.5,
+    0,
+    -33.65
+   ],
+   "scale": [
+    8.6,
+    0.346,
+    1.5
+   ],
+   "color": [
+    0.34,
+    0.27,
+    0.19,
+    1
+   ],
+   "material": "earthworks",
+   "hidden": true
+  },
+  {
    "type": "prop",
    "model": "earth_bank",
    "position": [
@@ -6250,6 +10429,69 @@
     0.342,
     0.286
    ]
+  },
+  {
+   "type": "block",
+   "position": [
+    5.5,
+    0,
+    -37.15
+   ],
+   "scale": [
+    15.0,
+    1.086,
+    0.5
+   ],
+   "color": [
+    0.34,
+    0.27,
+    0.19,
+    1
+   ],
+   "material": "earthworks",
+   "hidden": true
+  },
+  {
+   "type": "block",
+   "position": [
+    5.5,
+    0,
+    -37.4
+   ],
+   "scale": [
+    15.0,
+    0.689,
+    1.0
+   ],
+   "color": [
+    0.34,
+    0.27,
+    0.19,
+    1
+   ],
+   "material": "earthworks",
+   "hidden": true
+  },
+  {
+   "type": "block",
+   "position": [
+    5.5,
+    0,
+    -37.65
+   ],
+   "scale": [
+    15.0,
+    0.346,
+    1.5
+   ],
+   "color": [
+    0.34,
+    0.27,
+    0.19,
+    1
+   ],
+   "material": "earthworks",
+   "hidden": true
   },
   {
    "type": "prop",
@@ -6267,6 +10509,69 @@
    ]
   },
   {
+   "type": "block",
+   "position": [
+    -5.5,
+    0,
+    -33.15
+   ],
+   "scale": [
+    8.6,
+    1.086,
+    0.5
+   ],
+   "color": [
+    0.34,
+    0.27,
+    0.19,
+    1
+   ],
+   "material": "earthworks",
+   "hidden": true
+  },
+  {
+   "type": "block",
+   "position": [
+    -5.5,
+    0,
+    -33.4
+   ],
+   "scale": [
+    8.6,
+    0.689,
+    1.0
+   ],
+   "color": [
+    0.34,
+    0.27,
+    0.19,
+    1
+   ],
+   "material": "earthworks",
+   "hidden": true
+  },
+  {
+   "type": "block",
+   "position": [
+    -5.5,
+    0,
+    -33.65
+   ],
+   "scale": [
+    8.6,
+    0.346,
+    1.5
+   ],
+   "color": [
+    0.34,
+    0.27,
+    0.19,
+    1
+   ],
+   "material": "earthworks",
+   "hidden": true
+  },
+  {
    "type": "prop",
    "model": "earth_bank",
    "position": [
@@ -6280,6 +10585,69 @@
     0.342,
     0.286
    ]
+  },
+  {
+   "type": "block",
+   "position": [
+    -16.5,
+    0,
+    -37.15
+   ],
+   "scale": [
+    15.0,
+    1.086,
+    0.5
+   ],
+   "color": [
+    0.34,
+    0.27,
+    0.19,
+    1
+   ],
+   "material": "earthworks",
+   "hidden": true
+  },
+  {
+   "type": "block",
+   "position": [
+    -16.5,
+    0,
+    -37.4
+   ],
+   "scale": [
+    15.0,
+    0.689,
+    1.0
+   ],
+   "color": [
+    0.34,
+    0.27,
+    0.19,
+    1
+   ],
+   "material": "earthworks",
+   "hidden": true
+  },
+  {
+   "type": "block",
+   "position": [
+    -16.5,
+    0,
+    -37.65
+   ],
+   "scale": [
+    15.0,
+    0.346,
+    1.5
+   ],
+   "color": [
+    0.34,
+    0.27,
+    0.19,
+    1
+   ],
+   "material": "earthworks",
+   "hidden": true
   },
   {
    "type": "prop",
@@ -6297,6 +10665,69 @@
    ]
   },
   {
+   "type": "block",
+   "position": [
+    -24.6,
+    0,
+    -33.15
+   ],
+   "scale": [
+    2.8,
+    1.086,
+    0.5
+   ],
+   "color": [
+    0.34,
+    0.27,
+    0.19,
+    1
+   ],
+   "material": "earthworks",
+   "hidden": true
+  },
+  {
+   "type": "block",
+   "position": [
+    -24.6,
+    0,
+    -33.4
+   ],
+   "scale": [
+    2.8,
+    0.689,
+    1.0
+   ],
+   "color": [
+    0.34,
+    0.27,
+    0.19,
+    1
+   ],
+   "material": "earthworks",
+   "hidden": true
+  },
+  {
+   "type": "block",
+   "position": [
+    -24.6,
+    0,
+    -33.65
+   ],
+   "scale": [
+    2.8,
+    0.346,
+    1.5
+   ],
+   "color": [
+    0.34,
+    0.27,
+    0.19,
+    1
+   ],
+   "material": "earthworks",
+   "hidden": true
+  },
+  {
    "type": "prop",
    "model": "earth_bank",
    "position": [
@@ -6312,6 +10743,69 @@
    ]
   },
   {
+   "type": "block",
+   "position": [
+    -30.4,
+    0,
+    -33.15
+   ],
+   "scale": [
+    2.8,
+    1.086,
+    0.5
+   ],
+   "color": [
+    0.34,
+    0.27,
+    0.19,
+    1
+   ],
+   "material": "earthworks",
+   "hidden": true
+  },
+  {
+   "type": "block",
+   "position": [
+    -30.4,
+    0,
+    -33.4
+   ],
+   "scale": [
+    2.8,
+    0.689,
+    1.0
+   ],
+   "color": [
+    0.34,
+    0.27,
+    0.19,
+    1
+   ],
+   "material": "earthworks",
+   "hidden": true
+  },
+  {
+   "type": "block",
+   "position": [
+    -30.4,
+    0,
+    -33.65
+   ],
+   "scale": [
+    2.8,
+    0.346,
+    1.5
+   ],
+   "color": [
+    0.34,
+    0.27,
+    0.19,
+    1
+   ],
+   "material": "earthworks",
+   "hidden": true
+  },
+  {
    "type": "prop",
    "model": "earth_bank",
    "position": [
@@ -6325,6 +10819,69 @@
     0.342,
     0.286
    ]
+  },
+  {
+   "type": "block",
+   "position": [
+    -38.2,
+    0,
+    -37.15
+   ],
+   "scale": [
+    14.4,
+    1.086,
+    0.5
+   ],
+   "color": [
+    0.34,
+    0.27,
+    0.19,
+    1
+   ],
+   "material": "earthworks",
+   "hidden": true
+  },
+  {
+   "type": "block",
+   "position": [
+    -38.2,
+    0,
+    -37.4
+   ],
+   "scale": [
+    14.4,
+    0.689,
+    1.0
+   ],
+   "color": [
+    0.34,
+    0.27,
+    0.19,
+    1
+   ],
+   "material": "earthworks",
+   "hidden": true
+  },
+  {
+   "type": "block",
+   "position": [
+    -38.2,
+    0,
+    -37.65
+   ],
+   "scale": [
+    14.4,
+    0.346,
+    1.5
+   ],
+   "color": [
+    0.34,
+    0.27,
+    0.19,
+    1
+   ],
+   "material": "earthworks",
+   "hidden": true
   },
   {
    "type": "block",
@@ -7767,6 +12324,27 @@
    ]
   },
   {
+   "type": "block",
+   "position": [
+    44.0,
+    0,
+    -24.5
+   ],
+   "scale": [
+    2.9,
+    0.85,
+    0.7
+   ],
+   "color": [
+    0.42,
+    0.4,
+    0.37,
+    1
+   ],
+   "material": "metal",
+   "hidden": true
+  },
+  {
    "type": "prop",
    "model": "barbed_wire",
    "position": [
@@ -7780,6 +12358,27 @@
     0.906,
     1.0
    ]
+  },
+  {
+   "type": "block",
+   "position": [
+    41.0,
+    0,
+    -24.5
+   ],
+   "scale": [
+    2.9,
+    0.85,
+    0.7
+   ],
+   "color": [
+    0.42,
+    0.4,
+    0.37,
+    1
+   ],
+   "material": "metal",
+   "hidden": true
   },
   {
    "type": "prop",
@@ -7797,6 +12396,27 @@
    ]
   },
   {
+   "type": "block",
+   "position": [
+    38.0,
+    0,
+    -24.5
+   ],
+   "scale": [
+    2.9,
+    0.85,
+    0.7
+   ],
+   "color": [
+    0.42,
+    0.4,
+    0.37,
+    1
+   ],
+   "material": "metal",
+   "hidden": true
+  },
+  {
    "type": "prop",
    "model": "barbed_wire",
    "position": [
@@ -7810,6 +12430,27 @@
     0.949,
     1.0
    ]
+  },
+  {
+   "type": "block",
+   "position": [
+    35.0,
+    0,
+    -24.5
+   ],
+   "scale": [
+    2.9,
+    0.85,
+    0.7
+   ],
+   "color": [
+    0.42,
+    0.4,
+    0.37,
+    1
+   ],
+   "material": "metal",
+   "hidden": true
   },
   {
    "type": "prop",
@@ -7827,6 +12468,27 @@
    ]
   },
   {
+   "type": "block",
+   "position": [
+    32.0,
+    0,
+    -24.5
+   ],
+   "scale": [
+    2.9,
+    0.85,
+    0.7
+   ],
+   "color": [
+    0.42,
+    0.4,
+    0.37,
+    1
+   ],
+   "material": "metal",
+   "hidden": true
+  },
+  {
    "type": "prop",
    "model": "barbed_wire",
    "position": [
@@ -7840,6 +12502,27 @@
     0.922,
     1.0
    ]
+  },
+  {
+   "type": "block",
+   "position": [
+    29.0,
+    0,
+    -24.5
+   ],
+   "scale": [
+    2.9,
+    0.85,
+    0.7
+   ],
+   "color": [
+    0.42,
+    0.4,
+    0.37,
+    1
+   ],
+   "material": "metal",
+   "hidden": true
   },
   {
    "type": "prop",
@@ -7857,6 +12540,27 @@
    ]
   },
   {
+   "type": "block",
+   "position": [
+    26.0,
+    0,
+    -24.5
+   ],
+   "scale": [
+    2.9,
+    0.85,
+    0.7
+   ],
+   "color": [
+    0.42,
+    0.4,
+    0.37,
+    1
+   ],
+   "material": "metal",
+   "hidden": true
+  },
+  {
    "type": "prop",
    "model": "barbed_wire",
    "position": [
@@ -7870,6 +12574,27 @@
     1.054,
     1.0
    ]
+  },
+  {
+   "type": "block",
+   "position": [
+    23.0,
+    0,
+    -24.5
+   ],
+   "scale": [
+    2.9,
+    0.85,
+    0.7
+   ],
+   "color": [
+    0.42,
+    0.4,
+    0.37,
+    1
+   ],
+   "material": "metal",
+   "hidden": true
   },
   {
    "type": "prop",
@@ -7887,6 +12612,27 @@
    ]
   },
   {
+   "type": "block",
+   "position": [
+    20.0,
+    0,
+    -24.5
+   ],
+   "scale": [
+    2.9,
+    0.85,
+    0.7
+   ],
+   "color": [
+    0.42,
+    0.4,
+    0.37,
+    1
+   ],
+   "material": "metal",
+   "hidden": true
+  },
+  {
    "type": "prop",
    "model": "barbed_wire",
    "position": [
@@ -7900,6 +12646,27 @@
     0.943,
     1.0
    ]
+  },
+  {
+   "type": "block",
+   "position": [
+    11.0,
+    0,
+    -24.5
+   ],
+   "scale": [
+    2.9,
+    0.85,
+    0.7
+   ],
+   "color": [
+    0.42,
+    0.4,
+    0.37,
+    1
+   ],
+   "material": "metal",
+   "hidden": true
   },
   {
    "type": "prop",
@@ -7917,6 +12684,27 @@
    ]
   },
   {
+   "type": "block",
+   "position": [
+    8.0,
+    0,
+    -24.5
+   ],
+   "scale": [
+    2.9,
+    0.85,
+    0.7
+   ],
+   "color": [
+    0.42,
+    0.4,
+    0.37,
+    1
+   ],
+   "material": "metal",
+   "hidden": true
+  },
+  {
    "type": "prop",
    "model": "barbed_wire",
    "position": [
@@ -7930,6 +12718,27 @@
     0.901,
     1.0
    ]
+  },
+  {
+   "type": "block",
+   "position": [
+    5.0,
+    0,
+    -24.5
+   ],
+   "scale": [
+    2.9,
+    0.85,
+    0.7
+   ],
+   "color": [
+    0.42,
+    0.4,
+    0.37,
+    1
+   ],
+   "material": "metal",
+   "hidden": true
   },
   {
    "type": "prop",
@@ -7947,6 +12756,27 @@
    ]
   },
   {
+   "type": "block",
+   "position": [
+    2.0,
+    0,
+    -24.5
+   ],
+   "scale": [
+    2.9,
+    0.85,
+    0.7
+   ],
+   "color": [
+    0.42,
+    0.4,
+    0.37,
+    1
+   ],
+   "material": "metal",
+   "hidden": true
+  },
+  {
    "type": "prop",
    "model": "barbed_wire",
    "position": [
@@ -7960,6 +12790,27 @@
     0.996,
     1.0
    ]
+  },
+  {
+   "type": "block",
+   "position": [
+    -1.0,
+    0,
+    -24.5
+   ],
+   "scale": [
+    2.9,
+    0.85,
+    0.7
+   ],
+   "color": [
+    0.42,
+    0.4,
+    0.37,
+    1
+   ],
+   "material": "metal",
+   "hidden": true
   },
   {
    "type": "prop",
@@ -7977,6 +12828,27 @@
    ]
   },
   {
+   "type": "block",
+   "position": [
+    -4.0,
+    0,
+    -24.5
+   ],
+   "scale": [
+    2.9,
+    0.85,
+    0.7
+   ],
+   "color": [
+    0.42,
+    0.4,
+    0.37,
+    1
+   ],
+   "material": "metal",
+   "hidden": true
+  },
+  {
    "type": "prop",
    "model": "barbed_wire",
    "position": [
@@ -7990,6 +12862,27 @@
     1.025,
     1.0
    ]
+  },
+  {
+   "type": "block",
+   "position": [
+    -7.0,
+    0,
+    -24.5
+   ],
+   "scale": [
+    2.9,
+    0.85,
+    0.7
+   ],
+   "color": [
+    0.42,
+    0.4,
+    0.37,
+    1
+   ],
+   "material": "metal",
+   "hidden": true
   },
   {
    "type": "prop",
@@ -8007,6 +12900,27 @@
    ]
   },
   {
+   "type": "block",
+   "position": [
+    -10.0,
+    0,
+    -24.5
+   ],
+   "scale": [
+    2.9,
+    0.85,
+    0.7
+   ],
+   "color": [
+    0.42,
+    0.4,
+    0.37,
+    1
+   ],
+   "material": "metal",
+   "hidden": true
+  },
+  {
    "type": "prop",
    "model": "barbed_wire",
    "position": [
@@ -8020,6 +12934,27 @@
     1.069,
     1.0
    ]
+  },
+  {
+   "type": "block",
+   "position": [
+    -13.0,
+    0,
+    -24.5
+   ],
+   "scale": [
+    2.9,
+    0.85,
+    0.7
+   ],
+   "color": [
+    0.42,
+    0.4,
+    0.37,
+    1
+   ],
+   "material": "metal",
+   "hidden": true
   },
   {
    "type": "prop",
@@ -8037,6 +12972,27 @@
    ]
   },
   {
+   "type": "block",
+   "position": [
+    -22.0,
+    0,
+    -24.5
+   ],
+   "scale": [
+    2.9,
+    0.85,
+    0.7
+   ],
+   "color": [
+    0.42,
+    0.4,
+    0.37,
+    1
+   ],
+   "material": "metal",
+   "hidden": true
+  },
+  {
    "type": "prop",
    "model": "barbed_wire",
    "position": [
@@ -8050,6 +13006,27 @@
     0.88,
     1.0
    ]
+  },
+  {
+   "type": "block",
+   "position": [
+    -25.0,
+    0,
+    -24.5
+   ],
+   "scale": [
+    2.9,
+    0.85,
+    0.7
+   ],
+   "color": [
+    0.42,
+    0.4,
+    0.37,
+    1
+   ],
+   "material": "metal",
+   "hidden": true
   },
   {
    "type": "prop",
@@ -8067,6 +13044,27 @@
    ]
   },
   {
+   "type": "block",
+   "position": [
+    -28.0,
+    0,
+    -24.5
+   ],
+   "scale": [
+    2.9,
+    0.85,
+    0.7
+   ],
+   "color": [
+    0.42,
+    0.4,
+    0.37,
+    1
+   ],
+   "material": "metal",
+   "hidden": true
+  },
+  {
    "type": "prop",
    "model": "barbed_wire",
    "position": [
@@ -8080,6 +13078,27 @@
     0.972,
     1.0
    ]
+  },
+  {
+   "type": "block",
+   "position": [
+    -31.0,
+    0,
+    -24.5
+   ],
+   "scale": [
+    2.9,
+    0.85,
+    0.7
+   ],
+   "color": [
+    0.42,
+    0.4,
+    0.37,
+    1
+   ],
+   "material": "metal",
+   "hidden": true
   },
   {
    "type": "prop",
@@ -8097,6 +13116,27 @@
    ]
   },
   {
+   "type": "block",
+   "position": [
+    -34.0,
+    0,
+    -24.5
+   ],
+   "scale": [
+    2.9,
+    0.85,
+    0.7
+   ],
+   "color": [
+    0.42,
+    0.4,
+    0.37,
+    1
+   ],
+   "material": "metal",
+   "hidden": true
+  },
+  {
    "type": "prop",
    "model": "barbed_wire",
    "position": [
@@ -8110,6 +13150,27 @@
     0.993,
     1.0
    ]
+  },
+  {
+   "type": "block",
+   "position": [
+    -37.0,
+    0,
+    -24.5
+   ],
+   "scale": [
+    2.9,
+    0.85,
+    0.7
+   ],
+   "color": [
+    0.42,
+    0.4,
+    0.37,
+    1
+   ],
+   "material": "metal",
+   "hidden": true
   },
   {
    "type": "prop",
@@ -8127,6 +13188,27 @@
    ]
   },
   {
+   "type": "block",
+   "position": [
+    -40.0,
+    0,
+    -24.5
+   ],
+   "scale": [
+    2.9,
+    0.85,
+    0.7
+   ],
+   "color": [
+    0.42,
+    0.4,
+    0.37,
+    1
+   ],
+   "material": "metal",
+   "hidden": true
+  },
+  {
    "type": "prop",
    "model": "barbed_wire",
    "position": [
@@ -8140,6 +13222,27 @@
     0.999,
     1.0
    ]
+  },
+  {
+   "type": "block",
+   "position": [
+    -43.0,
+    0,
+    -24.5
+   ],
+   "scale": [
+    2.9,
+    0.85,
+    0.7
+   ],
+   "color": [
+    0.42,
+    0.4,
+    0.37,
+    1
+   ],
+   "material": "metal",
+   "hidden": true
   },
   {
    "type": "prop",
@@ -8157,6 +13260,27 @@
    ]
   },
   {
+   "type": "block",
+   "position": [
+    42.5,
+    0,
+    -22.5
+   ],
+   "scale": [
+    2.9,
+    0.85,
+    0.7
+   ],
+   "color": [
+    0.42,
+    0.4,
+    0.37,
+    1
+   ],
+   "material": "metal",
+   "hidden": true
+  },
+  {
    "type": "prop",
    "model": "barbed_wire",
    "position": [
@@ -8170,6 +13294,27 @@
     1.086,
     1.0
    ]
+  },
+  {
+   "type": "block",
+   "position": [
+    39.5,
+    0,
+    -22.5
+   ],
+   "scale": [
+    2.9,
+    0.85,
+    0.7
+   ],
+   "color": [
+    0.42,
+    0.4,
+    0.37,
+    1
+   ],
+   "material": "metal",
+   "hidden": true
   },
   {
    "type": "prop",
@@ -8187,6 +13332,27 @@
    ]
   },
   {
+   "type": "block",
+   "position": [
+    36.5,
+    0,
+    -22.5
+   ],
+   "scale": [
+    2.9,
+    0.85,
+    0.7
+   ],
+   "color": [
+    0.42,
+    0.4,
+    0.37,
+    1
+   ],
+   "material": "metal",
+   "hidden": true
+  },
+  {
    "type": "prop",
    "model": "barbed_wire",
    "position": [
@@ -8200,6 +13366,27 @@
     1.025,
     1.0
    ]
+  },
+  {
+   "type": "block",
+   "position": [
+    33.5,
+    0,
+    -22.5
+   ],
+   "scale": [
+    2.9,
+    0.85,
+    0.7
+   ],
+   "color": [
+    0.42,
+    0.4,
+    0.37,
+    1
+   ],
+   "material": "metal",
+   "hidden": true
   },
   {
    "type": "prop",
@@ -8217,6 +13404,27 @@
    ]
   },
   {
+   "type": "block",
+   "position": [
+    30.5,
+    0,
+    -22.5
+   ],
+   "scale": [
+    2.9,
+    0.85,
+    0.7
+   ],
+   "color": [
+    0.42,
+    0.4,
+    0.37,
+    1
+   ],
+   "material": "metal",
+   "hidden": true
+  },
+  {
    "type": "prop",
    "model": "barbed_wire",
    "position": [
@@ -8230,6 +13438,27 @@
     0.921,
     1.0
    ]
+  },
+  {
+   "type": "block",
+   "position": [
+    27.5,
+    0,
+    -22.5
+   ],
+   "scale": [
+    2.9,
+    0.85,
+    0.7
+   ],
+   "color": [
+    0.42,
+    0.4,
+    0.37,
+    1
+   ],
+   "material": "metal",
+   "hidden": true
   },
   {
    "type": "prop",
@@ -8247,6 +13476,27 @@
    ]
   },
   {
+   "type": "block",
+   "position": [
+    24.5,
+    0,
+    -22.5
+   ],
+   "scale": [
+    2.9,
+    0.85,
+    0.7
+   ],
+   "color": [
+    0.42,
+    0.4,
+    0.37,
+    1
+   ],
+   "material": "metal",
+   "hidden": true
+  },
+  {
    "type": "prop",
    "model": "barbed_wire",
    "position": [
@@ -8260,6 +13510,27 @@
     0.965,
     1.0
    ]
+  },
+  {
+   "type": "block",
+   "position": [
+    21.5,
+    0,
+    -22.5
+   ],
+   "scale": [
+    2.9,
+    0.85,
+    0.7
+   ],
+   "color": [
+    0.42,
+    0.4,
+    0.37,
+    1
+   ],
+   "material": "metal",
+   "hidden": true
   },
   {
    "type": "prop",
@@ -8277,6 +13548,27 @@
    ]
   },
   {
+   "type": "block",
+   "position": [
+    12.5,
+    0,
+    -22.5
+   ],
+   "scale": [
+    2.9,
+    0.85,
+    0.7
+   ],
+   "color": [
+    0.42,
+    0.4,
+    0.37,
+    1
+   ],
+   "material": "metal",
+   "hidden": true
+  },
+  {
    "type": "prop",
    "model": "barbed_wire",
    "position": [
@@ -8290,6 +13582,27 @@
     1.042,
     1.0
    ]
+  },
+  {
+   "type": "block",
+   "position": [
+    9.5,
+    0,
+    -22.5
+   ],
+   "scale": [
+    2.9,
+    0.85,
+    0.7
+   ],
+   "color": [
+    0.42,
+    0.4,
+    0.37,
+    1
+   ],
+   "material": "metal",
+   "hidden": true
   },
   {
    "type": "prop",
@@ -8307,6 +13620,27 @@
    ]
   },
   {
+   "type": "block",
+   "position": [
+    6.5,
+    0,
+    -22.5
+   ],
+   "scale": [
+    2.9,
+    0.85,
+    0.7
+   ],
+   "color": [
+    0.42,
+    0.4,
+    0.37,
+    1
+   ],
+   "material": "metal",
+   "hidden": true
+  },
+  {
    "type": "prop",
    "model": "barbed_wire",
    "position": [
@@ -8320,6 +13654,27 @@
     1.068,
     1.0
    ]
+  },
+  {
+   "type": "block",
+   "position": [
+    3.5,
+    0,
+    -22.5
+   ],
+   "scale": [
+    2.9,
+    0.85,
+    0.7
+   ],
+   "color": [
+    0.42,
+    0.4,
+    0.37,
+    1
+   ],
+   "material": "metal",
+   "hidden": true
   },
   {
    "type": "prop",
@@ -8337,6 +13692,27 @@
    ]
   },
   {
+   "type": "block",
+   "position": [
+    0.5,
+    0,
+    -22.5
+   ],
+   "scale": [
+    2.9,
+    0.85,
+    0.7
+   ],
+   "color": [
+    0.42,
+    0.4,
+    0.37,
+    1
+   ],
+   "material": "metal",
+   "hidden": true
+  },
+  {
    "type": "prop",
    "model": "barbed_wire",
    "position": [
@@ -8350,6 +13726,27 @@
     1.071,
     1.0
    ]
+  },
+  {
+   "type": "block",
+   "position": [
+    -2.5,
+    0,
+    -22.5
+   ],
+   "scale": [
+    2.9,
+    0.85,
+    0.7
+   ],
+   "color": [
+    0.42,
+    0.4,
+    0.37,
+    1
+   ],
+   "material": "metal",
+   "hidden": true
   },
   {
    "type": "prop",
@@ -8367,6 +13764,27 @@
    ]
   },
   {
+   "type": "block",
+   "position": [
+    -5.5,
+    0,
+    -22.5
+   ],
+   "scale": [
+    2.9,
+    0.85,
+    0.7
+   ],
+   "color": [
+    0.42,
+    0.4,
+    0.37,
+    1
+   ],
+   "material": "metal",
+   "hidden": true
+  },
+  {
    "type": "prop",
    "model": "barbed_wire",
    "position": [
@@ -8380,6 +13798,27 @@
     0.954,
     1.0
    ]
+  },
+  {
+   "type": "block",
+   "position": [
+    -8.5,
+    0,
+    -22.5
+   ],
+   "scale": [
+    2.9,
+    0.85,
+    0.7
+   ],
+   "color": [
+    0.42,
+    0.4,
+    0.37,
+    1
+   ],
+   "material": "metal",
+   "hidden": true
   },
   {
    "type": "prop",
@@ -8397,6 +13836,27 @@
    ]
   },
   {
+   "type": "block",
+   "position": [
+    -11.5,
+    0,
+    -22.5
+   ],
+   "scale": [
+    2.9,
+    0.85,
+    0.7
+   ],
+   "color": [
+    0.42,
+    0.4,
+    0.37,
+    1
+   ],
+   "material": "metal",
+   "hidden": true
+  },
+  {
    "type": "prop",
    "model": "barbed_wire",
    "position": [
@@ -8410,6 +13870,27 @@
     0.888,
     1.0
    ]
+  },
+  {
+   "type": "block",
+   "position": [
+    -20.5,
+    0,
+    -22.5
+   ],
+   "scale": [
+    2.9,
+    0.85,
+    0.7
+   ],
+   "color": [
+    0.42,
+    0.4,
+    0.37,
+    1
+   ],
+   "material": "metal",
+   "hidden": true
   },
   {
    "type": "prop",
@@ -8427,6 +13908,27 @@
    ]
   },
   {
+   "type": "block",
+   "position": [
+    -23.5,
+    0,
+    -22.5
+   ],
+   "scale": [
+    2.9,
+    0.85,
+    0.7
+   ],
+   "color": [
+    0.42,
+    0.4,
+    0.37,
+    1
+   ],
+   "material": "metal",
+   "hidden": true
+  },
+  {
    "type": "prop",
    "model": "barbed_wire",
    "position": [
@@ -8440,6 +13942,27 @@
     0.971,
     1.0
    ]
+  },
+  {
+   "type": "block",
+   "position": [
+    -26.5,
+    0,
+    -22.5
+   ],
+   "scale": [
+    2.9,
+    0.85,
+    0.7
+   ],
+   "color": [
+    0.42,
+    0.4,
+    0.37,
+    1
+   ],
+   "material": "metal",
+   "hidden": true
   },
   {
    "type": "prop",
@@ -8457,6 +13980,27 @@
    ]
   },
   {
+   "type": "block",
+   "position": [
+    -29.5,
+    0,
+    -22.5
+   ],
+   "scale": [
+    2.9,
+    0.85,
+    0.7
+   ],
+   "color": [
+    0.42,
+    0.4,
+    0.37,
+    1
+   ],
+   "material": "metal",
+   "hidden": true
+  },
+  {
    "type": "prop",
    "model": "barbed_wire",
    "position": [
@@ -8470,6 +14014,27 @@
     0.955,
     1.0
    ]
+  },
+  {
+   "type": "block",
+   "position": [
+    -32.5,
+    0,
+    -22.5
+   ],
+   "scale": [
+    2.9,
+    0.85,
+    0.7
+   ],
+   "color": [
+    0.42,
+    0.4,
+    0.37,
+    1
+   ],
+   "material": "metal",
+   "hidden": true
   },
   {
    "type": "prop",
@@ -8487,6 +14052,27 @@
    ]
   },
   {
+   "type": "block",
+   "position": [
+    -35.5,
+    0,
+    -22.5
+   ],
+   "scale": [
+    2.9,
+    0.85,
+    0.7
+   ],
+   "color": [
+    0.42,
+    0.4,
+    0.37,
+    1
+   ],
+   "material": "metal",
+   "hidden": true
+  },
+  {
    "type": "prop",
    "model": "barbed_wire",
    "position": [
@@ -8500,6 +14086,27 @@
     1.023,
     1.0
    ]
+  },
+  {
+   "type": "block",
+   "position": [
+    -38.5,
+    0,
+    -22.5
+   ],
+   "scale": [
+    2.9,
+    0.85,
+    0.7
+   ],
+   "color": [
+    0.42,
+    0.4,
+    0.37,
+    1
+   ],
+   "material": "metal",
+   "hidden": true
   },
   {
    "type": "prop",
@@ -8517,6 +14124,27 @@
    ]
   },
   {
+   "type": "block",
+   "position": [
+    -41.5,
+    0,
+    -22.5
+   ],
+   "scale": [
+    2.9,
+    0.85,
+    0.7
+   ],
+   "color": [
+    0.42,
+    0.4,
+    0.37,
+    1
+   ],
+   "material": "metal",
+   "hidden": true
+  },
+  {
    "type": "prop",
    "model": "czech_hedgehog",
    "position": [
@@ -8526,6 +14154,27 @@
    ],
    "yaw": 143.8,
    "scale": 1.134
+  },
+  {
+   "type": "block",
+   "position": [
+    -14.096,
+    0,
+    -13.378
+   ],
+   "scale": [
+    1.247,
+    1.304,
+    1.247
+   ],
+   "color": [
+    0.42,
+    0.4,
+    0.37,
+    1
+   ],
+   "material": "metal",
+   "hidden": true
   },
   {
    "type": "prop",
@@ -8539,6 +14188,27 @@
    "scale": 1.02
   },
   {
+   "type": "block",
+   "position": [
+    -29.961,
+    0,
+    -18.585
+   ],
+   "scale": [
+    1.122,
+    1.173,
+    1.122
+   ],
+   "color": [
+    0.42,
+    0.4,
+    0.37,
+    1
+   ],
+   "material": "metal",
+   "hidden": true
+  },
+  {
    "type": "prop",
    "model": "czech_hedgehog",
    "position": [
@@ -8548,6 +14218,27 @@
    ],
    "yaw": 202.4,
    "scale": 0.92
+  },
+  {
+   "type": "block",
+   "position": [
+    31.717,
+    0,
+    -17.44
+   ],
+   "scale": [
+    1.012,
+    1.058,
+    1.012
+   ],
+   "color": [
+    0.42,
+    0.4,
+    0.37,
+    1
+   ],
+   "material": "metal",
+   "hidden": true
   },
   {
    "type": "prop",
@@ -8561,6 +14252,27 @@
    "scale": 0.916
   },
   {
+   "type": "block",
+   "position": [
+    23.299,
+    0,
+    -14.136
+   ],
+   "scale": [
+    1.007,
+    1.053,
+    1.007
+   ],
+   "color": [
+    0.42,
+    0.4,
+    0.37,
+    1
+   ],
+   "material": "metal",
+   "hidden": true
+  },
+  {
    "type": "prop",
    "model": "czech_hedgehog",
    "position": [
@@ -8570,6 +14282,27 @@
    ],
    "yaw": 216.5,
    "scale": 1.009
+  },
+  {
+   "type": "block",
+   "position": [
+    39.981,
+    0,
+    -14.059
+   ],
+   "scale": [
+    1.11,
+    1.16,
+    1.11
+   ],
+   "color": [
+    0.42,
+    0.4,
+    0.37,
+    1
+   ],
+   "material": "metal",
+   "hidden": true
   },
   {
    "type": "prop",
@@ -8583,6 +14316,27 @@
    "scale": 0.945
   },
   {
+   "type": "block",
+   "position": [
+    37.96,
+    0,
+    -19.12
+   ],
+   "scale": [
+    1.039,
+    1.086,
+    1.039
+   ],
+   "color": [
+    0.42,
+    0.4,
+    0.37,
+    1
+   ],
+   "material": "metal",
+   "hidden": true
+  },
+  {
    "type": "prop",
    "model": "czech_hedgehog",
    "position": [
@@ -8592,6 +14346,27 @@
    ],
    "yaw": 311.1,
    "scale": 0.937
+  },
+  {
+   "type": "block",
+   "position": [
+    19.819,
+    0,
+    -15.432
+   ],
+   "scale": [
+    1.031,
+    1.077,
+    1.031
+   ],
+   "color": [
+    0.42,
+    0.4,
+    0.37,
+    1
+   ],
+   "material": "metal",
+   "hidden": true
   },
   {
    "type": "block",
@@ -8785,6 +14560,27 @@
    "scale": 1.0
   },
   {
+   "type": "block",
+   "position": [
+    3.5,
+    0,
+    -9.0
+   ],
+   "scale": [
+    0.2,
+    1.55,
+    0.2
+   ],
+   "color": [
+    0.3,
+    0.2,
+    0.12,
+    1
+   ],
+   "material": "wood",
+   "hidden": true
+  },
+  {
    "type": "prop",
    "model": "grave_cross",
    "position": [
@@ -8796,6 +14592,27 @@
    "scale": 1.0
   },
   {
+   "type": "block",
+   "position": [
+    -7.5,
+    0,
+    -6.5
+   ],
+   "scale": [
+    0.2,
+    1.55,
+    0.2
+   ],
+   "color": [
+    0.3,
+    0.2,
+    0.12,
+    1
+   ],
+   "material": "wood",
+   "hidden": true
+  },
+  {
    "type": "prop",
    "model": "grave_cross",
    "position": [
@@ -8805,6 +14622,27 @@
    ],
    "yaw": 184.0,
    "scale": 1.0
+  },
+  {
+   "type": "block",
+   "position": [
+    18.0,
+    0,
+    -18.0
+   ],
+   "scale": [
+    0.2,
+    1.55,
+    0.2
+   ],
+   "color": [
+    0.3,
+    0.2,
+    0.12,
+    1
+   ],
+   "material": "wood",
+   "hidden": true
   },
   {
    "type": "prop",
@@ -9436,12 +15274,12 @@
    "position": [
     0,
     0,
-    -67.0
+    -65.75
    ],
    "scale": [
     96,
     6,
-    2
+    4.5
    ],
    "color": [
     0.36,
@@ -9457,12 +15295,12 @@
    "position": [
     0,
     0,
-    67.0
+    65.75
    ],
    "scale": [
     96,
     6,
-    2
+    4.5
    ],
    "color": [
     0.36,
@@ -9476,12 +15314,12 @@
   {
    "type": "block",
    "position": [
-    -47.0,
+    -45.75,
     0,
     0
    ],
    "scale": [
-    2,
+    3.5,
     6,
     136
    ],
@@ -9497,12 +15335,12 @@
   {
    "type": "block",
    "position": [
-    47.0,
+    45.75,
     0,
     0
    ],
    "scale": [
-    2,
+    3.5,
     6,
     136
    ],

@@ -131,6 +131,53 @@ namespace SunEngine {
         CreateBlock(scene, centerPos + glm::vec3(0.0f, centerPos.y + floorHeight, 0.0f), glm::vec3(width, 0.3f, depth), color * 1.15f);
     }
 
+    // Prop sparsi sul terreno libero: filo spinato, cavalli di frisia, croci di legno. Ognuno ha il suo blocco nascosto
+    // (collisione, colpi, navmesh): quello che si vede ferma davvero. Il reticolato resta quasi allineato agli assi
+    // (la collisione e' un parallelepipedo dritto). Sempre uguali per la stessa mappa (seme dal nome).
+    void MapLoader::ScatterSolidProps(Scene& scene, MapData& data, const glm::vec3& terrainSize, const std::vector<DecorSource>& blocks, NavMeshBuilder& nav) {
+        uint32_t seed = 2166136261u;
+        for (char c : data.id + "#props") { seed ^= static_cast<uint8_t>(c); seed *= 16777619u; }
+        auto rnd = [&]() { seed ^= seed << 13; seed ^= seed >> 17; seed ^= seed << 5; return (seed & 0xFFFFFF) / 16777215.0f; };
+        std::vector<std::pair<glm::vec2, float>> placed;
+        auto freeAt = [&](const glm::vec3& p, float r) {
+            for (const auto& b : blocks) {
+                const glm::vec2 d = glm::abs(glm::vec2(p.x - b.center.x, p.z - b.center.z)) - glm::vec2(b.scale.x, b.scale.z) * 0.5f;
+                if (d.x < r && d.y < r) return false;
+            }
+            for (const auto& [q, qr] : placed) if (glm::length(glm::vec2(p.x, p.z) - q) < r + qr) return false;
+            for (const auto& sp : data.playerSpawnPoints) if (glm::length(glm::vec2(p.x - sp.x, p.z - sp.z)) < 7.0f) return false;
+            for (const auto& sp : data.enemySpawnPoints) if (glm::length(glm::vec2(p.x - sp.x, p.z - sp.z)) < 7.0f) return false;
+            return true;
+        };
+        struct Kind { const char* id; int count; float radius; glm::vec3 box; int material; bool axisAligned; };
+        const float area = terrainSize.x * terrainSize.z;
+        const Kind kinds[] = { { "barbed_wire", static_cast<int>(area / 520.0f), 2.0f, { 2.9f, 0.85f, 0.7f }, Surface_Metal, true },
+                               { "czech_hedgehog", static_cast<int>(area / 900.0f), 1.3f, { 1.1f, 1.15f, 1.1f }, Surface_Metal, false },
+                               { "grave_cross", static_cast<int>(area / 1300.0f), 1.0f, { 0.2f, 1.55f, 0.2f }, Surface_Wood, false } };
+        int n = 0;
+        for (const auto& k : kinds) {
+            for (int i = 0, tries = 0; i < k.count && tries < k.count * 20; ++tries) {
+                const glm::vec3 p((rnd() - 0.5f) * (terrainSize.x - 8.0f), 0.0f, (rnd() - 0.5f) * (terrainSize.z - 8.0f));
+                if (!freeAt(p, k.radius)) continue;
+                const float s = 0.9f + rnd() * 0.25f;
+                const bool turned = rnd() < 0.5f;
+                const float yaw = k.axisAligned ? (turned ? 90.0f : 0.0f) + (rnd() - 0.5f) * 10.0f : rnd() * 360.0f;
+                data.props.push_back({ k.id, p - glm::vec3(0.0f, 0.03f, 0.0f), yaw, glm::vec3(s) });
+                glm::vec3 size = k.box * s;
+                if (k.axisAligned && turned) std::swap(size.x, size.z);
+                const glm::vec3 center = p + glm::vec3(0.0f, size.y * 0.5f, 0.0f);
+                const entt::entity blk = CreateBlock(scene, center, size, glm::vec4(0.3f, 0.3f, 0.3f, 1.0f));
+                scene.GetRegistry().get<SurfaceMaterialComponent>(blk).id = k.material;
+                scene.GetRegistry().emplace_or_replace<HideProceduralVisualTag>(blk);
+                scene.GetRegistry().emplace_or_replace<MapCollisionOnlyTag>(blk);
+                nav.AddBox(center, size * 0.5f);
+                placed.push_back({ glm::vec2(p.x, p.z), k.radius });
+                ++i; ++n;
+            }
+        }
+        SUN_CORE_INFO("Mappa {0}: {1} reticolati, cavalli di frisia e croci sparsi (con collisione)", data.id, n);
+    }
+
     MapData MapLoader::LoadFromFile(Scene& scene, const std::string& filepath) {
         MapData data;
         std::ifstream file(filepath);
@@ -250,14 +297,18 @@ namespace SunEngine {
                     const entt::entity blk = CreateBlock(scene, center, scale, color);
                     auto& surf = scene.GetRegistry().get<SurfaceMaterialComponent>(blk);
                     if (forcedMaterial >= 0) surf.id = forcedMaterial;
-                    decorBlocks.push_back({ center, scale, surf.id });
                     navBuilder.AddBox(center, scale * 0.5f);
-                    if (s.value("hidden", false)) scene.GetRegistry().emplace_or_replace<HideProceduralVisualTag>(blk);   // collisione senza figura (bordi coperti da terrapieni)
+                    if (s.value("hidden", false)) {   // collisione senza figura (bordi, pendii di terra, reticolati: la figura e' di un prop)
+                        scene.GetRegistry().emplace_or_replace<HideProceduralVisualTag>(blk);
+                        scene.GetRegistry().emplace_or_replace<MapCollisionOnlyTag>(blk);
+                    }
+                    else decorBlocks.push_back({ center, scale, surf.id });   // detriti ai piedi solo delle cose che si vedono
                 }
             }
         }
 
         data.scatterProps = j.value("scatter_props", true);
+        if (data.scatterProps && terrainSize.x > 10.0f && terrainSize.z > 10.0f) ScatterSolidProps(scene, data, terrainSize, decorBlocks, navBuilder);
         if (terrainSize.x > 0.0f && j.value("decor", true)) ScatterDecor(scene, data.id, terrainSize, decorBlocks);   // "decor": false per spegnerli
 
         data.navMesh = navBuilder.Build();
