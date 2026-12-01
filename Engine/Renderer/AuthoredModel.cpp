@@ -1,6 +1,7 @@
 // Modelli d'autore: materiali e texture PBR dei personaggi fatti da un artista (vedi AuthoredModel.h).
 #include "AuthoredModel.h"
 #include "../Core/Logger/Log.h"
+#include "Core/TextureCompress.h"
 
 #include <assimp/scene.h>
 #include <glm/gtc/matrix_transform.hpp>
@@ -89,11 +90,17 @@ namespace SunEngine {
             return im.px[(static_cast<size_t>(sy) * im.w + sx) * 4 + ch];
         }
 
-        std::shared_ptr<GpuTexture> Upload(const Image& im, bool srgb) {
+        // Texture compressa (BC1/BC3/BC5) col lato massimo della qualita' grafica, dalla cache su disco se c'e'
+        std::shared_ptr<GpuTexture> Upload(const Image& im, TexKind kind, bool srgb, const std::string& key) {
             if (!im.Valid()) return nullptr;
-            auto t = std::make_shared<GpuTexture>();
-            t->CreateFromData(im.w, im.h, 4, im.px.data(), TextureFilter::LinearMipmapLinear, srgb);
-            return t;
+            return TextureCompress::Upload(im.px.data(), im.w, im.h, kind, srgb, key);
+        }
+        // Impronta di un file: percorso, dimensione e data (se cambia il file, la cache si rifa')
+        std::string FileStamp(const std::string& path) {
+            std::error_code ec;
+            const auto sz = fs::file_size(path, ec);
+            const auto t = fs::last_write_time(path, ec);
+            return path + "#" + std::to_string(static_cast<unsigned long long>(sz)) + "#" + std::to_string(static_cast<long long>(t.time_since_epoch().count()));
         }
 
         // Da dove arriva un'immagine: file su disco o texture incorporata
@@ -262,7 +269,13 @@ namespace SunEngine {
         // Carica le immagini e crea le texture del materiale (con cache: stessa immagine = stessa texture)
         struct TexCache {
             std::unordered_map<std::string, std::shared_ptr<GpuTexture>> map;
+            std::string stamp;   // impronta del modello (per le texture incorporate)
         };
+        std::string SrcKey(const TexSource& s, const TexCache& cache) {
+            if (s.embedded) return cache.stamp + "|" + s.embedded->mFilename.C_Str() + "|" + std::to_string(s.embedded->mWidth) + "x" + std::to_string(s.embedded->mHeight);
+            if (!s.file.empty()) return FileStamp(s.file);
+            return {};
+        }
 
         void Build(SkinnedMaterial& m, const MatSources& s, TexCache& cache, bool hasPbrFactors, std::string& report) {
             // colore (+ opacita' separata nell'alfa)
@@ -271,13 +284,17 @@ namespace SunEngine {
                 auto it = cache.map.find(id);
                 if (it != cache.map.end()) m.albedo = it->second;
                 else {
-                    Image im;
-                    if (LoadSource(s.albedo, im)) {
-                        Image op;
-                        if (!s.opacity.Empty() && LoadSource(s.opacity, op))
-                            for (int y = 0; y < im.h; ++y) for (int x = 0; x < im.w; ++x)
-                                im.px[(static_cast<size_t>(y) * im.w + x) * 4 + 3] = SampleChannel(op, x, y, im.w, im.h, 0);
-                        m.albedo = cache.map[id] = Upload(im, true);
+                    const std::string key = cache.stamp.empty() ? std::string() : "albedo|" + SrcKey(s.albedo, cache) + "|" + SrcKey(s.opacity, cache);
+                    if (auto t = TextureCompress::FromCache(TexKind::Color, true, key)) m.albedo = cache.map[id] = t;
+                    else {
+                        Image im;
+                        if (LoadSource(s.albedo, im)) {
+                            Image op;
+                            if (!s.opacity.Empty() && LoadSource(s.opacity, op))
+                                for (int y = 0; y < im.h; ++y) for (int x = 0; x < im.w; ++x)
+                                    im.px[(static_cast<size_t>(y) * im.w + x) * 4 + 3] = SampleChannel(op, x, y, im.w, im.h, 0);
+                            m.albedo = cache.map[id] = Upload(im, TexKind::Color, true, key);
+                        }
                     }
                 }
                 if (m.albedo) report += " colore=" + s.albedo.Name();
@@ -285,16 +302,41 @@ namespace SunEngine {
             if (!s.normal.Empty()) {
                 auto it = cache.map.find(s.normal.Id());
                 if (it != cache.map.end()) m.normal = it->second;
-                else { Image im; if (LoadSource(s.normal, im)) m.normal = cache.map[s.normal.Id()] = Upload(im, false); }
+                else {
+                    const std::string key = cache.stamp.empty() ? std::string() : "normal|" + SrcKey(s.normal, cache);
+                    if (auto t = TextureCompress::FromCache(TexKind::Normal, false, key)) m.normal = cache.map[s.normal.Id()] = t;
+                    else { Image im; if (LoadSource(s.normal, im)) m.normal = cache.map[s.normal.Id()] = Upload(im, TexKind::Normal, false, key); }
+                }
                 if (m.normal) report += " normal=" + s.normal.Name();
             }
             if (!s.emissive.Empty()) {
                 auto it = cache.map.find(s.emissive.Id());
                 if (it != cache.map.end()) m.emissive = it->second;
-                else { Image im; if (LoadSource(s.emissive, im)) m.emissive = cache.map[s.emissive.Id()] = Upload(im, true); }
+                else {
+                    const std::string key = cache.stamp.empty() ? std::string() : "emissive|" + SrcKey(s.emissive, cache);
+                    if (auto t = TextureCompress::FromCache(TexKind::Color, true, key)) m.emissive = cache.map[s.emissive.Id()] = t;
+                    else { Image im; if (LoadSource(s.emissive, im)) m.emissive = cache.map[s.emissive.Id()] = Upload(im, TexKind::Color, true, key); }
+                }
                 if (m.emissive) report += " emissiva=" + s.emissive.Name();
             }
             // ORM: occlusione (R), rugosita' (G), metallo (B), da una mappa unica o da mappe separate
+            {   // gia' pronta nella cache? (si evita di leggere e unire le immagini)
+                std::string key;
+                if (!cache.stamp.empty()) {
+                    key = "orm";
+                    for (const TexSource* t : { &s.orm, &s.metalRough, &s.rough, &s.gloss, &s.metal, &s.ao }) key += "|" + SrcKey(*t, cache);
+                }
+                if (auto t = TextureCompress::FromCache(TexKind::Data, false, key)) {
+                    const bool packedSrc = !s.orm.Empty(), mrSrc = !packedSrc && !s.metalRough.Empty();
+                    const bool roughSrc = packedSrc || mrSrc || !s.rough.Empty() || !s.gloss.Empty();
+                    const bool metalSrc = packedSrc || mrSrc || !s.metal.Empty();
+                    m.orm = t;
+                    if (roughSrc && !hasPbrFactors) m.roughness = 1.0f;
+                    if (metalSrc && !hasPbrFactors) m.metallic = 1.0f;
+                    report += " orm=(cache)";
+                    return;
+                }
+            }
             Image packed, mr, rough, gloss, metal, ao;
             const bool hasPacked = !s.orm.Empty() && LoadSource(s.orm, packed);
             const bool hasMR = !hasPacked && !s.metalRough.Empty() && LoadSource(s.metalRough, mr);
@@ -318,7 +360,12 @@ namespace SunEngine {
                 if (hasMetal) o[2] = SampleChannel(metal, x, y, W, H, 0);
                 if (hasAO) o[0] = SampleChannel(ao, x, y, W, H, 0);
             }
-            m.orm = Upload(orm, false);
+            std::string ormKey;
+            if (!cache.stamp.empty()) {
+                ormKey = "orm";
+                for (const TexSource* t : { &s.orm, &s.metalRough, &s.rough, &s.gloss, &s.metal, &s.ao }) ormKey += "|" + SrcKey(*t, cache);
+            }
+            m.orm = Upload(orm, TexKind::Data, false, ormKey);
             // canale preso da texture: il fattore resta un moltiplicatore (1 se il file non ne indica uno)
             if (roughFromTex && !hasPbrFactors) m.roughness = 1.0f;
             if (metalFromTex && !hasPbrFactors) m.metallic = 1.0f;
@@ -375,6 +422,7 @@ namespace SunEngine {
         const bool gltf = ext == ".gltf" || ext == ".glb";
         const std::vector<fs::path> images = ListImages(dir);
         TexCache cache;
+        cache.stamp = FileStamp(modelPath);
         model.materials.clear();
         // quanti materiali sono usati davvero (un FBX ha spesso un materiale "DefaultMaterial" inutilizzato)
         std::vector<char> used(scene->mNumMaterials, 0);
@@ -534,6 +582,7 @@ namespace SunEngine {
                 out.rootNode.transformation = glm::rotate(glm::mat4(1.0f), glm::radians(cfg["rotate_y"].get<float>()), glm::vec3(0.0f, 1.0f, 0.0f)) * out.rootNode.transformation;
             if (cfg.contains("materials") && cfg["materials"].is_object()) {
                 TexCache cache;
+                cache.stamp = FileStamp(info.modelPath);
                 const fs::path dir(info.folder);
                 for (auto it = cfg["materials"].begin(); it != cfg["materials"].end(); ++it) {
                     if (!it.value().is_object()) continue;

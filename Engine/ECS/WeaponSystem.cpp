@@ -236,8 +236,9 @@ namespace SunEngine {
                 wState.wasFiringLastFrame = false;   // unita' senza controllo (es. nemici dell'orda): non spara
                 continue;
             }
-            bool wantsToFire = isPlayer ? Input::IsMouseButtonPressed(0) : trigger->fire;
-            const bool wantsReload = isPlayer ? Input::IsKeyPressed(GLFW_KEY_R) : trigger->reload;
+            const bool locked = isPlayer && scene.GetRegistry().all_of<ManualFireLockedTag>(entity);
+            bool wantsToFire = locked ? false : (isPlayer ? Input::IsMouseButtonPressed(0) : trigger->fire);
+            const bool wantsReload = locked ? false : (isPlayer ? Input::IsKeyPressed(GLFW_KEY_R) : trigger->reload);
 
             // Preparazione del tiro: fermi la mira si assesta (piu' in fretta con buona capacita' di tiro e
             // accovacciati); dal fianco si arriva al massimo a meta' strada, muovendosi poco, correndo per niente.

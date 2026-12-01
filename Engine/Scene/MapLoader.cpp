@@ -224,8 +224,10 @@ namespace SunEngine {
                 std::vector<Open> open;
                 int tiles = 0;
                 auto emit = [&](float xa, float xb, float za, float zb) {
-                    const entt::entity e = CreateBlock(scene, glm::vec3((xa + xb) * 0.5f, -0.5f * size.y, (za + zb) * 0.5f), glm::vec3(xb - xa, size.y, zb - za), color);
+                    const glm::vec3 c((xa + xb) * 0.5f, -0.5f * size.y, (za + zb) * 0.5f), sz(xb - xa, size.y, zb - za);
+                    const entt::entity e = CreateBlock(scene, c, sz, color);
                     scene.GetRegistry().get<SurfaceMaterialComponent>(e).id = Surface_Mud;
+                    navBuilder.AddBox(c, sz * 0.5f);   // il terreno vero, con le buche: i bot scendono nei crateri invece di camminarci sopra
                     ++tiles;
                 };
                 for (size_t bi = 0; bi + 1 < zs.size(); ++bi) {
@@ -265,7 +267,9 @@ namespace SunEngine {
                         const float bottom = -d - 0.6f, hgt = top - bottom;
                         auto add = [&](float cx, float cz, float sx, float sz) {
                             if (sx < 1e-3f || sz < 1e-3f) return;
-                            const entt::entity e = CreateBlock(scene, glm::vec3(h.x + cx, bottom + hgt * 0.5f, h.y + cz), glm::vec3(sx, hgt, sz), color);
+                            const glm::vec3 sc(h.x + cx, bottom + hgt * 0.5f, h.y + cz), ss(sx, hgt, sz);
+                            const entt::entity e = CreateBlock(scene, sc, ss, color);
+                            navBuilder.AddBox(sc, ss * 0.5f);
                             scene.GetRegistry().get<SurfaceMaterialComponent>(e).id = Surface_Mud;
                             scene.GetRegistry().emplace_or_replace<HideProceduralVisualTag>(e);
                             scene.GetRegistry().emplace_or_replace<MapCollisionOnlyTag>(e);
@@ -283,7 +287,7 @@ namespace SunEngine {
                 }
                 SUN_CORE_INFO("Terreno: {0} buche di crateri, {1} pezzi di terreno, {2} gradini", holes.size(), tiles, steps);
             }
-            navBuilder.AddPlane(glm::vec3(0.0f, 0.0f, 0.0f), size);
+            if (holes.empty()) navBuilder.AddPlane(glm::vec3(0.0f, 0.0f, 0.0f), size);   // con le buche: tasselli e gradini (sopra)
             terrainSize = size;
             // "skirt": anello di terreno fuori dai bordi (solo da vedere, niente navmesh): oltre i terrapieni del bordo
             // si vede terra che continua fino alla nebbia, non il vuoto. Quattro strisce, ognuna piu' piccola del terreno

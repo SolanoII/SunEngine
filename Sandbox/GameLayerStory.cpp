@@ -737,7 +737,7 @@ namespace SunEngine {
         // ondate
         const int chapter = m_Story.chapter;
         const float interval = chapter == 0 ? 7.0f : (chapter == 1 ? 9.0f : 10.0f);
-        const int maxAlive = chapter == 0 ? 22 : (chapter == 1 ? 30 : 40);
+        const int maxAlive = std::min(MaxHordeEnemies(), chapter == 0 ? 22 : (chapter == 1 ? 30 : 40));   // tetto di folla ed effetti
         m_Story.spawnTimer -= deltaTime;
         if (m_Story.spawnTimer <= 0.0f) {
             m_Story.spawnTimer = interval;

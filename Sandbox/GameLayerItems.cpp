@@ -425,7 +425,7 @@ namespace SunEngine {
         const RarityInfo& ri = Rarity(sel->rarity);
         Ui::Title(name.c_str(), ri.color);
         ImGui::TextColored(ri.color, "%s", ri.name);
-        ImGui::SameLine(); ImGui::TextColored(Ui::Col::Ash, "  esemplare n. %llu   (%s)", static_cast<unsigned long long>(sel->uid), sel->itemId.c_str());
+        ImGui::SameLine(); ImGui::TextColored(Ui::Col::Ash, "  esemplare n. %llu", static_cast<unsigned long long>(sel->uid));
         ImGui::Spacing();
         ImGui::TextColored(Ui::Col::Ash, "Condizione");
         ImGui::PushStyleColor(ImGuiCol_PlotHistogram, sel->condition > 60.0f ? Ui::Col::Verdigris : (sel->condition > 25.0f ? Ui::Col::Rust : Ui::Col::Ember));

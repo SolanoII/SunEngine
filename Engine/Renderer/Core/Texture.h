@@ -55,6 +55,10 @@ namespace SunEngine {
             TextureFilter filter = TextureFilter::LinearMipmapLinear,
             bool srgb = false);
 
+        // Texture gia' compressa (BC1/BC3/BC5): un blocco di byte per livello di mip (vedi TextureCompress.h)
+        void CreateCompressed(int width, int height, GLenum internalFormat, int levels,
+            const unsigned char* const* data, const int* sizes);
+
         void GenerateMipmaps();
         void Bind(int unit) const;
 

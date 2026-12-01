@@ -1309,13 +1309,18 @@ void main() {
         vec4 base = u_BaseColor;
         if (u_HasAlbedo == 1) base *= texture(u_TexAlbedo, v_UV);
         if (u_AlphaCut > 0.0 && base.a < u_AlphaCut) discard;
-        color = vec4(base.rgb * (u_Tint == 1 ? u_Color.rgb : vec3(1.0)), 1.0);
+        // carnagione scelta nel garage: e' un colore sRGB (come lo si vede nel selettore), la texture invece e' gia'
+        // lineare. Moltiplicarli cosi' com'erano schiariva la pelle (personaggi pallidi): si porta quasi in lineare (1.6:
+        // la luce sotto la pelle aggiunge gia' il suo rosso) e si compensa la media della mappa di dettaglio.
+        color = vec4(base.rgb * (u_Tint == 1 ? pow(max(u_Color.rgb, vec3(0.0)), vec3(1.6)) * 1.4 : vec3(1.0)), 1.0);
         if (u_HasORM == 1) {
             vec3 o = texture(u_TexORM, v_UV).rgb;
             aoTex = o.r; rough *= o.g; metal *= o.b;
         }
         if (u_HasNormal == 1) {
-            vec3 tn = texture(u_TexNormal, v_UV).xyz * 2.0 - 1.0;
+            // solo X e Y dalla mappa (le normal map sono compresse in BC5, due canali): Z si ricostruisce
+            vec2 nxy = texture(u_TexNormal, v_UV).rg * 2.0 - 1.0;
+            vec3 tn = vec3(nxy, sqrt(max(0.0, 1.0 - dot(nxy, nxy))));
             tn.y *= u_NormalY;
             tn.xy *= u_NormalStrength;
             vec3 T = v_Tangent.xyz - N * dot(N, v_Tangent.xyz);

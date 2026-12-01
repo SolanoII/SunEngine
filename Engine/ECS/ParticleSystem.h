@@ -68,8 +68,9 @@ namespace SunEngine {
             const float c = std::cos(halfAngle), z = R(c, 1.0f), r = std::sqrt(std::max(0.0f, 1.0f - z * z)), a = R(0.0f, 6.2831853f);
             return d * z + x * (r * std::cos(a)) + y * (r * std::sin(a));
         }
+        size_t m_Budget = kMaxParticles;   // folla ed effetti (opzioni grafiche)
         Particle& Add() {
-            if (m_Particles.size() >= kMaxParticles) m_Particles.erase(m_Particles.begin(), m_Particles.begin() + 500);
+            if (m_Particles.size() >= m_Budget) m_Particles.erase(m_Particles.begin(), m_Particles.begin() + std::min<size_t>(m_Particles.size(), std::max<size_t>(100, m_Budget / 10)));
             m_Particles.emplace_back();
             Particle& p = m_Particles.back();
             p.seed = R(0.0f, 100.0f);
@@ -772,6 +773,8 @@ namespace SunEngine {
         }
 
         void Clear() { m_Particles.clear(); m_Slashes.clear(); m_Texts.clear(); VfxEventQueue().clear(); }
+        // Quante particelle al massimo (le piu' vecchie lasciano il posto alle nuove)
+        void SetBudget(size_t n) { m_Budget = std::max<size_t>(500, n); }
         // Fuori dalla partita (garage): niente colpi ne' scritte, solo gli effetti dei tipi di danno sulle armi
         void UpdateIdle(Scene& scene, float deltaTime) {
             m_Slashes.clear(); m_Texts.clear(); VfxEventQueue().clear();

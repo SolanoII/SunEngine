@@ -3,6 +3,7 @@
 
 #include "GameLayer.h"
 #include "Engine/Renderer/GearMesh.h"
+#include "Engine/Renderer/Core/TextureCompress.h"
 #include "Engine/Core/Application/Application.h"
 #include "Engine/Core/Random.h"
 #include "Engine/Core/MathUtils.h"
@@ -1261,7 +1262,7 @@ namespace SunEngine {
             entt::exclude<PlayerTag, CorpseComponent, TrainingDummyComponent, GrugnComponent, NetRemotePlayerComponent>
         );
         size_t activeEnemyCount = static_cast<size_t>(std::distance(livingEnemyView.begin(), livingEnemyView.end()));
-        constexpr size_t MAX_ACTIVE_ENEMIES = 60;
+        const size_t MAX_ACTIVE_ENEMIES = static_cast<size_t>(MaxHordeEnemies());
 
         if (activeEnemyCount < MAX_ACTIVE_ENEMIES) {
             const float minSpawnDistance = 20.0f;
@@ -1352,6 +1353,8 @@ namespace SunEngine {
         if (auto* t = reg.try_get<TransformComponent>(m_PlayerEntity)) { t->Rotation.x = 0.0f; t->Rotation.z = 0.0f; t->AimPitch = 0.0f; }
     }
 
+    static int DetectGraphicsLevel(std::string& gpuName, std::string& reason);
+
     GameLayer::GameLayer() : Layer("Game Layer")
     {
         m_PhysicsSystem.Init(m_Scene);
@@ -1369,6 +1372,22 @@ namespace SunEngine {
             m_DeferredRenderer.Init(initW, initH);
         }
         m_StaticShader.Init();
+        {   // Texture dei modelli: compresse, con la cache accanto al profilo e il lato massimo della qualita' scelta
+            // (il profilo si legge per intero piu' avanti: qui serve solo questa impostazione, prima di caricare i modelli)
+            static const int kTexByLevel[4] = { 512, 1024, 2048, 0 };   // come i preset (k_GraphicsPresets)
+            int texSize = 2048;
+            PlayerProfile peek;
+            if (PlayerProfile::Load(peek)) {
+                const auto& g = peek.graphics;
+                if (g.is_object() && g.contains("quality") && g["quality"].is_object() && g["quality"].contains("textureSize") && g["quality"]["textureSize"].is_number_integer())
+                    texSize = g["quality"]["textureSize"].get<int>();
+                else if (!peek.gfxAutoDone) { std::string gpu, why; texSize = kTexByLevel[std::clamp(DetectGraphicsLevel(gpu, why), 0, 3)]; }
+            }
+            else { std::string gpu, why; texSize = kTexByLevel[std::clamp(DetectGraphicsLevel(gpu, why), 0, 3)]; }
+            TextureCompress::SetMaxSize(texSize);
+            TextureCompress::SetCacheDir((PlayerProfile::GetProfilePath().parent_path() / "texcache").string());
+            SUN_CORE_INFO("Texture dei modelli: lato massimo {0}", texSize > 0 ? std::to_string(texSize) : std::string("originale"));
+        }
 
         std::string modelsDir = FindValidDir("Models");
         if (!modelsDir.empty()) {
@@ -1553,7 +1572,8 @@ namespace SunEngine {
             {"skinSSS", q.skinSSS}, {"skinDetail", q.skinDetail}, {"gearGrime", q.gearGrime}, {"desaturation", q.desaturation},
             {"mapMaterials", q.mapMaterials}, {"materialRelief", q.materialRelief}, {"mapDecor", q.mapDecor}, {"surfaceDetail", q.surfaceDetail},
             {"taa", q.taa}, {"sharpen", q.sharpen}, {"contactShadows", q.contactShadows},
-            {"renderScale", q.renderScale}, {"shadowResolution", q.shadowResolution}, {"ssaoHalfRes", q.ssaoHalfRes}, {"vsync", q.vsync} };
+            {"renderScale", q.renderScale}, {"shadowResolution", q.shadowResolution}, {"ssaoHalfRes", q.ssaoHalfRes}, {"vsync", q.vsync},
+            {"textureSize", q.textureSize}, {"effectsLevel", q.effectsLevel} };
         j["atmosphere"] = {
             {"zenith", Vec3Json(a.zenith)}, {"horizon", Vec3Json(a.horizon)}, {"ground", Vec3Json(a.ground)},
             {"cloudCover", a.cloudCover}, {"fogDensity", a.fogDensity}, {"fogHeightFalloff", a.fogHeightFalloff},
@@ -1595,6 +1615,8 @@ namespace SunEngine {
             if (g.contains("shadowResolution") && g["shadowResolution"].is_number_integer()) q.shadowResolution = std::clamp(g["shadowResolution"].get<int>(), 1024, 4096);
             JsonBool(g, "ssaoHalfRes", q.ssaoHalfRes);
             JsonBool(g, "vsync", q.vsync);
+            if (g.contains("textureSize") && g["textureSize"].is_number_integer()) q.textureSize = std::clamp(g["textureSize"].get<int>(), 0, 4096);
+            if (g.contains("effectsLevel") && g["effectsLevel"].is_number_integer()) q.effectsLevel = std::clamp(g["effectsLevel"].get<int>(), 0, 3);
         }
         // atmosfera salvata con uno stile precedente: si riparte dai valori nuovi (Atmosphere::kStyleVersion)
         if (j.contains("atmosphere") && j["atmosphere"].is_object() && j["atmosphere"].value("style", 1) >= Atmosphere::kStyleVersion) {
@@ -1617,6 +1639,7 @@ namespace SunEngine {
             JsonFloat(g, "shafts", a.shafts, 0.0f, 2.0f);
             JsonFloat(g, "blackPoint", a.blackPoint, 0.0f, 0.1f);
             JsonFloat(g, "aberration", a.aberration, 0.0f, 0.05f);
+            if (std::abs(a.aberration - 0.012f) < 1e-4f) a.aberration = 0.0f;   // il vecchio valore predefinito: ora spenta
             JsonBool(g, "hdri", a.hdri);
             JsonFloat(g, "hdriIntensity", a.hdriIntensity, 0.0f, 3.0f);
             JsonVec3(g, "hdriTint", a.hdriTint);
@@ -1630,12 +1653,13 @@ namespace SunEngine {
         const char* name;
         float renderScale; int shadowRes; int shadowFilter; float shadowDist; bool charShadows;
         bool ssao; bool ssaoHalf; float ssaoRadius; bool fxaa; bool bloom; bool decor; float relief;
+        int textureSize; int effects;
     };
     static const GraphicsPreset k_GraphicsPresets[4] = {
-        { "Basso", 0.70f, 1024, 0, 35.0f, false, false, true,  0.45f, true, false, false, 0.6f },
-        { "Medio", 0.85f, 1024, 1, 45.0f, true,  true,  true,  0.45f, true, true,  true,  1.0f },
-        { "Alto",  1.00f, 2048, 1, 60.0f, true,  true,  true,  0.45f, true, true,  true,  1.0f },
-        { "Max",   1.00f, 4096, 2, 90.0f, true,  true,  false, 0.55f, true, true,  true,  1.2f },
+        { "Basso", 0.70f, 1024, 0, 35.0f, false, false, true,  0.45f, true, false, false, 0.6f,  512, 0 },
+        { "Medio", 0.85f, 1024, 1, 45.0f, true,  true,  true,  0.45f, true, true,  true,  1.0f, 1024, 1 },
+        { "Alto",  1.00f, 2048, 1, 60.0f, true,  true,  true,  0.45f, true, true,  true,  1.0f, 2048, 2 },
+        { "Max",   1.00f, 4096, 2, 90.0f, true,  true,  false, 0.55f, true, true,  true,  1.2f,    0, 3 },
     };
 
     static void ApplyGraphicsPreset(DeferredRenderer& r, int level) {
@@ -1646,6 +1670,7 @@ namespace SunEngine {
         q.shadowDistance = p.shadowDist; q.characterShadows = p.charShadows;
         q.ssaoHalfRes = p.ssaoHalf; q.ssaoRadius = p.ssaoRadius;
         q.bloom = p.bloom; q.mapDecor = p.decor; q.materialRelief = p.relief;
+        q.textureSize = p.textureSize; q.effectsLevel = p.effects;
         r.SetSSAOEnabled(p.ssao); r.SetFXAAEnabled(p.fxaa);
     }
 
@@ -1658,7 +1683,8 @@ namespace SunEngine {
             if (q.sunShadows && eq(q.renderScale, p.renderScale) && q.shadowResolution == p.shadowRes && q.shadowFilter == p.shadowFilter &&
                 eq(q.shadowDistance, p.shadowDist) && q.characterShadows == p.charShadows && r.IsSSAOEnabled() == p.ssao &&
                 (!p.ssao || (q.ssaoHalfRes == p.ssaoHalf && eq(q.ssaoRadius, p.ssaoRadius))) && r.IsFXAAEnabled() == p.fxaa &&
-                q.bloom == p.bloom && q.mapDecor == p.decor && eq(q.materialRelief, p.relief))
+                q.bloom == p.bloom && q.mapDecor == p.decor && eq(q.materialRelief, p.relief) &&
+                q.textureSize == p.textureSize && q.effectsLevel == p.effects)
                 return i;
         }
         return -1;
@@ -2492,6 +2518,9 @@ namespace SunEngine {
         }
         UpdateSkinnedCorpses();
         if (!enabled) return;
+        const int fxLevel = m_DeferredRenderer.GetQuality().effectsLevel;
+        glm::vec3 viewPos(0.0f);
+        if (const auto* pt = reg.try_get<TransformComponent>(m_PlayerEntity)) viewPos = pt->Position;
 
         static const std::vector<glm::mat4> s_BindPose(ANIMATOR_MAX_BONES, glm::mat4(1.0f));   // posa in T del file
         std::vector<entt::entity> units;
@@ -2530,16 +2559,31 @@ namespace SunEngine {
             if (!reg.all_of<HideProceduralVisualTag>(e)) reg.emplace<HideProceduralVisualTag>(e);
             const auto& t = reg.get<TransformComponent>(e);
 
-            // Comandi dell'animazione dedotti da come si muove l'unita'
-            if (!inst.bindPose && deltaTime > 0.0f) {
+            // Unita' lontane (folla ed effetti, opzioni grafiche): l'animazione si aggiorna un fotogramma ogni 2-6,
+            // col tempo accumulato; da vicino ogni fotogramma
+            inst.animAcc += deltaTime;
+            ++inst.frame;
+            bool animNow = true;
+            {
+                const float d = glm::distance(glm::vec2(t.Position.x, t.Position.z), glm::vec2(viewPos.x, viewPos.z));
+                int every = 1;
+                if (fxLevel <= 0) every = d > 45.0f ? 6 : (d > 25.0f ? 3 : 1);
+                else if (fxLevel == 1) every = d > 60.0f ? 4 : (d > 35.0f ? 2 : 1);
+                else if (fxLevel == 2) every = d > 70.0f ? 3 : (d > 45.0f ? 2 : 1);
+                if (every > 1) animNow = (inst.frame + static_cast<unsigned>(entt::to_integral(e))) % static_cast<unsigned>(every) == 0;
+                inst.farLod = fxLevel <= 1 && d > (fxLevel <= 0 ? 35.0f : 60.0f);
+            }
+            if (!inst.bindPose && deltaTime > 0.0f && animNow) {
+                const float animDt = std::min(inst.animAcc, 0.25f);
+                inst.animAcc = 0.0f;
                 RifleAnimInput in;
                 glm::vec3 v(0.0f);
-                if (inst.hasLast) v = (t.Position - inst.lastPos) / deltaTime;
+                if (inst.hasLast) v = (t.Position - inst.lastPos) / animDt;
                 inst.lastPos = t.Position; inst.hasLast = true;
                 v.y = 0.0f;
                 if (glm::length(v) > 15.0f) { v = glm::vec3(0.0f); inst.smoothVel = glm::vec3(0.0f); }   // teletrasporto (rientro): niente corsa
                 // Velocita' lisciata: la spinta di un compagno o un passo di lato dell'IA non fanno cambiare clip
-                inst.smoothVel += (v - inst.smoothVel) * std::min(1.0f, deltaTime * 9.0f);
+                inst.smoothVel += (v - inst.smoothVel) * std::min(1.0f, animDt * 9.0f);
                 v = inst.smoothVel;
                 const float speed = glm::length(v);
                 const float yr = glm::radians(t.Rotation.y);
@@ -2569,17 +2613,17 @@ namespace SunEngine {
                 inst.holdSprinting = in.sprinting && in.isMoving;
                 inst.holdShot = inst.holdShot || in.shotFired;
                 inst.holdSpeed = in.isMoving ? speed : 0.0f;
-                inst.holdDt = deltaTime;
+                inst.holdDt = animDt;
                 if (const auto* cr = reg.try_get<CrouchComponent>(e)) in.crouching = cr->amount > 0.5f;
                 if (const auto* vault = reg.try_get<VaultComponent>(e); vault && vault->isVaulting) {   // bot e orda ora scavalcano
                     in.vaulting = true; in.vaultDuration = vault->vaultDuration; in.forward = true; in.backward = false;
                     in.climbing = vault->vaultDuration > 1.2f;
                 }
-                inst.poseTime += deltaTime;
-                BuildUnitPose(e, inst.pose, *inst.ctrl, inst.poseTime, inst.climb, deltaTime);
+                inst.poseTime += animDt;
+                BuildUnitPose(e, inst.pose, *inst.ctrl, inst.poseTime, inst.climb, animDt);
                 inst.ctrl->SetProceduralPose(&inst.pose);
                 SetActionClip(e, *inst.ctrl, in);
-                inst.ctrl->Update(deltaTime, in);
+                inst.ctrl->Update(animDt, in);
                 inst.poseFresh = true;
             }
 
@@ -2598,7 +2642,7 @@ namespace SunEngine {
             sk.garments.clear();
             const auto* skin = reg.try_get<SkinComponent>(e);
             ResolveShownParts(sk.sourceModel, skin, sk.shownParts);   // parti accendibili del corpo-armatura (elmi, drappi)
-            if (skin && sk.sourceModel && !sk.sourceModel->completeArmor) {
+            if (skin && sk.sourceModel && !sk.sourceModel->completeArmor && !inst.farLod) {   // lontano, qualita' bassa: solo il corpo
                 for (const auto& d : skin->garments) {
                     if (BareSculptedBody(inst.kind) && !d.sculptedFit) continue;   // corpo nudo: solo i pezzi fatti per lui
                     GarmentDraw draw;
@@ -3742,7 +3786,8 @@ namespace SunEngine {
             y += bh + 8.0f;
             if (st->staminaExhausted) { dl->AddText(ImVec2(x, y), IM_COL32(230, 130, 60, 255), "Senza fiato"); y += 16.0f; }
             // Morale: barra fino al tetto, tacche alle soglie (60/40/20% della statistica), zona e ultimo motivo
-            if (const auto* mo = reg.try_get<MoraleComponent>(m_PlayerEntity)) {
+            // (non nell'Incursione Profonda: li' il morale non conta)
+            if (const auto* mo = m_Inc.active ? nullptr : reg.try_get<MoraleComponent>(m_PlayerEntity)) {
                 if (mo->unbreakable || mo->amoral) {
                     dl->AddText(ImVec2(x, y), mo->amoral ? Ui::U32(Ui::Col::Ash) : Ui::U32(Ui::Col::Gold), mo->amoral ? "AMORALE" : "MORALE INCROLLABILE");
                     y += 18.0f;
@@ -3850,6 +3895,7 @@ namespace SunEngine {
             dl->AddText(ImVec2(x, y), IM_COL32(200, 150, 255, 255), t); y += 16.0f;
         }
         if (reg.any_of<SpeedBoostComponent, MoraleAuraComponent, WarCryComponent>(m_PlayerEntity)) y += 4.0f;
+        if (m_Inc.active) return;   // Incursione Profonda: niente ordini ne' abilita' di fazione
 
         if (m_FactionBuffFaction == "kingship") {
             // "FOLLOW ORDERS": le lettere si accendono d'oro da sinistra a destra man mano che la barra si carica
@@ -4687,7 +4733,7 @@ namespace SunEngine {
                     if (const auto* bp = BlueprintManager::Get().GetWeapon(wbp->id)) isMelee = bp->is_melee || bp->is_equipment;
                 }
                 in.firing = !isMelee && Input::IsMouseButtonPressed(GLFW_MOUSE_BUTTON_LEFT)
-                    && !wState->isReloading && wState->currentAmmo > 0;
+                    && !wState->isReloading && wState->currentAmmo > 0 && !reg.all_of<ManualFireLockedTag>(m_PlayerEntity);
                 // Colpo partito = il cooldown di fuoco e' appena risalito: lancia il rinculo una volta per colpo
                 in.shotFired = !isMelee && wState->fireCooldown > m_PrevFireCooldown + 0.0001f;
                 m_PrevFireCooldown = wState->fireCooldown;
@@ -5848,6 +5894,7 @@ namespace SunEngine {
                 const auto* meleeBP = DamageResolver::ResolveMeleeWeapon(m_Scene.GetRegistry(), m_PlayerEntity);
 
                 auto triggerMeleeNode = [&](const std::string& inputKey, const std::string& defaultNode, MeleeAttackType atkType) {
+                    if (m_Scene.GetRegistry().all_of<ManualFireLockedTag>(m_PlayerEntity)) return;   // Incursione: l'arma in mano e' solo da vedere
                     melee.bufferedInput = inputKey;
                     melee.inputBufferTimer = 0.30f;
 
@@ -5942,7 +5989,7 @@ namespace SunEngine {
             m_TurretSystem.Update(m_Scene, m_WeaponSystem, m_PhysicsSystem, m_PlayerEntity, true, deltaTime);
             m_PhysicsSystem.Update(m_Scene, deltaTime);
             // FIX #2: despawn dei cadaveri dopo maxLifetime (ragdoll Jolt + entity)
-            CorpseSystem::Update(m_Scene, m_PhysicsSystem, deltaTime);
+            CorpseSystem::Update(m_Scene, m_PhysicsSystem, deltaTime, MaxCorpses());
             UpdateHitFeedback(deltaTime);
             UpdateTrainingDummies(deltaTime);
             m_WeightSystem.Update(m_Scene, deltaTime);
@@ -6463,12 +6510,13 @@ namespace SunEngine {
             // Niente input, camera, AI: solo lo step di Jolt.
             m_PhysicsSystem.Update(m_Scene, deltaTime);
             // FIX #2: i cadaveri nemici devono scadere anche mentre il player e' morto
-            CorpseSystem::Update(m_Scene, m_PhysicsSystem, deltaTime);
+            CorpseSystem::Update(m_Scene, m_PhysicsSystem, deltaTime, MaxCorpses());
             UpdateHitFeedback(deltaTime);
             UpdateTrainingDummies(deltaTime);
         }
         // FIX #16: le particelle non avanzano in pausa (in rete si': la partita continua)
         if (!m_IsPaused || m_Net.active) {
+            { static const size_t kBudget[4] = { 1500, 3000, 5000, 8000 }; m_ParticleSystem.SetBudget(kBudget[FxLevel()]); }
             m_ParticleSystem.Update(m_Scene, deltaTime);
         }
 
@@ -6658,6 +6706,7 @@ namespace SunEngine {
                 for (auto entity : skinned) {
                     if (!gq.characterShadows) break;
                     if (c == ShadowMap::CASCADE_COUNT - 1) break;   // ultima cascata (lontano): personaggi troppo piccoli per l'ombra
+                    if (gq.effectsLevel <= 1 && c >= 1) break;      // folla ed effetti sotto Alto: ombre dei personaggi solo da vicino
                     const auto& t = skinned.get<TransformComponent>(entity);
                     const auto& sk = skinned.get<SkinnedModelInstanceComponent>(entity);
                     if (!sk.sourceModel || !sk.boneMatrices || t.Scale.x < 1e-4f) continue;   // nascosto (scala 0)
@@ -7209,26 +7258,46 @@ namespace SunEngine {
         const int n = m_BlockModels.LoadDirectory(dir, &errors);
         for (const auto& e : errors) SUN_CORE_WARN("BlockModels: {0}", e);
         SUN_CORE_INFO("Modelli a blocchi caricati: {0} (cartella: {1})", n, dir);
-        // Mesh vere delle armi (Tools/WeaponForge): Models/Weapons/<id>.glb accanto al modello a blocchi
+        // Mesh vere delle armi (Tools/WeaponForge): Models/Weapons/<id>.glb accanto al modello a blocchi. Non si caricano
+        // tutte all'avvio (con le loro texture erano gigabyte): solo la prima volta che un'arma compare (EnsureWeaponMesh).
         const std::string modelsDir = FindValidDir("Models");
-        int meshes = 0;
         std::error_code ec;
+        m_WeaponMeshPaths.clear();
         for (const auto& id : m_BlockModels.Ids()) {
             const std::string path = modelsDir + "Weapons/" + id + ".glb";
-            if (!std::filesystem::is_regular_file(path, ec)) continue;
-            auto wm = std::make_unique<SkinnedModel>();
-            if (!LoadAuthoredProp(path, *wm) || wm->meshes.empty()) { SUN_CORE_WARN("Armi: {0} non caricata", path); continue; }
-            m_BlockModels.FindMutable(id)->mesh = wm.get();
-            m_WeaponMeshes[id] = std::move(wm);
-            ++meshes;
+            if (std::filesystem::is_regular_file(path, ec)) m_WeaponMeshPaths[id] = path;
         }
-        SUN_CORE_INFO("Armi con la mesh vera: {0}", meshes);
+        SUN_CORE_INFO("Armi con la mesh vera: {0} (caricate quando servono)", m_WeaponMeshPaths.size());
+    }
+
+    int GameLayer::FxLevel() const { return std::clamp(m_DeferredRenderer.GetQuality().effectsLevel, 0, 3); }
+    int GameLayer::MaxCorpses() const { static const int k[4] = { 12, 25, 40, 70 }; return k[FxLevel()]; }
+    int GameLayer::MaxHordeEnemies() const { static const int k[4] = { 30, 45, 60, 80 }; return k[FxLevel()]; }
+
+    void GameLayer::EnsureWeaponMesh(const std::string& id) {
+        if (id.empty() || m_WeaponMeshes.count(id)) return;
+        const auto it = m_WeaponMeshPaths.find(id);
+        if (it == m_WeaponMeshPaths.end()) return;
+        BlockModel* bm = m_BlockModels.FindMutable(id);
+        auto wm = std::make_unique<SkinnedModel>();
+        if (!bm || !LoadAuthoredProp(it->second, *wm) || wm->meshes.empty()) {
+            SUN_CORE_WARN("Armi: {0} non caricata", it->second);
+            m_WeaponMeshes[id] = nullptr;   // non riprovare a ogni fotogramma
+            return;
+        }
+        bm->mesh = wm.get();
+        m_WeaponMeshes[id] = std::move(wm);
+    }
+
+    void GameLayer::PreloadWeaponMeshes(const std::vector<std::string>& ids) {
+        for (const auto& id : ids) EnsureWeaponMesh(id);
     }
 
     // Associa all'entity dell'arma il modello a blocchi corrispondente (se esiste), altrimenti torna al cubo.
     void GameLayer::SetWeaponBlockModel(entt::entity weaponEntity, const std::string& weaponId, const std::string& fxWeaponId) {
         auto& reg = m_Scene.GetRegistry();
         if (!reg.valid(weaponEntity)) return;
+        EnsureWeaponMesh(weaponId);
         const BlockModel* model = m_BlockModels.Find(weaponId);
         const std::string& fxId = fxWeaponId.empty() ? weaponId : fxWeaponId;   // effetti dell'arma vera (aspetto diverso)
         if (model) {
@@ -7839,9 +7908,6 @@ namespace SunEngine {
                 else if (st == ResearchStatus::Researchable) chip("RICERCA DISPONIBILE", Ui::Col::Gold);
                 else chip("BLOCCATA", Ui::Col::Ash);
                 if (!isItem && isMastered(n)) chip("MAESTRIA COMPLETA", Ui::Col::Gold);
-                ImGui::SameLine(0.0f, 14.0f);
-                ImGui::SetCursorPosY(titleY + 11.0f);
-                Ui::TextIn(Ui::FontSmall(), Ui::Col::Ash, isItem ? n.itemId.c_str() : n.unitId.c_str());
                 ImGui::SetCursorPosY(titleY + Ui::FontTitle()->FontSize + 6.0f);
             }
             Ui::Divider();
@@ -8180,7 +8246,7 @@ namespace SunEngine {
         ImGui::SetNextWindowSize(ImVec2(340, io.DisplaySize.y - 100.0f));
         ImGui::Begin("IL MIO ESERCITO", nullptr, ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_NoMove);
 
-        ImGui::Text("Unita Addestrate: %d / %d", (int)m_PlayerRoster.size(), MaxRosterSize());
+        ImGui::TextColored(Ui::Col::Ash, "Unita' nel garage: %d / %d", (int)m_PlayerRoster.size(), MaxRosterSize());
         ImGui::Separator(); ImGui::Spacing();
 
         for (int i = 0; i < static_cast<int>(m_PlayerRoster.size()); ++i) {
@@ -8188,7 +8254,8 @@ namespace SunEngine {
             if (isSelected) ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(0.42f, 0.31f, 0.13f, 1.0f));
             else ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(0.15f, 0.15f, 0.15f, 1.0f));
 
-            std::string btnText = m_PlayerRoster[i].customName + "\n(" + m_PlayerRoster[i].blueprintId + ")  EXP " + std::to_string(m_PlayerRoster[i].exp);
+            const auto* rbp = BlueprintManager::Get().GetUnit(m_PlayerRoster[i].blueprintId);
+            std::string btnText = m_PlayerRoster[i].customName + "\n" + (rbp ? rbp->displayName : std::string("Unita'")) + "  -  EXP " + std::to_string(m_PlayerRoster[i].exp);
             if (const int64_t left = RebuildSecondsLeft(m_PlayerRoster[i]); left > 0)   // personaggio speciale caduto
                 btnText = m_PlayerRoster[i].customName + "\nIN RICOSTRUZIONE  " + std::to_string(left / 60) + ":" + (left % 60 < 10 ? "0" : "") + std::to_string(left % 60);
             if (Ui::PlainButton(btnText.c_str(), ImVec2(-1, 50))) {
@@ -8196,7 +8263,8 @@ namespace SunEngine {
                 ApplyUnitVisuals(m_PlayerRoster[i]);
             }
             if (ImGui::IsItemHovered()) {
-                ImGui::SetTooltip("%s [%s]", m_PlayerRoster[i].customName.c_str(), m_PlayerRoster[i].blueprintId.c_str());
+                const auto* tbp = BlueprintManager::Get().GetUnit(m_PlayerRoster[i].blueprintId);
+                ImGui::SetTooltip("%s  -  %s", m_PlayerRoster[i].customName.c_str(), tbp ? tbp->displayName.c_str() : "");
             }
             ImGui::PopStyleColor();
         }
@@ -8250,7 +8318,7 @@ namespace SunEngine {
                 ImGui::Text("Salute MAX: %.0f HP", currentBp->health);
                 if (m_Scene.GetRegistry().all_of<UnitStatsComponent>(m_PlayerEntity)) {
                     int avgArmor = m_Scene.GetRegistry().get<UnitStatsComponent>(m_PlayerEntity).armorSet.GetAverageRating();
-                    ImGui::Text("Valore Armatura Medio: %d", avgArmor);
+                    ImGui::Text("Armatura media: %d", avgArmor);
                 }
                 if (const RaceInfo* race = BlueprintManager::Get().GetRace(currentBp->race)) {
                     ImGui::PushTextWrapPos(0.0f);
@@ -8258,12 +8326,12 @@ namespace SunEngine {
                     ImGui::TextColored(ImVec4(0.6f, 0.6f, 0.6f, 1.0f), "Difese di razza: %s", ResistText(currentBp->resist).c_str());
                     ImGui::PopTextWrapPos();
                 }
-                ImGui::Text("Velocita' Base: %.1f m/s", currentBp->base_speed);
-                ImGui::Text("Forza Fisica: %.0f", currentBp->strength);
+                ImGui::Text("Passo: %.1f m/s", currentBp->base_speed);
+                ImGui::Text("Forza: %.0f", currentBp->strength);
 
                 float toughnessVal = static_cast<float>(currentBp->toughness);
                 ImGui::Spacing();
-                ImGui::Text("Toughness (Resistenza): %.0f/100", toughnessVal);
+                ImGui::Text("Tempra: %.0f/100", toughnessVal);
                 ImGui::ProgressBar(toughnessVal / 100.0f, ImVec2(-1, 10), "");
             }
             if (currentBp) {   // morale: 100 incrollabile, 0 amorale
@@ -9619,6 +9687,18 @@ namespace SunEngine {
             hint("Accesa: niente immagine spezzata, ma se il gioco non tiene 60 FPS scende di colpo a 30. Spenta: FPS liberi.");
             ImGui::Checkbox("Mostra prestazioni (F3)", &m_ShowPerf);
             hint("FPS e millisecondi di processore e scheda video per ogni passaggio: dicono cosa abbassare.");
+            {
+                static const char* kTex[] = { "Basse (512)", "Medie (1024)", "Alte (2048)", "Originali" };
+                static const int kTexVal[] = { 512, 1024, 2048, 0 };
+                int cur = 2;
+                for (int i = 0; i < 4; ++i) if (q.textureSize == kTexVal[i]) cur = i;
+                if (ImGui::Combo("Texture di personaggi e armi", &cur, kTex, 4)) q.textureSize = kTexVal[cur];
+                hint("Quanto sono grandi le texture di personaggi, armi e oggetti in memoria (sono comunque compresse). Basse = meno memoria video e RAM: per schede da 2 GB. Vale dal prossimo avvio del gioco.");
+                if (q.textureSize != TextureCompress::MaxSize()) ImGui::TextColored(ImVec4(0.88f, 0.52f, 0.24f, 1.0f), "Le texture cambiano al prossimo avvio.");
+                static const char* kFx[] = { "Basso", "Medio", "Alto", "Max" };
+                ImGui::Combo("Folla ed effetti", &q.effectsLevel, kFx, 4);
+                hint("Quanti nemici insieme nelle modalita' a ondate, quanti corpi restano a terra, quante esplosioni e scintille, quanto spesso si animano i nemici lontani.");
+            }
         }
 
         ImGui::Spacing();
@@ -10381,6 +10461,15 @@ namespace SunEngine {
         my.squad[0].state = VsBotSlotState::InField;
         my.active = 0;
         m_VsBotPlayers = std::move(players);
+        {   // armi di tutte le squadre: si caricano adesso, nel riscaldamento, non a meta' partita
+            std::vector<std::string> ids;
+            for (const auto& p : m_VsBotPlayers)
+                for (const auto& sl : p.squad) {
+                    ids.push_back(sl.unit.primaryWeaponId); ids.push_back(sl.unit.secondaryWeaponId); ids.push_back(sl.unit.meleeWeaponId);
+                    for (const auto& e : sl.unit.equipmentSlots) ids.push_back(e);
+                }
+            PreloadWeaponMeshes(ids);
+        }
         auto& reg = m_Scene.GetRegistry();
         reg.emplace_or_replace<TeamComponent>(m_PlayerEntity, TeamComponent{ m_VsBotMyTeam });
         VsBotPlaceMe(false);
@@ -10749,7 +10838,7 @@ namespace SunEngine {
         m_ExplosiveSystem.Update(m_Scene, deltaTime);
         m_TurretSystem.Update(m_Scene, m_WeaponSystem, m_PhysicsSystem, m_PlayerEntity, false, deltaTime);
         m_PhysicsSystem.Update(m_Scene, deltaTime);
-        CorpseSystem::Update(m_Scene, m_PhysicsSystem, deltaTime);
+        CorpseSystem::Update(m_Scene, m_PhysicsSystem, deltaTime, MaxCorpses());
         UpdateHitFeedback(deltaTime);
         m_WeightSystem.Update(m_Scene, deltaTime);
         m_HealthRegen.Update(m_Scene, deltaTime);

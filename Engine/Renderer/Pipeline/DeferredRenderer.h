@@ -48,7 +48,7 @@ namespace SunEngine {
         float vignette = 0.38f;
         float grain = 0.018f;
         float blackPoint = 0.01f;                     // neri schiacciati
-        float aberration = 0.012f;                     // aberrazione cromatica ai bordi
+        float aberration = 0.0f;                       // aberrazione cromatica ai bordi (spenta: sdoppiava i contorni)
         glm::vec3 shadowTint{ 0.86f, 0.95f, 1.10f };   // ombre fredde
         glm::vec3 highlightTint{ 1.08f, 1.00f, 0.86f };// luci calde
     };
@@ -81,6 +81,8 @@ namespace SunEngine {
         int   shadowResolution = 2048;    // lato delle mappe d'ombra (1024 / 2048 / 4096)
         bool  ssaoHalfRes = true;         // occlusione ambientale calcolata a meta' risoluzione (quasi uguale, 4 volte meno lavoro)
         bool  vsync = true;               // sincronia verticale (la applica il chiamante con glfwSwapInterval)
+        int   textureSize = 2048;         // lato massimo delle texture di personaggi, armi e prop (512 / 1024 / 2048; 0 = originali). Vale al prossimo avvio
+        int   effectsLevel = 2;           // folla ed effetti: 0 Basso, 1 Medio, 2 Alto, 3 Max (nemici in campo, cadaveri, esplosioni, animazioni lontane)
     };
 
     // Tempi della GPU per passaggio (opzioni: "Mostra prestazioni"), letti con un fotogramma di ritardo

@@ -180,6 +180,30 @@ namespace SunEngine {
         glBindTexture(GL_TEXTURE_2D, 0);
     }
 
+    void GpuTexture::CreateCompressed(int width, int height, GLenum internalFormat, int levels,
+        const unsigned char* const* data, const int* sizes) {
+        if (m_ID != 0) glDeleteTextures(1, &m_ID);
+        m_Width = width;
+        m_Height = height;
+        glGenTextures(1, &m_ID);
+        glBindTexture(GL_TEXTURE_2D, m_ID);
+        int w = width, h = height;
+        for (int l = 0; l < levels; ++l) {
+            glCompressedTexImage2D(GL_TEXTURE_2D, l, internalFormat, w, h, 0, sizes[l], data[l]);
+            w = std::max(1, w / 2); h = std::max(1, h / 2);
+        }
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_BASE_LEVEL, 0);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAX_LEVEL, levels - 1);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, levels > 1 ? GL_LINEAR_MIPMAP_LINEAR : GL_LINEAR);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_REPEAT);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_REPEAT);
+        GLfloat maxAniso = 0.0f;
+        glGetFloatv(GL_MAX_TEXTURE_MAX_ANISOTROPY, &maxAniso);
+        if (maxAniso > 0.0f) glTexParameterf(GL_TEXTURE_2D, GL_TEXTURE_MAX_ANISOTROPY, std::min(maxAniso, 8.0f));
+        glBindTexture(GL_TEXTURE_2D, 0);
+    }
+
     void GpuTexture::GenerateMipmaps() {
         glBindTexture(GL_TEXTURE_2D, m_ID);
         glGenerateMipmap(GL_TEXTURE_2D);

@@ -455,7 +455,9 @@ namespace SunEngine {
         }
         TrainedUnit u{ ch.name, ch.unitId, ch.color };
         u.ApplyDefaultLoadout();
-        u.primaryWeaponId.clear(); u.secondaryWeaponId.clear(); u.meleeWeaponId.clear();   // le armi della corsa fanno da sole
+        // in mano resta l'arma principale, solo da vedere (niente posa a mani vuote): spara chi e' della corsa
+        u.secondaryWeaponId.clear();
+        if (!u.primaryWeaponId.empty()) u.meleeWeaponId.clear();   // senza arma da fuoco resta in mano quella bianca
         for (auto& e : u.equipmentSlots) e.clear();
         m_PlayerRoster = { u };
         m_SelectedSquadIndices = { 0 };
@@ -473,6 +475,11 @@ namespace SunEngine {
         if (m_GameState != GameState::Gameplay) { EndIncursion(); return false; }
 
         auto& reg = m_Scene.GetRegistry();
+        reg.emplace_or_replace<ManualFireLockedTag>(m_PlayerEntity);
+        if (auto* inv = reg.try_get<InventoryComponent>(m_PlayerEntity)) {   // in mano l'arma che c'e' (non uno slot vuoto)
+            inv->currentSlot = inv->FirstUsableSlot();
+            reg.emplace_or_replace<WeaponBlueprintId>(m_PlayerEntity, inv->GetActiveWeaponId());
+        }
         if (auto* hp = reg.try_get<HealthComponent>(m_PlayerEntity)) m_Inc.baseMaxHp = hp->maxHealth;
         // arma di partenza e l'equipaggiamento del personaggio
         m_Inc.weapons.push_back(IncRunWeapon{ ch.startWeapon });
@@ -696,6 +703,12 @@ namespace SunEngine {
         if (auto* st = reg.try_get<UnitStatsComponent>(m_PlayerEntity))
             st->runDamageTakenMult = (0.5f + 0.6f * std::min(1.0f, t / kRunLength)) * std::pow(0.93f, static_cast<float>(PassiveLevel(m_Inc, P_Armor)));
 
+        // ---- il morale qui non conta: sempre pieno, niente soppressione ----
+        if (auto* mo = reg.try_get<MoraleComponent>(m_PlayerEntity)) {
+            mo->current = std::max(mo->cap, mo->current); mo->zone = MoraleZone::High;
+            mo->suppression = 0.0f; mo->suppressed = false; mo->slow = 0.0f;
+        }
+
         // ---- rigenerazione ----
         const float regen = 0.3f * PassiveLevel(m_Inc, P_Regen);
         if (regen > 0.0f) myHp->currentHealth = std::min(myHp->maxHealth, myHp->currentHealth + regen * deltaTime);
@@ -711,7 +724,7 @@ namespace SunEngine {
         std::sort(foes.begin(), foes.end(), [](const Foe& a, const Foe& b) { return a.d < b.d; });
 
         // ---- arrivi: sempre di piu', sempre piu' duri; un capo ogni tanto ----
-        const int cap = std::min(70, 6 + static_cast<int>(t / 10.0f));
+        const int cap = std::min(MaxHordeEnemies(), 6 + static_cast<int>(t / 10.0f));   // tetto di folla ed effetti
         m_Inc.spawnTimer -= deltaTime;
         if (m_Inc.spawnTimer <= 0.0f) {
             m_Inc.spawnTimer = std::max(0.4f, 2.2f - t / 500.0f);
@@ -753,7 +766,14 @@ namespace SunEngine {
         const float reach = 1.0f + 0.10f * PassiveLevel(m_Inc, P_Reach);
         const glm::vec3 fwd = Fwd(myT->AimYaw);
         m_Inc.blastFeel -= deltaTime;
+        {   // quante esplosioni si vedono al secondo (folla ed effetti): le altre fanno danno ma non fumo e fuoco
+            static const float kRate[4] = { 6.0f, 12.0f, 25.0f, 60.0f };
+            const float rate = kRate[FxLevel()];
+            m_Inc.blastVfx = std::min(rate * 0.5f, m_Inc.blastVfx + rate * deltaTime);
+        }
         auto boom = [&](const glm::vec3& p, float r) {   // esplosione: il suono solo ogni tanto (le evoluzioni ne fanno decine)
+            if (m_Inc.blastVfx < 1.0f) { GroundRing(p, r, glm::vec4(1.0f, 0.6f, 0.25f, 0.7f)); return; }
+            m_Inc.blastVfx -= 1.0f;
             const bool feel = m_Inc.blastFeel <= 0.0f;
             if (feel) m_Inc.blastFeel = 0.12f;
             Explosion(p, r, feel);
@@ -1320,16 +1340,6 @@ namespace SunEngine {
             if (GLFWwindow* window = glfwGetCurrentContext()) glfwSetInputMode(window, GLFW_CURSOR, GLFW_CURSOR_NORMAL);
         }
 
-        // ---- corpi: non piu' di 35 a terra ----
-        std::vector<entt::entity> corpses;
-        for (auto e : reg.view<CorpseComponent, HordeAgentComponent>()) corpses.push_back(e);
-        if (corpses.size() > 35) {
-            std::sort(corpses.begin(), corpses.end());
-            for (size_t k = 0; k + 35 < corpses.size(); ++k) {
-                m_PhysicsSystem.DestroyJoltBody(m_Scene, corpses[k]);
-                m_Scene.DestroyEntity(corpses[k]);
-            }
-        }
         (void)playerPos;
     }
 
@@ -1545,6 +1555,7 @@ namespace SunEngine {
         auto& reg = m_Scene.GetRegistry();
         if (reg.valid(m_PlayerEntity)) {
             reg.remove<RunSpeedComponent>(m_PlayerEntity);
+            reg.remove<ManualFireLockedTag>(m_PlayerEntity);
             if (auto* st = reg.try_get<UnitStatsComponent>(m_PlayerEntity)) st->runDamageTakenMult = 1.0f;
         }
         m_PlayerRoster = m_IncBackupRoster;

@@ -1310,7 +1310,7 @@ namespace SunEngine {
         if (!m_IsPaused) m_WeaponSystem.Update(m_Scene, m_PhysicsSystem, deltaTime);   // in pausa no: i clic sul menu sparerebbero
         m_ExplosiveSystem.Update(m_Scene, deltaTime);
         m_PhysicsSystem.Update(m_Scene, deltaTime);
-        CorpseSystem::Update(m_Scene, m_PhysicsSystem, deltaTime);
+        CorpseSystem::Update(m_Scene, m_PhysicsSystem, deltaTime, MaxCorpses());
         UpdateHitFeedback(deltaTime);
         UpdateTrainingDummies(deltaTime);
         m_HordeAI.Update(m_Scene, m_NavQuery, deltaTime);

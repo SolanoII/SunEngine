@@ -11,6 +11,7 @@
 #include "GameLayer.h"
 #include "Engine/Renderer/AuthoredModel.h"
 #include "Engine/Renderer/SurfaceMaterials.h"
+#include <glm/gtc/matrix_transform.hpp>
 #include <algorithm>
 #include <cmath>
 #include <filesystem>
@@ -121,18 +122,55 @@ namespace SunEngine {
         const BlockModel* berm = model(kBerm.id);
         const BlockModel* tree = model("dead_tree");
         std::vector<glm::vec3> trunks;
+        bool treeBodies = false;
         for (const auto& b : blocks) {
             if (b.mat == Surface_Sandbags && sandbag && b.s.y <= 2.0f) dressRow(b, kSandbag, sandbag);
             else if (b.mat == Surface_Earthworks && berm && b.s.y <= 2.2f && std::min(b.s.x, b.s.z) <= 2.5f) dressRow(b, kBerm, berm);
             else if (b.mat == Surface_Wood && tree && b.s.x < 1.2f && b.s.z < 1.2f && b.s.y > 1.8f) {
                 const float h = b.s.y + 2.5f;   // il tronco della mappa + la chioma che c'era sopra
                 const float k = std::clamp(h / kTreeHeight, 0.6f, 1.6f);
-                spawn(tree, glm::vec3(b.c.x, b.c.y - b.s.y * 0.5f, b.c.z), rnd() * 360.0f, glm::vec3(k), false);
+                const float yaw = rnd() * 360.0f;
+                const glm::vec3 base(b.c.x, b.c.y - b.s.y * 0.5f, b.c.z);
+                spawn(tree, base, yaw, glm::vec3(k), false);
                 reg.emplace_or_replace<HideProceduralVisualTag>(b.e);
                 trunks.push_back(b.c);
                 ++dressed;
+                // Collisione che segue il tronco storto: il blocco dritto della mappa resta solo alla base, sopra una
+                // fila di scatole lungo l'asse del tronco (punti del modello, Tools/ModelForge/props/build.py)
+                static const glm::vec3 kTrunk[] = {
+                    { 0.000f, -0.300f, 0.000f }, { 0.030f, 0.449f, -0.021f }, { 0.041f, 1.199f, -0.023f }, { 0.001f, 1.946f, -0.060f },
+                    { -0.073f, 2.688f, -0.136f }, { -0.209f, 3.424f, -0.185f }, { -0.335f, 4.161f, -0.243f }, { -0.390f, 4.902f, -0.341f },
+                    { -0.461f, 5.646f, -0.403f }, { -0.505f, 6.381f, -0.542f }, { -0.507f, 7.112f, -0.709f } };
+                constexpr int kTrunkN = static_cast<int>(sizeof(kTrunk) / sizeof(kTrunk[0]));
+                const glm::mat4 rot = glm::rotate(glm::mat4(1.0f), glm::radians(yaw), glm::vec3(0.0f, 1.0f, 0.0f));
+                auto world = [&](const glm::vec3& p) { return base + glm::vec3(rot * glm::vec4(p * k, 0.0f)); };
+                {   // il blocco della mappa: solo fino a 1,5 m
+                    auto& bt = reg.get<TransformComponent>(b.e);
+                    const float lowH = 1.5f * k;
+                    bt.Scale = glm::vec3(0.5f * k, lowH, 0.5f * k);
+                    bt.Position = glm::vec3(b.c.x, base.y + lowH * 0.5f, b.c.z);
+                    m_PhysicsSystem.DestroyJoltBody(m_Scene, b.e);   // si rifa' con la misura nuova (RefreshBodies piu' sotto)
+                }
+                for (int i = 2; i + 1 < kTrunkN; ++i) {
+                    const glm::vec3 a = world(kTrunk[i]), c = world(kTrunk[i + 1]);
+                    const float t = static_cast<float>(i) / (kTrunkN - 1);
+                    const float w = 2.0f * (0.42f * (1.0f - t) + 0.14f * t) * 0.85f * k;
+                    const entt::entity seg = m_Scene.CreateEntity();
+                    auto& st = reg.emplace<TransformComponent>(seg);
+                    st.Position = (a + c) * 0.5f;
+                    st.Scale = glm::vec3(std::abs(c.x - a.x) + w, std::abs(c.y - a.y) + 0.05f, std::abs(c.z - a.z) + w);
+                    reg.emplace<MeshComponent>(seg, 0u);
+                    reg.emplace<ColliderComponent>(seg, glm::vec3(0.5f)).localCenterOffset = glm::vec3(0.0f);
+                    reg.emplace<RigidBodyComponent>(seg, glm::vec3(0.0f), 0.0f, false);
+                    reg.emplace<ColorComponent>(seg);
+                    reg.emplace<SurfaceMaterialComponent>(seg, SurfaceMaterialComponent{ Surface_Wood });
+                    reg.emplace<HideProceduralVisualTag>(seg);
+                    reg.emplace<MapCollisionOnlyTag>(seg);
+                }
+                treeBodies = true;
             }
         }
+        if (treeBodies) m_PhysicsSystem.RefreshBodies(m_Scene);   // collisioni nuove dei tronchi
         // chiome a cubo sopra i tronchi: spariscono (l'albero morto ha i rami al loro posto)
         for (const auto& b : blocks) {
             if (b.mat != Surface_Foliage || b.c.y - b.s.y * 0.5f < 1.5f) continue;

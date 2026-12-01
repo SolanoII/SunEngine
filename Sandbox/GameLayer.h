@@ -386,6 +386,7 @@ namespace SunEngine {
         std::unordered_map<std::uint32_t, float> shooters;   // Vrepighs che sparano -> attesa del prossimo colpo
         std::vector<std::string> evolvedNames;              // evoluzioni ottenute in questa corsa
         float blastFeel = 0.0f;                              // suoni delle esplosioni: non piu' di qualcuno al secondo
+        float blastVfx = 0.0f;                               // esplosioni visibili disponibili (folla ed effetti)
         float spawnTimer = 0.0f, eliteTimer = 0.0f;
         int revives = 0;
         float sunT = -1.0f;          // >= 0: il sole sta cadendo (5 s)
@@ -675,6 +676,9 @@ namespace SunEngine {
             std::vector<entt::entity> skinParts;   // pezzi della skin agganciati alle ossa
             GearRack rack;                         // armi e attrezzi appesi al corpo
             DrawState draw;                        // sfoderare l'arma in mano
+            float animAcc = 0.0f;                  // tempo accumulato fra un aggiornamento e l'altro (unita' lontane)
+            bool farLod = false;                   // lontano con folla ed effetti bassi: senza vestiti
+            unsigned frame = 0;
         };
         std::unordered_map<entt::entity, UnitAnimInstance> m_UnitAnims;
         // Morti: il corpo con le ossa resta e segue il ragdoll (i cubi fanno solo la fisica, nascosti). Ogni osso
@@ -1198,6 +1202,13 @@ namespace SunEngine {
         float m_WeaponPitchFactor = 1.0f;
         BlockModelLibrary m_BlockModels;
         std::unordered_map<std::string, std::unique_ptr<SkinnedModel>> m_WeaponMeshes;   // mesh vere delle armi (Models/Weapons)
+        std::unordered_map<std::string, std::string> m_WeaponMeshPaths;   // armi con la mesh vera, caricata solo quando serve
+        void EnsureWeaponMesh(const std::string& id);
+        // Folla ed effetti (opzioni grafiche): tetti per livello 0 Basso .. 3 Max
+        int FxLevel() const;
+        int MaxCorpses() const;        // corpi a terra
+        int MaxHordeEnemies() const;   // nemici insieme nelle modalita' a ondate    // carica la mesh di un'arma la prima volta che si vede
+        void PreloadWeaponMeshes(const std::vector<std::string>& ids);
         float m_HitMarkerLife = 0.6f;          // durata del cerchio di colpo (s)
         float m_HitMarkerWorldRadius = 0.12f;  // raggio del cerchio sul corpo (m)
         float m_WeaponHandAlign = 0.0f;   // 0 = arma dritta lungo la mira, 1 = segue la linea tra le mani
