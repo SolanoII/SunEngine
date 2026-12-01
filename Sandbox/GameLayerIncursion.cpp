@@ -45,32 +45,83 @@ namespace SunEngine {
         // ------------------------------------------------------------------------------------------------
         // Armi: ognuna colpisce da se', in un modo suo
         // ------------------------------------------------------------------------------------------------
-        enum Weapon { W_Rifle = 0, W_Sweep, W_Orbit, W_Aura, W_Mortar, W_Chain, W_Mines, W_Lance, W_Count };
+        enum Weapon { W_Rifle = 0, W_Sweep, W_Orbit, W_Aura, W_Mortar, W_Chain, W_Mines, W_Lance,
+                      W_Flame, W_Cleaver, W_Banner, W_Hammer, W_Drones, W_Rain, W_Count };
         struct WeaponDef { const char* key; const char* name; const char* desc; ImVec4 color; };
         const WeaponDef kWeapons[W_Count] = {
-            { "w_rifle",  "Fucile di Leva",         "Spara da solo al nemico piu' vicino che vede.",                           ImVec4(0.95f, 0.80f, 0.45f, 1.0f) },
-            { "w_sweep",  "Fendente del Giuramento", "Un colpo di lama largo davanti a te; ai livelli alti anche alle spalle.", ImVec4(0.95f, 0.90f, 0.75f, 1.0f) },
-            { "w_orbit",  "Schegge di Pietra Nera",  "Frammenti viola che ti girano attorno e tagliano chi tocca.",           ImVec4(0.70f, 0.45f, 0.95f, 1.0f) },
-            { "w_aura",   "Incenso Ardente",         "Fumo consacrato attorno a te: brucia e respinge chi si avvicina.",      ImVec4(0.95f, 0.55f, 0.25f, 1.0f) },
-            { "w_mortar", "Mortaio da Trincea",      "Granate che cadono su un nemico a caso ed esplodono.",                  ImVec4(0.90f, 0.45f, 0.20f, 1.0f) },
-            { "w_chain",  "Arco di Scarica",         "Una scarica che salta da un nemico all'altro.",                         ImVec4(0.55f, 0.80f, 1.00f, 1.0f) },
-            { "w_mines",  "Mine a Spina",            "Lascia mine dove passi; scoppiano quando un nemico ci arriva sopra.",   ImVec4(0.90f, 0.30f, 0.20f, 1.0f) },
-            { "w_lance",  "Lancia di Luce",          "Un raggio dritto davanti a te che trapassa tutti.",                     ImVec4(1.00f, 0.95f, 0.70f, 1.0f) },
+            { "w_rifle",   "Fucile di Leva",          "Spara da solo al nemico piu' vicino che vede.",                           ImVec4(0.95f, 0.80f, 0.45f, 1.0f) },
+            { "w_sweep",   "Fendente del Giuramento", "Un colpo di lama largo davanti a te; ai livelli alti anche alle spalle.", ImVec4(0.95f, 0.90f, 0.75f, 1.0f) },
+            { "w_orbit",   "Schegge di Pietra Nera",  "Frammenti viola che ti girano attorno e tagliano chi tocca.",           ImVec4(0.70f, 0.45f, 0.95f, 1.0f) },
+            { "w_aura",    "Incenso Ardente",         "Fumo consacrato attorno a te: brucia e respinge chi si avvicina.",      ImVec4(0.95f, 0.55f, 0.25f, 1.0f) },
+            { "w_mortar",  "Mortaio da Trincea",      "Granate che cadono su un nemico a caso ed esplodono.",                  ImVec4(0.90f, 0.45f, 0.20f, 1.0f) },
+            { "w_chain",   "Arco di Scarica",         "Una scarica che salta da un nemico all'altro.",                         ImVec4(0.55f, 0.80f, 1.00f, 1.0f) },
+            { "w_mines",   "Mine a Spina",            "Lascia mine dove passi; scoppiano quando un nemico ci arriva sopra.",   ImVec4(0.90f, 0.30f, 0.20f, 1.0f) },
+            { "w_lance",   "Lancia di Luce",          "Un raggio dritto davanti a te che trapassa tutti.",                     ImVec4(1.00f, 0.95f, 0.70f, 1.0f) },
+            { "w_flame",   "Lingua di Brace",         "Un getto di fuoco verso il nemico piu' vicino: brucia tutto il cono.",  ImVec4(1.00f, 0.50f, 0.15f, 1.0f) },
+            { "w_cleaver", "Mannaia del Predone",     "Una mannaia lanciata che vola via, trapassa e torna in mano.",          ImVec4(0.80f, 0.75f, 0.70f, 1.0f) },
+            { "w_banner",  "Stendardo della Casa",    "Pianta uno stendardo: la terra attorno brucia chi ci entra.",           ImVec4(0.85f, 0.15f, 0.15f, 1.0f) },
+            { "w_hammer",  "Martello Sismico",        "Un colpo a terra che manda un'onda tutto attorno e spinge via.",        ImVec4(0.75f, 0.65f, 0.50f, 1.0f) },
+            { "w_drones",  "Grugni Esplosivi",        "Piccoli grugni carichi d'esplosivo che cercano un nemico e scoppiano.", ImVec4(0.60f, 0.90f, 0.40f, 1.0f) },
+            { "w_rain",    "Pioggia di Schegge",      "Schegge incandescenti cadono dal cielo attorno a te.",                  ImVec4(1.00f, 0.80f, 0.35f, 1.0f) },
+        };
+        // Evoluzione: arma al livello 8 + il suo equipaggiamento, poi uno scrigno
+        struct EvoDef { const char* key; const char* name; const char* desc; };
+        const EvoDef kEvos[W_Count] = {
+            { "e_rifle",   "Tempesta di Piombo",     "Raffiche a cerchio di dodici colpi che trapassano, senza fermarsi mai." },
+            { "e_sweep",   "Giuramento Spezzato",    "Quattro fendenti rossi tutto attorno, larghissimi; ogni colpo ti restituisce salute." },
+            { "e_orbit",   "Corona di Pietra Nera",  "Dieci schegge su due anelli che girano in versi opposti, sempre accese; ogni tanto ne parte una a tagliare." },
+            { "e_aura",    "Rogo del Santo",         "Un rogo largo che non si spegne; ogni tre secondi una nova di fuoco spazza tutto attorno." },
+            { "e_mortar",  "Bombardamento di Linea", "Sei granate al secondo, piu' grandi, su tutto quello che si muove." },
+            { "e_chain",   "Tempesta d'Arco",        "Tre scariche insieme, quindici salti ciascuna, due volte al secondo." },
+            { "e_mines",   "Campo della Morte",      "Mine che nascono da sole in anello attorno a te e scoppiano a catena." },
+            { "e_lance",   "Raggio dell'Eclisse",    "Un raggio che gira come un faro e taglia tutto quello che c'e' attorno." },
+            { "e_flame",   "Bocca del Drago",        "Tre getti di fuoco che ti girano attorno a spirale, lunghi otto metri." },
+            { "e_cleaver", "Turbine di Mannaie",     "Sei mannaie per volta, sempre in volo, che tornano e ripartono." },
+            { "e_banner",  "Sole Piantato",          "Lo stendardo diventa un piccolo sole: tira dentro i nemici e li brucia." },
+            { "e_hammer",  "Terremoto",              "Ogni secondo la terra si apre per nove metri attorno a te." },
+            { "e_drones",  "Sciame di Grugni",       "Un grugno esplosivo dopo l'altro, senza tregua, con scoppi piu' grandi." },
+            { "e_rain",    "Caduta delle Stelle",    "Una pioggia di stelle cadenti su tutto quello che ti sta attorno." },
         };
         // Numeri di un'arma a un livello (prima degli equipaggiamenti)
         struct WStats { float dmg = 0, cd = 1, area = 1, dur = 0; int amount = 1, pierce = 0; };
-        WStats WeaponStats(int id, int level) {
+        WStats WeaponStats(int id, int level, bool evolved = false) {
             WStats s;
+            if (evolved) {
+                switch (id) {
+                case W_Rifle:   s.dmg = 40;  s.cd = 0.30f; s.amount = 12; s.pierce = 3; s.area = 26.0f; break;
+                case W_Sweep:   s.dmg = 70;  s.cd = 0.60f; s.area = 6.5f; s.amount = 4; break;
+                case W_Orbit:   s.dmg = 30;  s.cd = 1.5f;  s.amount = 10; s.area = 3.2f; s.dur = 999.0f; break;
+                case W_Aura:    s.dmg = 14;  s.cd = 0.35f; s.area = 5.5f; break;
+                case W_Mortar:  s.dmg = 70;  s.cd = 1.0f;  s.amount = 6; s.area = 4.2f; break;
+                case W_Chain:   s.dmg = 40;  s.cd = 0.5f;  s.amount = 15; s.area = 9.0f; break;
+                case W_Mines:   s.dmg = 90;  s.cd = 0.25f; s.area = 3.8f; s.dur = 6.0f; break;
+                case W_Lance:   s.dmg = 25;  s.cd = 0.1f;  s.area = 1.2f; break;
+                case W_Flame:   s.dmg = 14;  s.cd = 0.1f;  s.area = 8.0f; s.amount = 3; break;
+                case W_Cleaver: s.dmg = 45;  s.cd = 0.5f;  s.amount = 6; s.area = 10.0f; break;
+                case W_Banner:  s.dmg = 30;  s.cd = 4.0f;  s.area = 7.0f; s.dur = 8.0f; break;
+                case W_Hammer:  s.dmg = 120; s.cd = 1.1f;  s.area = 9.0f; break;
+                case W_Drones:  s.dmg = 60;  s.cd = 0.3f;  s.amount = 2; s.area = 3.0f; break;
+                case W_Rain:    s.dmg = 80;  s.cd = 0.15f; s.amount = 2; s.area = 4.0f; break;
+                default: break;
+                }
+                return s;
+            }
             auto at = [&](std::initializer_list<int> lv) { int n = 0; for (int l : lv) n += level >= l ? 1 : 0; return n; };
             switch (id) {
-            case W_Rifle:  s.dmg = 10 + 4.0f * at({ 2, 4, 6, 8 }); s.cd = 0.85f - 0.08f * at({ 5, 7 }); s.amount = 1 + at({ 3, 5, 7 }); s.pierce = at({ 6 }); s.area = 20.0f; break;
-            case W_Sweep:  s.dmg = 16 + 6.0f * at({ 2, 4, 7 }); s.cd = 1.3f - 0.15f * at({ 5, 8 }); s.area = 3.0f + 0.5f * at({ 3, 6 }); s.amount = 1 + at({ 4, 8 }); break;
-            case W_Orbit:  s.dmg = 7 + 3.0f * at({ 2, 5, 8 }); s.amount = 2 + at({ 3, 4, 6, 7 }); s.area = 2.3f + 0.3f * at({ 5 }); s.dur = level >= 8 ? 999.0f : 3.5f; s.cd = 3.0f; break;
-            case W_Aura:   s.dmg = 3 + 1.5f * at({ 2, 4, 6, 8 }); s.area = 2.2f + 0.4f * at({ 3, 5, 7 }); s.cd = 0.55f; break;
-            case W_Mortar: s.dmg = 22 + 8.0f * at({ 2, 5, 8 }); s.area = 2.4f + 0.4f * at({ 3, 6 }); s.amount = 1 + at({ 4, 7 }); s.cd = 2.6f; break;
-            case W_Chain:  s.dmg = 12 + 4.0f * at({ 2, 5, 8 }); s.amount = 3 + at({ 3, 4, 6, 7 }); s.cd = 1.7f; s.area = 6.0f; break;
-            case W_Mines:  s.dmg = 26 + 8.0f * at({ 2, 5, 8 }); s.area = 2.2f + 0.3f * at({ 4, 7 }); s.cd = 2.2f - 0.3f * at({ 3, 6 }); s.dur = 9.0f; break;
-            case W_Lance:  s.dmg = 18 + 7.0f * at({ 2, 4, 7 }); s.cd = 2.4f - 0.3f * at({ 5 }); s.amount = 1 + at({ 3, 6, 8 }); s.area = 0.9f; break;
+            case W_Rifle:   s.dmg = 10 + 4.0f * at({ 2, 4, 6, 8 }); s.cd = 0.85f - 0.08f * at({ 5, 7 }); s.amount = 1 + at({ 3, 5, 7 }); s.pierce = at({ 6 }); s.area = 20.0f; break;
+            case W_Sweep:   s.dmg = 16 + 6.0f * at({ 2, 4, 7 }); s.cd = 1.3f - 0.15f * at({ 5, 8 }); s.area = 3.0f + 0.5f * at({ 3, 6 }); s.amount = 1 + at({ 4, 8 }); break;
+            case W_Orbit:   s.dmg = 7 + 3.0f * at({ 2, 5, 8 }); s.amount = 2 + at({ 3, 4, 6, 7 }); s.area = 2.3f + 0.3f * at({ 5 }); s.dur = level >= 8 ? 999.0f : 3.5f; s.cd = 3.0f; break;
+            case W_Aura:    s.dmg = 3 + 1.5f * at({ 2, 4, 6, 8 }); s.area = 2.2f + 0.4f * at({ 3, 5, 7 }); s.cd = 0.55f; break;
+            case W_Mortar:  s.dmg = 22 + 8.0f * at({ 2, 5, 8 }); s.area = 2.4f + 0.4f * at({ 3, 6 }); s.amount = 1 + at({ 4, 7 }); s.cd = 2.6f; break;
+            case W_Chain:   s.dmg = 12 + 4.0f * at({ 2, 5, 8 }); s.amount = 3 + at({ 3, 4, 6, 7 }); s.cd = 1.7f; s.area = 6.0f; break;
+            case W_Mines:   s.dmg = 26 + 8.0f * at({ 2, 5, 8 }); s.area = 2.2f + 0.3f * at({ 4, 7 }); s.cd = 2.2f - 0.3f * at({ 3, 6 }); s.dur = 9.0f; break;
+            case W_Lance:   s.dmg = 18 + 7.0f * at({ 2, 4, 7 }); s.cd = 2.4f - 0.3f * at({ 5 }); s.amount = 1 + at({ 3, 6, 8 }); s.area = 0.9f; break;
+            case W_Flame:   s.dmg = 4 + 2.0f * at({ 2, 4, 6, 8 }); s.cd = 0.15f; s.area = 4.5f + 0.5f * at({ 3, 5, 7 }); break;
+            case W_Cleaver: s.dmg = 14 + 5.0f * at({ 2, 4, 7 }); s.cd = 1.6f - 0.2f * at({ 5 }); s.amount = 1 + at({ 3, 6, 8 }); s.area = 7.0f + 1.0f * at({ 4 }); break;
+            case W_Banner:  s.dmg = 6 + 3.0f * at({ 2, 4, 6, 8 }); s.cd = 6.0f - 0.6f * at({ 5, 7 }); s.area = 3.0f + 0.5f * at({ 3, 6 }); s.dur = 4.0f; break;
+            case W_Hammer:  s.dmg = 20 + 8.0f * at({ 2, 4, 7 }); s.cd = 2.6f - 0.3f * at({ 5, 8 }); s.area = 3.5f + 0.6f * at({ 3, 6 }); break;
+            case W_Drones:  s.dmg = 18 + 6.0f * at({ 2, 5, 8 }); s.cd = 2.2f; s.amount = 1 + at({ 3, 4, 6, 7 }); s.area = 1.8f + 0.3f * at({ 5 }); break;
+            case W_Rain:    s.dmg = 16 + 6.0f * at({ 2, 5, 8 }); s.cd = 1.3f - 0.15f * at({ 4, 7 }); s.amount = 2 + at({ 3, 6 }); s.area = 1.6f + 0.3f * at({ 5, 8 }); break;
             default: break;
             }
             return s;
@@ -84,11 +135,12 @@ namespace SunEngine {
             char buf[64];
             if (b.dmg != a.dmg) { std::snprintf(buf, sizeof(buf), "+%.0f danno", b.dmg - a.dmg); add(buf); }
             if (b.amount != a.amount) {
-                const char* what = id == W_Orbit ? "scheggia" : (id == W_Chain ? "salto" : (id == W_Sweep ? "fendente" : (id == W_Lance ? "raggio" : (id == W_Mortar ? "granata" : "colpo"))));
+                const char* what = id == W_Orbit ? "scheggia" : (id == W_Chain ? "salto" : (id == W_Sweep ? "fendente" : (id == W_Lance ? "raggio" :
+                    (id == W_Mortar ? "granata" : (id == W_Cleaver ? "mannaia" : (id == W_Drones ? "grugno" : (id == W_Rain ? "scheggia" : "colpo")))))));
                 std::snprintf(buf, sizeof(buf), "+%d %s", b.amount - a.amount, what); add(buf);
             }
             if (b.cd < a.cd - 0.001f) { std::snprintf(buf, sizeof(buf), "ricarica -%.2f s", a.cd - b.cd); add(buf); }
-            if (b.area != a.area && id != W_Rifle && id != W_Chain) { std::snprintf(buf, sizeof(buf), "+%.1f m di area", b.area - a.area); add(buf); }
+            if (b.area != a.area && id != W_Rifle && id != W_Chain) { std::snprintf(buf, sizeof(buf), "+%.1f m di %s", b.area - a.area, (id == W_Flame || id == W_Cleaver) ? "gittata" : "area"); add(buf); }
             if (b.pierce != a.pierce) add("trapassa un nemico in piu'");
             if (b.dur > 100.0f && a.dur < 100.0f) add("non si spengono piu'");
             return t.empty() ? "Piu' forte" : t;
@@ -116,6 +168,10 @@ namespace SunEngine {
             { "p_greed",   "Borsa del Predone",        "+12% Schegge di Sole a fine corsa",           5 },
             { "p_revive",  "Frammento di Solano",      "Ti rialza una volta con meta' della salute",  1 },
         };
+        // L'equipaggiamento che fa evolvere ogni arma (il Frammento di Solano resta da solo)
+        const int kPair[W_Count] = { P_Reach, P_Might, P_Duration, P_MaxHp, P_Area, P_Cooldown, P_Armor, P_Amount,
+                                     P_Regen, P_Move, P_Growth, P_Magnet, P_Luck, P_Greed };
+        int WeaponOfPassive(int p) { for (int w = 0; w < W_Count; ++w) if (kPair[w] == p) return w; return -1; }
 
         // Personaggi
         struct IncChar {
@@ -127,6 +183,15 @@ namespace SunEngine {
             int tier = 1;
         };
         int StartWeaponFor(const std::string& unitId) {
+            if (unitId == "vrepighs_pighcib") return W_Drones;       // i suoi grugni
+            if (unitId == "vrepighs_raider") return W_Cleaver;
+            if (unitId == "vrepighs_gunner") return W_Mortar;
+            if (unitId == "vrepighs_feral_pig") return W_Hammer;
+            if (unitId == "kingship_footman") return W_Flame;
+            if (unitId == "kingship_college_cadet") return W_Chain;
+            if (unitId == "vanguard_explorer") return W_Lance;
+            if (unitId == "vanguard_defender") return W_Banner;
+            if (unitId == "kingship_special_weapons_team") return W_Rain;
             if (unitId.rfind("ordo_", 0) == 0) return W_Aura;
             if (unitId.rfind("vrepighs_", 0) == 0) return W_Orbit;
             if (unitId.rfind("vanguard_", 0) == 0) return W_Sweep;
@@ -148,8 +213,9 @@ namespace SunEngine {
         void GroundRing(const glm::vec3& p, float r, const glm::vec4& c) {
             VfxEvent e; e.kind = VfxKind::GroundRing; e.pos = p; e.scale = r; e.color = c; EmitVfx(e);
         }
-        void Explosion(const glm::vec3& p, float r) {
+        void Explosion(const glm::vec3& p, float r, bool feel = true) {
             VfxEvent e; e.kind = VfxKind::Explosion; e.pos = p + glm::vec3(0.0f, 0.3f, 0.0f); e.scale = r; EmitVfx(e);
+            if (!feel) return;
             FeelEvent f; f.kind = FeelKind::Explosion; f.pos = p; f.scale = r * 0.6f; EmitFeel(f);
         }
         float XpForLevel(int level) { return 5.0f + 8.0f * static_cast<float>(level - 1) + (level > 20 ? 6.0f * static_cast<float>(level - 20) : 0.0f); }
@@ -193,7 +259,7 @@ namespace SunEngine {
             { "story:konrad",  "Konrad von Eber", "vanguard_konrad",   "Ordo Domus Humilitatis, la lama scura",       { 0.78f, 0.62f, 0.52f, 1.0f }, W_Sweep,  P_MaxHp },
             { "story:kragh",   "Kragh",           "vrepighs_kragh",    "Il peso delle pietre, il figlio",             { 0.36f, 0.24f, 0.30f, 1.0f }, W_Orbit,  P_Might },
             { "story:zhelvar", "Il Vecchio",      "vrepighs_zhelvar",  "Il peso delle pietre, il padre",              { 0.42f, 0.30f, 0.50f, 1.0f }, W_Aura,   P_Regen },
-            { "story:gorvakh", "Gorvakh",         "vrepighs_gorvakh",  "Il peso delle pietre, il capo della sala",    { 0.25f, 0.18f, 0.22f, 1.0f }, W_Mortar, P_Area },
+            { "story:gorvakh", "Gorvakh",         "vrepighs_gorvakh",  "Il peso delle pietre, il capo della sala",    { 0.25f, 0.18f, 0.22f, 1.0f }, W_Hammer, P_Magnet },
         };
         for (const auto& s : story) {
             if (!BlueprintManager::Get().GetUnit(s.unit)) continue;
@@ -242,6 +308,7 @@ namespace SunEngine {
         int n = 0;
         for (const auto& w : kWeapons) n += InAlmanac(m_Profile, w.key) ? 1 : 0;
         for (const auto& p : kPassives) n += InAlmanac(m_Profile, p.key) ? 1 : 0;
+        for (const auto& e : kEvos) n += InAlmanac(m_Profile, e.key) ? 1 : 0;
         return n;
     }
 
@@ -448,6 +515,9 @@ namespace SunEngine {
             for (auto& w : m_Inc.weapons) if (w.id == id) { w.level = std::min(kWeaponMaxLevel, w.level + 1); owned = true; }
             if (!owned && static_cast<int>(m_Inc.weapons.size()) < kMaxWeapons) m_Inc.weapons.push_back(IncRunWeapon{ id });
             almanacKey = kWeapons[id].key; name = kWeapons[id].name;
+            for (const auto& w : m_Inc.weapons)
+                if (w.id == id && w.level >= kWeaponMaxLevel && !w.evolved && PassiveLevel(m_Inc, kPair[id]) > 0)
+                    m_PartyToasts.push_back({ std::string(kWeapons[id].name) + " e' pronta a evolvere: abbatti un capo e apri il suo scrigno", 5.0f });
         }
         else if (choice < 200) {
             const int p = std::clamp(choice - 100, 0, P_Count - 1);
@@ -455,6 +525,9 @@ namespace SunEngine {
             for (auto& [id, lv] : m_Inc.passives) if (id == p) { lv = std::min(kPassives[p].maxLevel, lv + 1); owned = true; }
             if (!owned && static_cast<int>(m_Inc.passives.size()) < kMaxPassives) m_Inc.passives.push_back({ p, 1 });
             if (p == P_Revive) m_Inc.revives += 1;
+            for (const auto& w : m_Inc.weapons)
+                if (p != P_Revive && kPair[w.id] == p && w.level >= kWeaponMaxLevel && !w.evolved && PassiveLevel(m_Inc, p) == 1)
+                    m_PartyToasts.push_back({ std::string(kWeapons[w.id].name) + " e' pronta a evolvere: abbatti un capo e apri il suo scrigno", 5.0f });
             almanacKey = kPassives[p].key; name = kPassives[p].name;
             IncursionApplyStats();
         }
@@ -471,7 +544,7 @@ namespace SunEngine {
     // Tre carte (quattro con un po' di fortuna) fra armi nuove, armi da potenziare ed equipaggiamenti
     void GameLayer::IncursionOffer() {
         std::vector<int> pool;
-        for (const auto& w : m_Inc.weapons) if (w.level < kWeaponMaxLevel) pool.push_back(w.id);
+        for (const auto& w : m_Inc.weapons) if (w.level < kWeaponMaxLevel && !w.evolved) pool.push_back(w.id);
         if (static_cast<int>(m_Inc.weapons.size()) < kMaxWeapons)
             for (int i = 0; i < W_Count; ++i) {
                 bool owned = false;
@@ -527,6 +600,7 @@ namespace SunEngine {
         }
         if (!killed) return;
         ++m_Inc.kills;
+        m_Inc.shooters.erase(Id(e));
         const glm::vec3 p = t.Position;
         const bool elite = m_Inc.elites.erase(Id(e)) > 0;
         const float luck = 0.10f * PassiveLevel(m_Inc, P_Luck);
@@ -638,6 +712,13 @@ namespace SunEngine {
                 p.y = std::max(p.y, 0.5f);
                 const entt::entity e = SpawnNetVrepigh(p);
                 if (auto* h = reg.try_get<HealthComponent>(e)) { h->maxHealth = 22.0f * hpScale; h->currentHealth = h->maxHealth; }
+                // dal primo minuto alcuni hanno un fucile: restano larghi e sparano (fino a un terzo dell'orda)
+                if (Random::Chance(std::clamp((t - 60.0f) / 600.0f, 0.0f, 0.33f))) {
+                    if (auto* hz = reg.try_get<HordeAgentComponent>(e)) hz->rangedOnly = true;
+                    reg.emplace_or_replace<WeaponBlueprintId>(e, "gunner_heavy_crude_gun");
+                    if (auto* h = reg.try_get<HealthComponent>(e)) { h->maxHealth *= 0.7f; h->currentHealth = h->maxHealth; }
+                    m_Inc.shooters[Id(e)] = Random::Range(1.5f, 3.5f);
+                }
             }
         }
         m_Inc.eliteTimer -= deltaTime;
@@ -659,6 +740,12 @@ namespace SunEngine {
         const float durMul = 1.0f + 0.12f * PassiveLevel(m_Inc, P_Duration);
         const float reach = 1.0f + 0.10f * PassiveLevel(m_Inc, P_Reach);
         const glm::vec3 fwd = Fwd(myT->AimYaw);
+        m_Inc.blastFeel -= deltaTime;
+        auto boom = [&](const glm::vec3& p, float r) {   // esplosione: il suono solo ogni tanto (le evoluzioni ne fanno decine)
+            const bool feel = m_Inc.blastFeel <= 0.0f;
+            if (feel) m_Inc.blastFeel = 0.12f;
+            Explosion(p, r, feel);
+        };
         auto visible = [&](const glm::vec3& p) { return HasLineOfSight(m_Scene, chest, p + glm::vec3(0.0f, 1.0f, 0.0f), m_PlayerEntity); };
         auto trail = [&](const glm::vec3& a, const glm::vec3& b, WeaponFx fx, const glm::vec4& col, float speed, bool unit, bool impact = true) {
             const entt::entity e = m_Scene.CreateEntity();
@@ -670,16 +757,56 @@ namespace SunEngine {
         auto shotFeel = [&](const glm::vec3& p, const glm::vec3& d, WeaponFx fx, float dmg) {
             FeelEvent f; f.kind = FeelKind::Shot; f.pos = p; f.dir = d; f.fx = fx; f.source = Id(m_PlayerEntity); f.scale = dmg; EmitFeel(f);
         };
+        auto heal = [&](float v) { myHp->currentHealth = std::min(myHp->maxHealth, myHp->currentHealth + v); };
+        auto push = [&](entt::entity e, const glm::vec3& from, float d) {
+            if (!reg.valid(e)) return;
+            auto& tt = reg.get<TransformComponent>(e);
+            glm::vec3 v = tt.Position - from; v.y = 0.0f;
+            if (glm::length(v) > 0.01f) tt.Position += glm::normalize(v) * d;
+        };
+        // colpi su chi sta lungo un raggio
+        auto lineHit = [&](const glm::vec3& o, const glm::vec3& d, float len, float width, float dmg, bool feel) {
+            for (const auto& f : foes) {
+                if (f.d > len + 2.0f) break;
+                const glm::vec3 v = f.p + glm::vec3(0.0f, 1.1f, 0.0f) - o;
+                const float along = glm::dot(v, d);
+                if (along < 0.0f || along > len) continue;
+                if (glm::length(v - d * along) > width) continue;
+                IncursionHit(f.e, dmg, me, feel);
+            }
+        };
+        const glm::vec3 nearestDir = foes.empty() ? fwd : glm::normalize(glm::vec3(foes[0].p.x - me.x, 0.0f, foes[0].p.z - me.z) + glm::vec3(1e-4f, 0.0f, 0.0f));
 
         for (auto& w : m_Inc.weapons) {
-            const WStats s = WeaponStats(w.id, w.level);
+            const WStats s = WeaponStats(w.id, w.level, w.evolved);
+            const bool evo = w.evolved;
             const glm::vec4 col(kWeapons[w.id].color.x, kWeapons[w.id].color.y, kWeapons[w.id].color.z, 1.0f);
             for (auto it = w.hitCd.begin(); it != w.hitCd.end();) { it->second -= deltaTime; it = it->second <= 0.0f ? w.hitCd.erase(it) : std::next(it); }
             w.timer -= deltaTime;
+            w.extraTimer -= deltaTime;
             switch (w.id) {
             case W_Rifle: {
                 if (w.timer > 0.0f) break;
                 const float range = s.area * reach;
+                if (evo) {
+                    // TEMPESTA DI PIOMBO: corona di colpi tutto attorno, che gira a ogni raffica, e due colpi in piu' sui piu' vicini
+                    w.timer = s.cd * cdMul;
+                    w.phase += 0.37f;
+                    const int n = s.amount + extra * 2;
+                    for (int k = 0; k < n; ++k) {
+                        const float a = w.phase + 6.283f * k / n;
+                        const glm::vec3 d(std::cos(a), 0.0f, std::sin(a));
+                        lineHit(chest, d, range, 0.7f, s.dmg, false);
+                        trail(chest + d * 0.4f, chest + d * range, WeaponFx::HeavyRound, glm::vec4(1.0f, 0.75f, 0.3f, 1.0f), 140.0f, false, false);
+                    }
+                    for (size_t k = 0; k < std::min<size_t>(2, foes.size()); ++k) {
+                        const glm::vec3 aim = foes[k].p + glm::vec3(0.0f, 1.1f, 0.0f);
+                        IncursionHit(foes[k].e, s.dmg, me, true);
+                        trail(chest, aim, WeaponFx::HeavyRound, glm::vec4(1.0f, 0.8f, 0.3f, 1.0f), 140.0f, true);
+                    }
+                    shotFeel(chest, fwd, WeaponFx::HeavyRound, s.dmg);
+                    break;
+                }
                 std::vector<const Foe*> targets;
                 for (const auto& f : foes) { if (f.d > range) break; if (visible(f.p)) targets.push_back(&f); if (static_cast<int>(targets.size()) >= s.amount + extra) break; }
                 if (targets.empty()) { w.timer = 0.15f; break; }
@@ -688,7 +815,6 @@ namespace SunEngine {
                     const Foe& f = *targets[k % targets.size()];
                     const glm::vec3 aim = f.p + glm::vec3(0.0f, 1.1f, 0.0f);
                     glm::vec3 dir = aim - chest; const float len = glm::length(dir); if (len < 0.01f) continue; dir /= len;
-                    // trapassa: chi sta sulla linea dietro il primo
                     int left = 1 + s.pierce;
                     for (const auto& g : foes) {
                         if (left <= 0) break;
@@ -712,117 +838,167 @@ namespace SunEngine {
                 w.timer = s.cd * cdMul;
                 const int n = s.amount + extra;
                 for (int k = 0; k < n; ++k) {
-                    const float yaw = myT->AimYaw + (k == 1 ? 180.0f : (k == 2 ? 90.0f : (k == 3 ? -90.0f : 0.0f)));
+                    // GIURAMENTO SPEZZATO: fendenti tutto attorno, che girano a ogni colpo
+                    const float yaw = evo ? myT->AimYaw + w.phase + 360.0f * k / n
+                                          : myT->AimYaw + (k == 1 ? 180.0f : (k == 2 ? 90.0f : (k == 3 ? -90.0f : 0.0f)));
                     const glm::vec3 d = Fwd(yaw), side = glm::vec3(-d.z, 0.0f, d.x);
-                    VfxEvent sl; sl.kind = VfxKind::MeleeSlash; sl.variant = 2; sl.scale = 0.18f;
+                    VfxEvent sl; sl.kind = VfxKind::MeleeSlash; sl.variant = 2; sl.scale = evo ? 0.12f : 0.18f;
                     sl.pos = chest + side * r * 0.9f + d * 0.3f; sl.pos2 = chest - side * r * 0.9f + d * 0.3f; sl.dir = chest + d * r * 1.3f;
                     EmitVfx(sl);
+                    if (evo) { VfxEvent s2 = sl; s2.pos += glm::vec3(0.0f, -0.5f, 0.0f); s2.pos2 += glm::vec3(0.0f, -0.5f, 0.0f); s2.dir = chest + d * r * 1.6f; EmitVfx(s2); }
                     FeelEvent fs; fs.kind = FeelKind::MeleeSwing; fs.pos = chest; fs.source = Id(m_PlayerEntity); fs.variant = 2; EmitFeel(fs);
                     for (const auto& f : foes) {
                         if (f.d > r) break;
                         glm::vec3 v = f.p - me; v.y = 0.0f;
-                        if (glm::length(v) > 0.3f && glm::dot(glm::normalize(v), d) < 0.35f) continue;   // arco di ~140 gradi
+                        if (glm::length(v) > 0.3f && glm::dot(glm::normalize(v), d) < (evo ? 0.0f : 0.35f)) continue;
                         IncursionHit(f.e, s.dmg, me, false);
-                        VfxEvent h; h.kind = VfxKind::MeleeHit; h.pos = f.p + glm::vec3(0.0f, 1.1f, 0.0f); h.dir = d; h.pos2 = f.p; h.variant = 1; EmitVfx(h);
-                        if (reg.valid(f.e)) reg.get<TransformComponent>(f.e).Position += d * 0.4f;
+                        if (evo) heal(1.0f);
+                        VfxEvent h; h.kind = VfxKind::MeleeHit; h.pos = f.p + glm::vec3(0.0f, 1.1f, 0.0f); h.dir = d; h.pos2 = f.p; h.variant = evo ? 2 : 1; EmitVfx(h);
+                        push(f.e, me, evo ? 1.2f : 0.4f);
                     }
                 }
+                if (evo) { w.phase += 45.0f; GroundRing(me, r, glm::vec4(1.0f, 0.15f, 0.1f, 0.7f)); }
                 break;
             }
             case W_Orbit: {
-                // accese per un po', poi spente (al livello 8 sempre accese)
                 const float on = s.dur * durMul, off = s.cd * cdMul;
-                if (w.timer <= 0.0f) { w.on = !w.on; w.timer = w.on ? on : off; }
-                if (!w.on) break;
+                if (!evo && w.timer <= 0.0f) { w.on = !w.on; w.timer = w.on ? on : off; }
+                if (!evo && !w.on) break;
                 w.phase += deltaTime * 3.2f * reach;
                 const int n = s.amount + extra;
-                const float r = s.area * area;
-                for (int k = 0; k < n; ++k) {
-                    const float a = w.phase + 6.283f * k / n;
-                    const glm::vec3 p = me + glm::vec3(std::cos(a) * r, 1.0f, std::sin(a) * r);
-                    Glow(p, 0.26f, glm::vec4(0.75f, 0.45f, 1.0f, 0.95f));
-                    Glow(p, 0.10f, glm::vec4(1.0f, 0.9f, 1.0f, 1.0f));
-                    for (const auto& f : foes) {
-                        if (f.d > r + 1.5f) break;
-                        if (glm::distance(glm::vec2(f.p.x, f.p.z), glm::vec2(p.x, p.z)) > 0.75f) continue;
-                        if (w.hitCd.count(Id(f.e))) continue;
-                        w.hitCd[Id(f.e)] = 0.5f;
-                        IncursionHit(f.e, s.dmg, me, true);
+                // CORONA DI PIETRA NERA: due anelli in versi opposti
+                const int rings = evo ? 2 : 1;
+                for (int ring = 0; ring < rings; ++ring) {
+                    const int m = evo ? n / 2 + (ring == 0 ? n % 2 : 0) : n;
+                    const float r = (ring == 0 ? s.area : s.area * 1.75f) * area;
+                    const float ph = ring == 0 ? w.phase : -w.phase * 0.8f;
+                    for (int k = 0; k < m; ++k) {
+                        const float a = ph + 6.283f * k / m;
+                        const glm::vec3 p = me + glm::vec3(std::cos(a) * r, 1.0f, std::sin(a) * r);
+                        Glow(p, evo ? 0.34f : 0.26f, glm::vec4(0.75f, 0.45f, 1.0f, 0.95f), evo);
+                        Glow(p, 0.10f, glm::vec4(1.0f, 0.9f, 1.0f, 1.0f));
+                        for (const auto& f : foes) {
+                            if (f.d > r + 1.5f) break;
+                            if (glm::distance(glm::vec2(f.p.x, f.p.z), glm::vec2(p.x, p.z)) > (evo ? 0.95f : 0.75f)) continue;
+                            if (w.hitCd.count(Id(f.e))) continue;
+                            w.hitCd[Id(f.e)] = evo ? 0.3f : 0.5f;
+                            IncursionHit(f.e, s.dmg, me, true);
+                            if (evo) push(f.e, me, 0.6f);
+                        }
                     }
+                }
+                if (evo && w.timer <= 0.0f && !foes.empty()) {   // una scheggia parte verso il nemico piu' vicino
+                    w.timer = 0.6f * cdMul;
+                    IncProj pr; pr.kind = 3; pr.pos = chest; pr.vel = nearestDir * 22.0f; pr.life = 1.2f; pr.dmg = s.dmg * 2.0f; pr.radius = 1.0f;
+                    m_Inc.projs.push_back(pr);
                 }
                 break;
             }
             case W_Aura: {
                 const float r = s.area * area;
+                if (evo && w.extraTimer <= 0.0f) {   // ROGO DEL SANTO: nova di fuoco
+                    w.extraTimer = 3.0f * cdMul;
+                    const float nr = 9.0f * area;
+                    for (int k = 0; k < 3; ++k) GroundRing(me, nr * (0.5f + 0.25f * k), glm::vec4(1.0f, 0.6f, 0.2f, 0.9f));
+                    for (int k = 0; k < 10; ++k) { const float a = 6.283f * k / 10; boom(me + glm::vec3(std::cos(a) * nr * 0.7f, 0.0f, std::sin(a) * nr * 0.7f), 1.8f); }
+                    for (const auto& f : foes) { if (f.d > nr) break; IncursionHit(f.e, 80.0f, me, false); push(f.e, me, 2.0f); }
+                }
                 if (w.timer > 0.0f) break;
                 w.timer = s.cd * cdMul;
-                GroundRing(me, r, glm::vec4(1.0f, 0.55f, 0.2f, 0.55f));
+                GroundRing(me, r, evo ? glm::vec4(1.0f, 0.45f, 0.1f, 0.8f) : glm::vec4(1.0f, 0.55f, 0.2f, 0.55f));
+                if (evo) for (int k = 0; k < 6; ++k) { const float a = Random::Range(0.0f, 6.283f), d = Random::Range(0.5f, r); Glow(me + glm::vec3(std::cos(a) * d, 0.3f, std::sin(a) * d), 0.4f, glm::vec4(1.0f, 0.5f, 0.15f, 0.8f), true); }
                 for (const auto& f : foes) {
                     if (f.d > r) break;
                     IncursionHit(f.e, s.dmg, me, false);
-                    if (!reg.valid(f.e)) continue;
-                    glm::vec3 v = f.p - me; v.y = 0.0f;
-                    if (glm::length(v) > 0.01f) reg.get<TransformComponent>(f.e).Position += glm::normalize(v) * 0.25f;
+                    push(f.e, me, 0.25f);
                 }
                 break;
             }
             case W_Mortar: {
                 if (w.timer > 0.0f) break;
                 std::vector<const Foe*> near;
-                for (const auto& f : foes) { if (f.d > 16.0f * reach) break; near.push_back(&f); }
+                for (const auto& f : foes) { if (f.d > (evo ? 24.0f : 16.0f) * reach) break; near.push_back(&f); }
                 if (near.empty()) { w.timer = 0.2f; break; }
                 w.timer = s.cd * cdMul;
                 for (int k = 0; k < s.amount + extra; ++k) {
                     const Foe& f = *near[Random::RangeInt(0, static_cast<int>(near.size()) - 1)];
-                    m_Inc.blasts.push_back({ f.p, 0.7f, s.area * area, s.dmg });
-                    trail(chest + glm::vec3(0.0f, 1.0f, 0.0f), f.p + glm::vec3(0.0f, 0.4f, 0.0f), WeaponFx::Explosive, col, glm::distance(chest, f.p) / 0.7f, false, false);
+                    const glm::vec3 at = f.p + (evo ? glm::vec3(Random::Range(-1.5f, 1.5f), 0.0f, Random::Range(-1.5f, 1.5f)) : glm::vec3(0.0f));
+                    m_Inc.blasts.push_back({ at, 0.7f, s.area * area, s.dmg });
+                    trail(chest + glm::vec3(0.0f, 1.0f, 0.0f), at + glm::vec3(0.0f, 0.4f, 0.0f), WeaponFx::Explosive, col, glm::distance(chest, at) / 0.7f, false, false);
                 }
                 shotFeel(chest, glm::vec3(0, 1, 0), WeaponFx::Explosive, s.dmg);
                 break;
             }
             case W_Chain: {
                 if (w.timer > 0.0f) break;
-                const Foe* first = nullptr;
-                for (const auto& f : foes) { if (f.d > 14.0f * reach) break; if (visible(f.p)) { first = &f; break; } }
-                if (!first) { w.timer = 0.2f; break; }
+                std::vector<const Foe*> starts;
+                for (const auto& f : foes) { if (f.d > (evo ? 20.0f : 14.0f) * reach) break; if (visible(f.p)) starts.push_back(&f); if (static_cast<int>(starts.size()) >= (evo ? 3 : 1)) break; }
+                if (starts.empty()) { w.timer = 0.2f; break; }
                 w.timer = s.cd * cdMul;
-                std::vector<entt::entity> hit{ first->e };
-                glm::vec3 from = chest, at = first->p;
-                for (int k = 0; k < s.amount + extra; ++k) {
-                    const glm::vec3 to = at + glm::vec3(0.0f, 1.1f, 0.0f);
-                    trail(from, to, WeaponFx::Laser, glm::vec4(0.55f, 0.8f, 1.0f, 1.0f), 160.0f, true);
-                    IncursionHit(hit.back(), s.dmg, me, true);
-                    // il prossimo: il piu' vicino a questo, non ancora colpito
-                    const Foe* next = nullptr; float bd = s.area * area;
-                    for (const auto& g : foes) {
-                        if (std::find(hit.begin(), hit.end(), g.e) != hit.end()) continue;
-                        const float d = glm::distance(g.p, at);
-                        if (d < bd) { bd = d; next = &g; }
+                for (const Foe* first : starts) {   // TEMPESTA D'ARCO: tre scariche insieme
+                    std::vector<entt::entity> hit{ first->e };
+                    glm::vec3 from = chest, at = first->p;
+                    for (int k = 0; k < s.amount + extra; ++k) {
+                        const glm::vec3 to = at + glm::vec3(0.0f, 1.1f, 0.0f);
+                        trail(from, to, WeaponFx::Laser, evo ? glm::vec4(0.75f, 0.9f, 1.0f, 1.0f) : glm::vec4(0.55f, 0.8f, 1.0f, 1.0f), 160.0f, true);
+                        if (evo) Glow(to, 0.5f, glm::vec4(0.6f, 0.85f, 1.0f, 1.0f), true);
+                        IncursionHit(hit.back(), s.dmg, me, !evo);
+                        const Foe* next = nullptr; float bd = s.area * area;
+                        for (const auto& g : foes) {
+                            if (std::find(hit.begin(), hit.end(), g.e) != hit.end()) continue;
+                            const float d = glm::distance(g.p, at);
+                            if (d < bd) { bd = d; next = &g; }
+                        }
+                        if (!next) break;
+                        from = to; at = next->p; hit.push_back(next->e);
                     }
-                    if (!next) break;
-                    from = to; at = next->p; hit.push_back(next->e);
                 }
-                shotFeel(chest, glm::normalize(first->p - me + glm::vec3(0.0f, 0.001f, 0.0f)), WeaponFx::Laser, s.dmg);
+                shotFeel(chest, nearestDir, WeaponFx::Laser, s.dmg);
                 break;
             }
             case W_Mines: {
+                const size_t cap = static_cast<size_t>(evo ? 30 + 4 * extra : 6 + 2 * extra);
                 if (w.timer <= 0.0f) {
                     w.timer = s.cd * cdMul;
-                    if (m_Inc.mines.size() < static_cast<size_t>(6 + 2 * extra)) m_Inc.mines.push_back({ me, s.dur * durMul, 0.6f });
+                    if (m_Inc.mines.size() < cap) {
+                        glm::vec3 at = me;
+                        if (evo) { const float a = Random::Range(0.0f, 6.283f), d = Random::Range(2.0f, 7.0f) * area; at = me + glm::vec3(std::cos(a) * d, 0.0f, std::sin(a) * d); }
+                        m_Inc.mines.push_back({ at, s.dur * durMul, 0.6f });
+                    }
                 }
                 for (auto& m : m_Inc.mines) {
                     m.life -= deltaTime; m.arm -= deltaTime;
-                    const float blink = 0.5f + 0.5f * std::sin(t * 9.0f);
+                    const float blink = 0.5f + 0.5f * std::sin(t * 9.0f + m.pos.x);
                     Glow(m.pos + glm::vec3(0.0f, 0.15f, 0.0f), 0.12f + 0.06f * blink, glm::vec4(1.0f, 0.25f, 0.15f, 0.9f));
                     if (m.arm > 0.0f || m.life <= 0.0f) continue;
                     for (const auto& f : foes) {
                         if (glm::distance(glm::vec2(f.p.x, f.p.z), glm::vec2(m.pos.x, m.pos.z)) < 1.4f) { m_Inc.blasts.push_back({ m.pos, 0.0f, s.area * area, s.dmg }); m.life = 0.0f; break; }
                     }
                 }
+                if (evo) {   // CAMPO DELLA MORTE: chi scoppia fa scoppiare le mine vicine
+                    std::vector<IncBlast> chain;
+                    for (const auto& b : m_Inc.blasts) {
+                        if (b.delay > 0.0f || b.dmg < 0.0f) continue;
+                        for (auto& m : m_Inc.mines) if (m.life > 0.0f && glm::distance(m.pos, b.pos) < b.radius + 1.0f) { m.life = 0.0f; chain.push_back({ m.pos, 0.12f, s.area * area, s.dmg }); }
+                    }
+                    m_Inc.blasts.insert(m_Inc.blasts.end(), chain.begin(), chain.end());
+                }
                 m_Inc.mines.erase(std::remove_if(m_Inc.mines.begin(), m_Inc.mines.end(), [](const IncMine& m) { return m.life <= 0.0f; }), m_Inc.mines.end());
                 break;
             }
             case W_Lance: {
+                if (evo) {   // RAGGIO DELL'ECLISSE: due raggi opposti che girano come un faro
+                    w.phase += deltaTime * 2.2f;
+                    const float len = 26.0f * reach;
+                    for (int k = 0; k < 2 + extra; ++k) {
+                        const float a = w.phase + 6.283f * k / (2 + extra);
+                        const glm::vec3 d(std::cos(a), 0.0f, std::sin(a));
+                        for (int q = 1; q <= 10; ++q) Glow(chest + d * (len * q / 10.0f), 0.35f, glm::vec4(1.0f, 0.95f, 0.7f, 0.85f));
+                        if (w.timer <= 0.0f) lineHit(chest, d, len, s.area * area, s.dmg, false);
+                    }
+                    if (w.timer <= 0.0f) w.timer = s.cd;
+                    break;
+                }
                 if (w.timer > 0.0f) break;
                 const float len = 18.0f * reach;
                 bool any = false;
@@ -834,32 +1010,230 @@ namespace SunEngine {
                     const float spread = n > 1 ? (static_cast<float>(k) - (n - 1) * 0.5f) * 18.0f : 0.0f;
                     const glm::vec3 d = Fwd(myT->AimYaw + spread);
                     trail(chest + d * 0.6f, chest + d * len, WeaponFx::Precision, glm::vec4(1.0f, 0.95f, 0.7f, 1.0f), 300.0f, false);
-                    for (const auto& f : foes) {
-                        if (f.d > len) break;
-                        const glm::vec3 v = f.p + glm::vec3(0.0f, 1.1f, 0.0f) - chest;
-                        const float along = glm::dot(v, d);
-                        if (along < 0.0f || along > len) continue;
-                        if (glm::length(v - d * along) > s.area * area) continue;
-                        IncursionHit(f.e, s.dmg, me, true);
-                    }
+                    lineHit(chest, d, len, s.area * area, s.dmg, true);
                 }
                 shotFeel(chest, fwd, WeaponFx::Precision, s.dmg);
+                break;
+            }
+            case W_Flame: {
+                if (w.timer > 0.0f) break;
+                const float range = s.area * reach;
+                if (!evo && (foes.empty() || foes[0].d > range)) { w.timer = 0.1f; break; }
+                w.timer = s.cd * cdMul;
+                w.phase += evo ? 0.35f : 0.0f;
+                const int jets = evo ? s.amount + extra : 1;
+                for (int k = 0; k < jets; ++k) {
+                    // BOCCA DEL DRAGO: tre getti che girano attorno a spirale
+                    const glm::vec3 d = evo ? glm::vec3(std::cos(w.phase + 6.283f * k / jets), 0.0f, std::sin(w.phase + 6.283f * k / jets)) : nearestDir;
+                    VfxEvent jet; jet.kind = VfxKind::FlamerJet; jet.pos = chest - glm::vec3(0.0f, 0.3f, 0.0f); jet.dir = d; jet.scale = range; EmitVfx(jet);
+                    for (const auto& f : foes) {
+                        if (f.d > range) break;
+                        glm::vec3 v = f.p - me; v.y = 0.0f;
+                        if (glm::length(v) > 0.4f && glm::dot(glm::normalize(v), d) < 0.86f) continue;   // cono di ~30 gradi
+                        IncursionHit(f.e, s.dmg, me, false);
+                    }
+                }
+                break;
+            }
+            case W_Cleaver: {
+                if (w.timer > 0.0f) break;
+                if (!evo && (foes.empty() || foes[0].d > s.area * reach + 2.0f)) { w.timer = 0.15f; break; }
+                w.timer = s.cd * cdMul;
+                const int n = s.amount + extra;
+                for (int k = 0; k < n; ++k) {
+                    // TURBINE DI MANNAIE: lanciate a ventaglio tutto attorno
+                    glm::vec3 d = nearestDir;
+                    if (evo) { const float a = w.phase + 6.283f * k / n; d = glm::vec3(std::cos(a), 0.0f, std::sin(a)); }
+                    else if (n > 1) { const float a = glm::radians((static_cast<float>(k) - (n - 1) * 0.5f) * 20.0f); d = glm::vec3(d.x * std::cos(a) - d.z * std::sin(a), 0.0f, d.x * std::sin(a) + d.z * std::cos(a)); }
+                    IncProj pr; pr.kind = 0; pr.pos = chest; pr.vel = d * (s.area * reach / 0.55f); pr.life = 1.6f; pr.dmg = s.dmg; pr.radius = evo ? 1.2f : 0.9f; pr.big = evo;
+                    m_Inc.projs.push_back(pr);
+                }
+                if (evo) w.phase += 0.5f;
+                break;
+            }
+            case W_Banner: {
+                if (w.timer > 0.0f) break;
+                w.timer = s.cd * cdMul;
+                IncZone z; z.pos = me; z.radius = s.area * area; z.life = s.dur * durMul; z.dmg = s.dmg; z.sun = evo;
+                if (evo && !foes.empty()) {   // SOLE PIANTATO: dove sono piu' fitti
+                    glm::vec3 c(0.0f); int cnt = 0;
+                    for (const auto& f : foes) { if (f.d > 14.0f) break; c += f.p; ++cnt; }
+                    if (cnt > 0) z.pos = c / static_cast<float>(cnt);
+                }
+                m_Inc.zones.push_back(z);
+                break;
+            }
+            case W_Hammer: {
+                if (w.timer > 0.0f) break;
+                const float r = s.area * area;
+                if (!evo && (foes.empty() || foes[0].d > r)) { w.timer = 0.15f; break; }
+                w.timer = s.cd * cdMul;
+                // TERREMOTO: tre onde una dentro l'altra, crepe di fuoco
+                for (int k = 0; k < (evo ? 3 : 1); ++k) GroundRing(me, r * (1.0f - 0.3f * k), glm::vec4(0.95f, 0.8f, 0.55f, 0.9f));
+                boom(me, evo ? 3.0f : 1.4f);
+                if (evo) for (int k = 0; k < 8; ++k) { const float a = 6.283f * k / 8 + w.phase; boom(me + glm::vec3(std::cos(a) * r * 0.75f, 0.0f, std::sin(a) * r * 0.75f), 1.6f); }
+                w.phase += 0.4f;
+                for (const auto& f : foes) { if (f.d > r) break; IncursionHit(f.e, s.dmg, me, false); push(f.e, me, evo ? 2.5f : 1.2f); }
+                break;
+            }
+            case W_Drones: {
+                if (w.timer > 0.0f) break;
+                if (foes.empty()) { w.timer = 0.2f; break; }
+                w.timer = s.cd * cdMul;
+                for (int k = 0; k < s.amount + extra; ++k) {
+                    const Foe& f = foes[std::min<size_t>(foes.size() - 1, static_cast<size_t>(Random::RangeInt(0, std::min(5, static_cast<int>(foes.size()) - 1))))];
+                    IncProj pr; pr.kind = 1; pr.pos = chest + glm::vec3(Random::Range(-0.6f, 0.6f), 0.4f, Random::Range(-0.6f, 0.6f));
+                    pr.vel = glm::vec3(Random::Range(-3.0f, 3.0f), 4.0f, Random::Range(-3.0f, 3.0f));
+                    pr.life = 4.0f; pr.dmg = s.dmg; pr.radius = s.area * area; pr.target = Id(f.e); pr.big = evo;
+                    m_Inc.projs.push_back(pr);
+                }
+                break;
+            }
+            case W_Rain: {
+                if (w.timer > 0.0f) break;
+                w.timer = s.cd * cdMul;
+                const float spread = (evo ? 20.0f : 9.0f) * area;
+                for (int k = 0; k < s.amount + extra; ++k) {
+                    glm::vec3 at;
+                    if (!foes.empty() && Random::Chance(0.7f)) {   // per lo piu' su un nemico
+                        const Foe& f = foes[Random::RangeInt(0, std::min(static_cast<int>(foes.size()) - 1, evo ? 40 : 10))];
+                        at = f.p;
+                    }
+                    else { const float a = Random::Range(0.0f, 6.283f), d = Random::Range(1.5f, spread); at = me + glm::vec3(std::cos(a) * d, 0.0f, std::sin(a) * d); }
+                    const float fall = evo ? 0.45f : 0.6f;
+                    m_Inc.blasts.push_back({ at, fall, s.area * area, s.dmg });
+                    const glm::vec3 sky = at + glm::vec3(Random::Range(-4.0f, 4.0f), evo ? 30.0f : 18.0f, Random::Range(-4.0f, 4.0f));
+                    trail(sky, at, evo ? WeaponFx::Plasma : WeaponFx::HeavyRound, glm::vec4(1.0f, 0.75f, 0.3f, 1.0f), glm::distance(sky, at) / fall, false, false);
+                }
                 break;
             }
             default: break;
             }
         }
-        // granate e mine che scoppiano
-        for (auto& b : m_Inc.blasts) {
+        // granate, mine e stelle che scoppiano
+        for (size_t bi = 0; bi < m_Inc.blasts.size(); ++bi) {
+            IncBlast& b = m_Inc.blasts[bi];
             b.delay -= deltaTime;
-            if (b.delay > 0.0f) continue;
-            Explosion(b.pos, b.radius);
+            if (b.delay > 0.0f || b.dmg < 0.0f) continue;
+            const IncBlast bb = b;
+            m_Inc.blasts[bi].dmg = -1.0f;   // fatto
+            boom(bb.pos, bb.radius);
             for (auto e : reg.view<HordeAgentComponent, TransformComponent, HealthComponent>(entt::exclude<CorpseComponent>)) {
                 const glm::vec3 p = reg.get<TransformComponent>(e).Position;
-                if (glm::distance(glm::vec2(p.x, p.z), glm::vec2(b.pos.x, b.pos.z)) <= b.radius) IncursionHit(e, b.dmg, b.pos, false);
+                if (glm::distance(glm::vec2(p.x, p.z), glm::vec2(bb.pos.x, bb.pos.z)) <= bb.radius) IncursionHit(e, bb.dmg, bb.pos, false);
             }
         }
-        m_Inc.blasts.erase(std::remove_if(m_Inc.blasts.begin(), m_Inc.blasts.end(), [](const IncBlast& b) { return b.delay <= 0.0f; }), m_Inc.blasts.end());
+        m_Inc.blasts.erase(std::remove_if(m_Inc.blasts.begin(), m_Inc.blasts.end(), [](const IncBlast& b) { return b.dmg < 0.0f; }), m_Inc.blasts.end());
+
+        // zone degli stendardi
+        for (auto& z : m_Inc.zones) {
+            z.life -= deltaTime; z.tick -= deltaTime;
+            const float pulse = 0.5f + 0.5f * std::sin(t * 4.0f);
+            if (z.sun) {   // un piccolo sole a terra: luce, anelli, tira dentro
+                Glow(z.pos + glm::vec3(0.0f, 1.5f, 0.0f), 1.4f + 0.4f * pulse, glm::vec4(1.0f, 0.85f, 0.4f, 1.0f), true);
+                Glow(z.pos + glm::vec3(0.0f, 1.5f, 0.0f), 0.6f, glm::vec4(1.0f, 1.0f, 0.9f, 1.0f));
+                for (const auto& f : foes) {
+                    const float d = glm::distance(glm::vec2(f.p.x, f.p.z), glm::vec2(z.pos.x, z.pos.z));
+                    if (d < z.radius * 1.6f && d > 0.8f && reg.valid(f.e)) {
+                        auto& tt = reg.get<TransformComponent>(f.e);
+                        glm::vec3 v = z.pos - tt.Position; v.y = 0.0f;
+                        tt.Position += glm::normalize(v) * std::min(d - 0.8f, 3.0f * deltaTime);
+                    }
+                }
+            }
+            else {
+                Glow(z.pos + glm::vec3(0.0f, 2.2f, 0.0f), 0.25f, glm::vec4(0.95f, 0.2f, 0.15f, 1.0f));
+                for (int q = 0; q < 6; ++q) Glow(z.pos + glm::vec3(0.0f, 0.35f * q, 0.0f), 0.08f, glm::vec4(0.6f, 0.15f, 0.1f, 0.9f));
+            }
+            if (z.tick > 0.0f) continue;
+            z.tick = 0.5f;
+            GroundRing(z.pos, z.radius, z.sun ? glm::vec4(1.0f, 0.75f, 0.3f, 0.9f) : glm::vec4(0.95f, 0.2f, 0.15f, 0.7f));
+            for (const auto& f : foes) if (glm::distance(glm::vec2(f.p.x, f.p.z), glm::vec2(z.pos.x, z.pos.z)) <= z.radius) IncursionHit(f.e, z.dmg, z.pos, false);
+        }
+        m_Inc.zones.erase(std::remove_if(m_Inc.zones.begin(), m_Inc.zones.end(), [](const IncZone& z) { return z.life <= 0.0f; }), m_Inc.zones.end());
+
+        // colpi in volo: mannaie, grugni, schegge della corona e colpi dei Vrepighs
+        for (auto& pr : m_Inc.projs) {
+            pr.age += deltaTime;
+            for (auto it = pr.hitCd.begin(); it != pr.hitCd.end();) { it->second -= deltaTime; it = it->second <= 0.0f ? pr.hitCd.erase(it) : std::next(it); }
+            const glm::vec3 prev = pr.pos;
+            if (pr.kind == 0) {          // mannaia: va, rallenta, torna in mano
+                if (pr.age > 0.55f) {
+                    glm::vec3 back = chest - pr.pos;
+                    const float l = glm::length(back);
+                    if (l < 0.8f && pr.age > 0.7f) { pr.life = 0.0f; continue; }
+                    pr.vel = glm::mix(pr.vel, back / std::max(l, 0.01f) * 20.0f, std::min(1.0f, 6.0f * deltaTime));
+                }
+                pr.pos += pr.vel * deltaTime;
+                const float spin = pr.age * 25.0f;
+                Glow(pr.pos, pr.big ? 0.4f : 0.28f, glm::vec4(0.9f, 0.85f, 0.8f, 0.95f));
+                Glow(pr.pos + glm::vec3(std::cos(spin), 0.0f, std::sin(spin)) * 0.3f, 0.12f, glm::vec4(1.0f, 0.6f, 0.3f, 1.0f));
+            }
+            else if (pr.kind == 1) {     // grugno: sale, poi punta il suo bersaglio
+                const entt::entity te = static_cast<entt::entity>(pr.target);
+                glm::vec3 goal = pr.pos + pr.vel;
+                bool alive = reg.valid(te) && !reg.any_of<CorpseComponent>(te) && reg.all_of<TransformComponent>(te);
+                if (!alive && !foes.empty()) { pr.target = Id(foes[0].e); alive = true; }
+                if (alive) goal = reg.get<TransformComponent>(static_cast<entt::entity>(pr.target)).Position + glm::vec3(0.0f, 0.9f, 0.0f);
+                const glm::vec3 want = glm::normalize(goal - pr.pos + glm::vec3(0.0f, 1e-4f, 0.0f)) * (pr.big ? 16.0f : 11.0f);
+                pr.vel = glm::mix(pr.vel, want, std::min(1.0f, (pr.age < 0.3f ? 1.0f : 5.0f) * deltaTime));
+                pr.pos += pr.vel * deltaTime;
+                Glow(pr.pos, pr.big ? 0.3f : 0.22f, glm::vec4(0.6f, 1.0f, 0.4f, 0.95f));
+                if (glm::distance(pr.pos, goal) < 0.8f || pr.age > pr.life - 0.05f) {
+                    m_Inc.blasts.push_back({ pr.pos, 0.0f, pr.radius, pr.dmg });
+                    pr.life = 0.0f;
+                }
+                continue;
+            }
+            else if (pr.kind == 3) {     // scheggia della corona: dritta, trapassa
+                pr.pos += pr.vel * deltaTime;
+                Glow(pr.pos, 0.3f, glm::vec4(0.8f, 0.5f, 1.0f, 1.0f), true);
+            }
+            else {                       // colpo di un Vrepigh: verso il giocatore
+                pr.pos += pr.vel * deltaTime;
+                Glow(pr.pos, 0.2f, glm::vec4(1.0f, 0.35f, 0.15f, 1.0f));
+                Glow(pr.pos - glm::normalize(pr.vel) * 0.3f, 0.12f, glm::vec4(1.0f, 0.6f, 0.2f, 0.7f));
+                if (!HasLineOfSight(m_Scene, prev, pr.pos, entt::null)) { pr.life = 0.0f; continue; }   // nel muro
+                if (glm::distance(pr.pos, chest) < 0.7f) {
+                    float dmg = pr.dmg;
+                    if (const auto* st = reg.try_get<UnitStatsComponent>(m_PlayerEntity)) dmg *= st->runDamageTakenMult;
+                    myHp->currentHealth -= dmg;
+                    FeelEvent f; f.kind = FeelKind::Impact; f.pos = chest; f.dir = glm::normalize(pr.vel); f.hitUnit = true; f.target = Id(m_PlayerEntity); f.fx = WeaponFx::Ballistic; f.scale = dmg;
+                    EmitFeel(f);
+                    pr.life = 0.0f;
+                }
+                continue;
+            }
+            // mannaie e schegge colpiscono chi toccano (ognuno ogni tanto)
+            for (const auto& f : foes) {
+                if (glm::distance(f.p + glm::vec3(0.0f, 1.0f, 0.0f), pr.pos) > pr.radius + 0.3f) continue;
+                if (pr.hitCd.count(Id(f.e))) continue;
+                pr.hitCd[Id(f.e)] = 0.4f;
+                IncursionHit(f.e, pr.dmg, me, true);
+            }
+        }
+        for (auto& pr : m_Inc.projs) if (pr.age >= pr.life) pr.life = 0.0f;
+        m_Inc.projs.erase(std::remove_if(m_Inc.projs.begin(), m_Inc.projs.end(), [](const IncProj& p) { return p.life <= 0.0f; }), m_Inc.projs.end());
+
+        // ---- i Vrepighs con il fucile sparano ----
+        for (const auto& f : foes) {
+            auto it = m_Inc.shooters.find(Id(f.e));
+            if (it == m_Inc.shooters.end()) continue;
+            it->second -= deltaTime;
+            if (it->second > 0.0f || f.d > 24.0f) continue;
+            const glm::vec3 muzzle = f.p + glm::vec3(0.0f, 1.3f, 0.0f);
+            if (!HasLineOfSight(m_Scene, muzzle, chest, f.e)) { it->second = 0.5f; continue; }
+            it->second = Random::Range(2.4f, 4.4f);
+            glm::vec3 vel(0.0f);
+            if (const auto* rb = reg.try_get<RigidBodyComponent>(m_PlayerEntity)) vel = rb->velocity;
+            const float speed = 15.0f;
+            const glm::vec3 aim = chest + vel * (glm::distance(muzzle, chest) / speed) * Random::Range(0.0f, 0.8f) + glm::vec3(Random::Range(-0.4f, 0.4f), 0.0f, Random::Range(-0.4f, 0.4f));
+            IncProj pr; pr.kind = 2; pr.pos = muzzle; pr.vel = glm::normalize(aim - muzzle) * speed; pr.life = 3.0f;
+            pr.dmg = 5.0f + t / 60.0f * 0.8f;
+            m_Inc.projs.push_back(pr);
+            VfxEvent mz; mz.kind = VfxKind::Muzzle; mz.fx = WeaponFx::Ballistic; mz.pos = muzzle; mz.dir = pr.vel / speed; EmitVfx(mz);
+            FeelEvent fs; fs.kind = FeelKind::Shot; fs.pos = muzzle; fs.dir = pr.vel / speed; fs.fx = WeaponFx::Ballistic; fs.source = Id(f.e); fs.scale = 8.0f; EmitFeel(fs);
+        }
 
         // ---- raccolta: esperienza, razioni, calamite, scrigni ----
         const float magnet = 2.0f * (1.0f + 0.30f * PassiveLevel(m_Inc, P_Magnet));
@@ -877,6 +1251,19 @@ namespace SunEngine {
                     else if (g.kind == 1) { myHp->currentHealth = std::min(myHp->maxHealth, myHp->currentHealth + myHp->maxHealth * 0.3f); m_PartyToasts.push_back({ "Razione da campo: +30% salute", 2.5f }); }
                     else if (g.kind == 2) { vacuum = true; m_PartyToasts.push_back({ "Calamita: tutte le schegge a te", 2.5f }); }
                     else if (g.kind == 3) {
+                        // un'arma al livello 8 con il suo equipaggiamento: dallo scrigno esce l'evoluzione
+                        IncRunWeapon* ready = nullptr;
+                        for (auto& w : m_Inc.weapons) if (!w.evolved && w.level >= kWeaponMaxLevel && PassiveLevel(m_Inc, kPair[w.id]) > 0) { ready = &w; break; }
+                        if (ready) {
+                            ready->evolved = true; ready->timer = 0.0f; ready->extraTimer = 1.0f; ready->phase = 0.0f; ready->on = true;
+                            m_Inc.evolvedNames.push_back(kEvos[ready->id].name);
+                            if (!InAlmanac(m_Profile, kEvos[ready->id].key)) { m_Profile.incursion["almanac"].push_back(kEvos[ready->id].key); m_Inc.newAlmanac.push_back(kEvos[ready->id].name); }
+                            m_PartyToasts.push_back({ std::string("EVOLUZIONE: ") + kWeapons[ready->id].name + " diventa " + kEvos[ready->id].name, 6.0f });
+                            for (int k = 0; k < 8; ++k) { const float a = 6.283f * k / 8; Explosion(me + glm::vec3(std::cos(a) * 3.0f, 0.0f, std::sin(a) * 3.0f), 1.5f, k == 0); }
+                            GroundRing(me, 8.0f, glm::vec4(1.0f, 0.85f, 0.4f, 1.0f));
+                            g.value = -1.0f;
+                            continue;
+                        }
                         const int n = Random::Chance(0.15f + 0.10f * PassiveLevel(m_Inc, P_Luck)) ? 3 : 1;
                         std::string got;
                         for (int k = 0; k < n; ++k) {
@@ -946,6 +1333,7 @@ namespace SunEngine {
             char b[48];
             if (lv == 0) { tag = "ARMA NUOVA"; body = kWeapons[choice].desc; }
             else { std::snprintf(b, sizeof(b), "ARMA  -  LIVELLO %d", lv + 1); tag = b; body = WeaponLevelText(choice, lv + 1); }
+            body += std::string("\n\nEvolve con: ") + kPassives[kPair[choice]].name;
         }
         else if (choice < 200) {
             const int p = choice - 100;
@@ -956,6 +1344,8 @@ namespace SunEngine {
             if (lv == 0) tag = "EQUIPAGGIAMENTO NUOVO";
             else { std::snprintf(b, sizeof(b), "EQUIPAGGIAMENTO  -  LIVELLO %d", lv + 1); tag = b; }
             body = kPassives[p].perLevel;
+            const int w = WeaponOfPassive(p);
+            if (w >= 0) body += std::string("\n\nFa evolvere: ") + kWeapons[w].name;
         }
         else if (choice == 200) { title = "Razione da campo"; tag = "PROVVISTE"; body = "Recuperi meta' della salute."; col = Ui::Col::Verdigris; }
         else { title = "Sacchetto di schegge"; tag = "PROVVISTE"; body = "+15 Schegge di Sole a fine corsa."; col = Ui::Col::Gold; }
@@ -1039,10 +1429,11 @@ namespace SunEngine {
         // armi ed equipaggiamenti in basso a sinistra
         float x = 20.0f, y = io.DisplaySize.y - 96.0f;
         for (const auto& w : m_Inc.weapons) {
-            const ImVec4 c = kWeapons[w.id].color;
-            Ui::ChamferRect(dl, ImVec2(x, y), ImVec2(x + 40.0f, y + 40.0f), 6.0f, IM_COL32(16, 14, 18, 220), Ui::U32(c), 1.2f);
+            const ImVec4 c = w.evolved ? Ui::Col::Gold : kWeapons[w.id].color;
+            Ui::ChamferRect(dl, ImVec2(x, y), ImVec2(x + 40.0f, y + 40.0f), 6.0f, w.evolved ? IM_COL32(60, 44, 14, 235) : IM_COL32(16, 14, 18, 220), Ui::U32(c), w.evolved ? 2.0f : 1.2f);
             Ui::EclipseSigil(dl, ImVec2(x + 20.0f, y + 18.0f), 9.0f, Ui::U32(c), 0.9f);
-            std::snprintf(b, sizeof(b), "%d", w.level);
+            if (w.evolved) std::snprintf(b, sizeof(b), "E");
+            else std::snprintf(b, sizeof(b), "%d", w.level);
             dl->AddText(fS, fS->FontSize, ImVec2(x + 28.0f, y + 24.0f), Ui::U32(Ui::Col::Bone), b);
             x += 46.0f;
         }
@@ -1093,6 +1484,7 @@ namespace SunEngine {
         ImGui::Text("Vrepighs abbattuti: %d", m_Inc.kills);
         ImGui::TextColored(Ui::Col::Gold, "Schegge di Sole: +%d  (ora ne hai %lld)", m_Inc.shardsEarned, static_cast<long long>(m_Profile.sunShards));
         if (m_Inc.newRecord) ImGui::TextColored(Ui::Col::Gold, "Nuovo record con questo personaggio!");
+        for (const auto& e : m_Inc.evolvedNames) ImGui::TextColored(Ui::Col::Gold, "Evoluzione: %s", e.c_str());
         if (!m_Inc.newAlmanac.empty()) {
             ImGui::Spacing();
             ImGui::TextColored(Ui::Col::Phosphor, "Nuovo nell'almanacco:");
@@ -1230,7 +1622,7 @@ namespace SunEngine {
         ImFont* fT = Ui::FontTitle(); ImFont* fB = Ui::FontBody(); ImFont* fS = Ui::FontSmall(); ImFont* fH = Ui::FontHeading();
         dl->AddText(fT, fT->FontSize, ImVec2(x0, y0), Ui::U32(Ui::Col::Bone), "ALMANACCO");
         char b[200];
-        std::snprintf(b, sizeof(b), "%d oggetti scoperti su %d. Ogni arma o equipaggiamento che raccogli in una corsa resta qui.", IncursionAlmanacCount(), W_Count + P_Count);
+        std::snprintf(b, sizeof(b), "%d scoperti su %d. Ogni arma, equipaggiamento o evoluzione che ottieni in una corsa resta qui.", IncursionAlmanacCount(), W_Count * 2 + P_Count);
         dl->AddText(fB, fB->FontSize, ImVec2(x0, y0 + fT->FontSize + 8.0f), Ui::U32(Ui::Col::Ash), b, nullptr, W);
         const float gridY = y0 + fT->FontSize + 14.0f + fB->FontSize + 6.0f;
         const float btnH = 60.0f, gridH = H - (gridY - y0) - btnH - 20.0f;
@@ -1240,7 +1632,7 @@ namespace SunEngine {
         ImGui::BeginChild("##incalm", ImVec2(W, gridH), false);
         ImDrawList* ld = ImGui::GetWindowDrawList();
         const int cols = W > 900.0f ? 4 : 3;
-        const float gap = 10.0f, cw = (W - 14.0f - gap * (cols - 1)) / cols, ch = 92.0f;
+        const float gap = 10.0f, cw = (W - 14.0f - gap * (cols - 1)) / cols, ch = 104.0f;
         ImVec2 o = ImGui::GetCursorScreenPos();
         auto section = [&](const char* title) {
             ld->AddText(fH, fH->FontSize, o, Ui::U32(Ui::Col::Gold), title);
@@ -1261,14 +1653,26 @@ namespace SunEngine {
             }
         };
         section("ARMI");
-        for (int i = 0; i < W_Count; ++i) card(i, kWeapons[i].key, kWeapons[i].name, kWeapons[i].desc, kWeapons[i].color, "fino al livello 8");
+        for (int i = 0; i < W_Count; ++i) {
+            char ex[96]; std::snprintf(ex, sizeof(ex), "evolve con: %s", kPassives[kPair[i]].name);
+            card(i, kWeapons[i].key, kWeapons[i].name, kWeapons[i].desc, kWeapons[i].color, ex);
+        }
         o.y += ((W_Count + cols - 1) / cols) * (ch + gap) + 6.0f;
         section("EQUIPAGGIAMENTI");
         for (int i = 0; i < P_Count; ++i) {
-            char lv[32]; std::snprintf(lv, sizeof(lv), "fino al livello %d", kPassives[i].maxLevel);
-            card(i, kPassives[i].key, kPassives[i].name, kPassives[i].perLevel, Ui::Col::Phosphor, lv);
+            const int w = WeaponOfPassive(i);
+            char ex[96];
+            if (w >= 0) std::snprintf(ex, sizeof(ex), "livello %d  -  fa evolvere: %s", kPassives[i].maxLevel, kWeapons[w].name);
+            else std::snprintf(ex, sizeof(ex), "livello %d  -  non fa evolvere nessuna arma", kPassives[i].maxLevel);
+            card(i, kPassives[i].key, kPassives[i].name, kPassives[i].perLevel, Ui::Col::Phosphor, ex);
         }
-        o.y += ((P_Count + cols - 1) / cols) * (ch + gap);
+        o.y += ((P_Count + cols - 1) / cols) * (ch + gap) + 6.0f;
+        section("EVOLUZIONI  -  arma al livello 8 + il suo equipaggiamento + lo scrigno di un capo");
+        for (int i = 0; i < W_Count; ++i) {
+            char ex[96]; std::snprintf(ex, sizeof(ex), "da: %s + %s", kWeapons[i].name, kPassives[kPair[i]].name);
+            card(i, kEvos[i].key, kEvos[i].name, kEvos[i].desc, Ui::Col::Gold, ex);
+        }
+        o.y += ((W_Count + cols - 1) / cols) * (ch + gap);
         ImGui::SetCursorScreenPos(o);
         ImGui::Dummy(ImVec2(1.0f, 1.0f));
         ImGui::EndChild();

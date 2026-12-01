@@ -51,6 +51,7 @@ namespace SunEngine {
 
         // Carattere e ritmo di ognuno (HordeAISystem), perche' l'orda non si muova come un solo corpo
         bool personaInit = false;
+        bool rangedOnly = false;        // spara da lontano (Incursione Profonda): resta largo e non chiede il turno di mischia
         float speedMul = 1.0f;          // chi e' piu' svelto e chi piu' pesante
         float ringRadius = 5.5f;        // a che distanza preferisce girare attorno alla preda
         float orbitDir = 1.0f;          // verso in cui gira (+1 / -1), a volte lo cambia

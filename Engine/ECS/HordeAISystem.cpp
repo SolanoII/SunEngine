@@ -113,7 +113,7 @@ namespace SunEngine {
             if (!horde.personaInit) {
                 horde.personaInit = true;
                 horde.speedMul = Random::Range(0.86f, 1.14f);
-                horde.ringRadius = Random::Range(4.3f, 7.6f);
+                horde.ringRadius = horde.rangedOnly ? Random::Range(9.0f, 14.0f) : Random::Range(4.3f, 7.6f);
                 horde.orbitDir = Random::Chance(0.5f) ? 1.0f : -1.0f;
                 horde.orbitSpeed = Random::Range(6.0f, 22.0f);
                 horde.boldness = Random::Float01();
@@ -168,7 +168,7 @@ namespace SunEngine {
 
             // 1. MIRA PREDITTIVA (solo se ha LOS: sparare a un ricordo non ha senso)
             bool facedTarget = false;
-            if (horde.hasLOS && distToPlayer <= 8.0f) {
+            if (horde.hasLOS && distToPlayer <= (horde.rangedOnly ? 22.0f : 8.0f)) {
                 float leadTime = 0.28f;
                 glm::vec3 predictedPlayerPos = effectivePlayerPos + (playerVelocity * leadTime);
                 glm::vec3 dirToP = predictedPlayerPos - trans.Position;
@@ -228,7 +228,7 @@ namespace SunEngine {
                     if (Random::Chance(0.18f)) horde.orbitDir = -horde.orbitDir;
                     const float interval = Random::Range(0.7f, 1.9f);
                     float radius = horde.ringRadius + Random::Range(-0.9f, 0.9f);
-                    if (!far && Random::Chance(0.10f + 0.25f * horde.boldness)) radius = Random::Range(2.8f, 3.6f);   // finta: un passo avanti
+                    if (!far && !horde.rangedOnly && Random::Chance(0.10f + 0.25f * horde.boldness)) radius = Random::Range(2.8f, 3.6f);   // finta: un passo avanti
                     const float ang = myBearing + horde.orbitDir * horde.orbitSpeed * interval + Random::Range(-12.0f, 12.0f);
                     horde.holdPoint = navQuery.GetNearestValidPoint(onCircle(ref, ang, radius));
                     horde.holdValid = true;
@@ -252,7 +252,7 @@ namespace SunEngine {
                     float& nextClaim = m_NextClaim[tgt.e];
                     const bool canSee = horde.hasLOS || horde.hasEverSeenPlayer;
                     const float p = std::clamp(0.30f + 0.45f * horde.boldness + (distToPlayer < 7.0f ? 0.2f : 0.0f) - (activeAttackersCount >= 2 ? 0.15f : 0.0f), 0.1f, 0.95f);
-                    if (canSee && activeAttackersCount < 4 && m_Time >= nextClaim && Random::Chance(p)) {
+                    if (!horde.rangedOnly && canSee && activeAttackersCount < 4 && m_Time >= nextClaim && Random::Chance(p)) {
                         int freeSlots[4], nFree = 0;
                         for (int s = 0; s < 4; ++s) if (!activeSlots[s]) freeSlots[nFree++] = s;
                         if (nFree > 0) {

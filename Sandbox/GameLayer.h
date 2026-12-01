@@ -341,8 +341,22 @@ namespace SunEngine {
         float timer = 0.0f;          // ricarica
         float phase = 0.0f;          // rotazione (schegge), stato acceso/spento
         bool on = true;
+        bool evolved = false;        // arma al livello 8 + il suo equipaggiamento + uno scrigno
+        float extraTimer = 0.0f;     // secondo ritmo (nova del rogo, schegge che partono...)
         std::unordered_map<std::uint32_t, float> hitCd;   // nemico -> attesa prima di colpirlo di nuovo
     };
+    // Colpi in volo della corsa: mannaie che tornano, grugni che cercano, proiettili dei Vrepighs
+    struct IncProj {
+        glm::vec3 pos{ 0.0f }, vel{ 0.0f };
+        float life = 1.0f, age = 0.0f;
+        float dmg = 10.0f, radius = 1.0f;
+        int kind = 0;                // 0 mannaia, 1 grugno esplosivo, 2 colpo di un Vrepigh, 3 scheggia della corona
+        std::uint32_t target = 0xFFFFFFFFu;
+        bool big = false;
+        std::unordered_map<std::uint32_t, float> hitCd;
+    };
+    // Zone a terra: stendardi (e il sole piantato)
+    struct IncZone { glm::vec3 pos{ 0.0f }; float radius = 3.0f, life = 4.0f, tick = 0.0f, dmg = 5.0f; bool sun = false; };
     struct IncPickup {
         glm::vec3 pos{ 0.0f };
         float value = 1.0f;
@@ -367,6 +381,11 @@ namespace SunEngine {
         std::vector<IncPickup> pickups;
         std::vector<IncMine> mines;
         std::vector<IncBlast> blasts;
+        std::vector<IncProj> projs;
+        std::vector<IncZone> zones;
+        std::unordered_map<std::uint32_t, float> shooters;   // Vrepighs che sparano -> attesa del prossimo colpo
+        std::vector<std::string> evolvedNames;              // evoluzioni ottenute in questa corsa
+        float blastFeel = 0.0f;                              // suoni delle esplosioni: non piu' di qualcuno al secondo
         float spawnTimer = 0.0f, eliteTimer = 0.0f;
         int revives = 0;
         float sunT = -1.0f;          // >= 0: il sole sta cadendo (5 s)
