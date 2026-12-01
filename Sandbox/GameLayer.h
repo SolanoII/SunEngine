@@ -394,6 +394,8 @@ namespace SunEngine {
         float baseMaxHp = 100.0f;
         bool warned = false;
         int shardsEarned = 0;
+        int bossKills = 0;           // capi abbattuti (energia x5)
+        int64_t energyEarned = 0;
         bool newRecord = false;
         std::vector<std::string> newAlmanac;   // oggetti visti per la prima volta in questa corsa
         std::vector<std::string> toasts;       // messaggi brevi in alto (scrigni, rialzato...)

@@ -41,6 +41,9 @@ namespace SunEngine {
         constexpr int kMaxWeapons = 6, kMaxPassives = 6, kWeaponMaxLevel = 8;
         constexpr const char* kStarterChar = "unit:kingship_meatshield";
         constexpr const char* kMapId = "incursione_run";
+        // Energia a fine corsa (come nelle altre partite, VIP +25%): per Vrepigh abbattuto, x5 per i capi, e per
+        // secondo resistito
+        constexpr int64_t kEnergyPerKill = 30, kEnergyBossMult = 5, kEnergyPerSecond = 25;
 
         // ------------------------------------------------------------------------------------------------
         // Armi: ognuna colpisce da se', in un modo suo
@@ -603,6 +606,7 @@ namespace SunEngine {
         m_Inc.shooters.erase(Id(e));
         const glm::vec3 p = t.Position;
         const bool elite = m_Inc.elites.erase(Id(e)) > 0;
+        if (elite) ++m_Inc.bossKills;
         const float luck = 0.10f * PassiveLevel(m_Inc, P_Luck);
         if (elite) m_Inc.pickups.push_back({ p, 1.0f, 3 });
         else {
@@ -631,6 +635,13 @@ namespace SunEngine {
         const float base = m_Inc.kills * 0.15f + m_Inc.time / 60.0f * 8.0f + m_Inc.level * 2.0f + (result == 3 ? 25.0f : 0.0f);
         m_Inc.shardsEarned += static_cast<int>(std::round(base * greed));
         m_Profile.sunShards += m_Inc.shardsEarned;
+        {   // energia: uccisioni (i capi valgono 5 volte) e tempo resistito
+            const int64_t normal = std::max(0, m_Inc.kills - m_Inc.bossKills);
+            const double e = static_cast<double>(normal * kEnergyPerKill + m_Inc.bossKills * kEnergyPerKill * kEnergyBossMult)
+                + static_cast<double>(std::min(m_Inc.time, kRunLength)) * kEnergyPerSecond;
+            m_Inc.energyEarned = static_cast<int64_t>(std::llround(e * (m_Profile.vip ? 1.25 : 1.0)));
+            m_Profile.energy += m_Inc.energyEarned;
+        }
         auto& best = m_Profile.incursion["best"][m_Inc.charKey];
         if (!best.is_object()) best = nlohmann::json::object();
         if (m_Inc.time > best.value("time", 0.0f) || (m_Inc.time >= best.value("time", 0.0f) && m_Inc.kills > best.value("kills", 0))) {
@@ -642,7 +653,8 @@ namespace SunEngine {
         m_Inc.choosing = false;
         m_IsPaused = true;
         if (GLFWwindow* window = glfwGetCurrentContext()) glfwSetInputMode(window, GLFW_CURSOR, GLFW_CURSOR_NORMAL);
-        SUN_CORE_INFO("Incursione finita ({0}): {1}, livello {2}, {3} uccisioni, {4} schegge", result, Clock(m_Inc.time), m_Inc.level, m_Inc.kills, m_Inc.shardsEarned);
+        SUN_CORE_INFO("Incursione finita ({0}): {1}, livello {2}, {3} uccisioni ({4} capi), {5} schegge, {6} energia", result, Clock(m_Inc.time), m_Inc.level,
+            m_Inc.kills, m_Inc.bossKills, m_Inc.shardsEarned, m_Inc.energyEarned);
     }
 
     // ---------------------------------------------------------------------------------------------------------
@@ -1481,7 +1493,10 @@ namespace SunEngine {
         ImGui::Text("Personaggio: %s", m_Inc.charName.c_str());
         ImGui::Text("Tempo: %s", Clock(m_Inc.time).c_str());
         ImGui::Text("Livello: %d", m_Inc.level);
-        ImGui::Text("Vrepighs abbattuti: %d", m_Inc.kills);
+        ImGui::Text("Vrepighs abbattuti: %d  (capi: %d)", m_Inc.kills, m_Inc.bossKills);
+        ImGui::TextColored(Ui::Col::Gold, "Energia: +%lld%s", static_cast<long long>(m_Inc.energyEarned), m_Profile.vip ? "  (VIP +25%)" : "");
+        ImGui::TextColored(Ui::Col::Ash, "  %d x %lld per Vrepigh, x%lld per i capi, %lld al secondo resistito", m_Inc.kills - m_Inc.bossKills,
+            static_cast<long long>(kEnergyPerKill), static_cast<long long>(kEnergyBossMult), static_cast<long long>(kEnergyPerSecond));
         ImGui::TextColored(Ui::Col::Gold, "Schegge di Sole: +%d  (ora ne hai %lld)", m_Inc.shardsEarned, static_cast<long long>(m_Profile.sunShards));
         if (m_Inc.newRecord) ImGui::TextColored(Ui::Col::Gold, "Nuovo record con questo personaggio!");
         for (const auto& e : m_Inc.evolvedNames) ImGui::TextColored(Ui::Col::Gold, "Evoluzione: %s", e.c_str());

@@ -9091,7 +9091,8 @@ namespace SunEngine {
               "Nessun nemico e nessun evento a tempo, sulla mappa che scegli. Per provare movimento, vaulting, armi e mappe." },
             { 2, "INCURSIONE PROFONDA", "SOPRAVVIVENZA",
               "Rovine a stanze, diverse a ogni corsa. Scegli un personaggio: le armi colpiscono da sole, tu raccogli "
-              "esperienza e a ogni livello scegli armi ed equipaggiamenti. Resisti 20 minuti, finche' il sole cade." },
+              "esperienza e a ogni livello scegli armi ed equipaggiamenti. Resisti 20 minuti, finche' il sole cade. "
+              "Da' energia per uccisioni e tempo resistito (i capi x5) e le Schegge di Sole." },
         };
         const char* modeName = "-";
         for (const auto& m : kModes) if (m.idx == m_SelectedEventIndex) modeName = m.name;
