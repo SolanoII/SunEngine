@@ -48,6 +48,26 @@ namespace SunEngine {
 
         // Giocatore inseguito (partita in rete: il piu' vicino fra quelli in campo, con un po' di fedelta')
         entt::entity target = entt::null;
+
+        // Carattere e ritmo di ognuno (HordeAISystem), perche' l'orda non si muova come un solo corpo
+        bool personaInit = false;
+        float speedMul = 1.0f;          // chi e' piu' svelto e chi piu' pesante
+        float ringRadius = 5.5f;        // a che distanza preferisce girare attorno alla preda
+        float orbitDir = 1.0f;          // verso in cui gira (+1 / -1), a volte lo cambia
+        float orbitSpeed = 14.0f;       // gradi al secondo attorno alla preda
+        float boldness = 0.5f;          // 0 prudente .. 1 sfrontato: finte, quanto spesso si butta all'attacco
+        float reactTimer = 0.0f;        // fra quanto rilegge dove sta la preda (reazione in ritardo, diversa per ognuno)
+        glm::vec3 anchor{ 0.0f };       // dove crede che sia la preda
+        float repositionTimer = 0.0f;   // fra quanto sceglie un nuovo punto attorno alla preda
+        glm::vec3 holdPoint{ 0.0f };    // punto verso cui va mentre aspetta (o in cui arretra)
+        bool holdValid = false;
+        float pauseTimer = 0.0f;        // fermo a ringhiare
+        float claimTimer = 0.0f;        // fra quanto prova a prendersi un turno d'attacco
+        float approachAngle = 0.0f;     // da che lato carica (gradi attorno alla preda)
+        float approachTime = 0.0f;      // da quanto sta caricando (se resta incastrato, rinuncia)
+        float curSpeed = 0.0f;          // velocita' attuale (accelera e frena, non scatta)
+        glm::vec3 moveDir{ 0.0f };
+        float weavePhase = 0.0f;        // ondeggiamento laterale mentre carica
     };
 
     enum class SurfaceType {
