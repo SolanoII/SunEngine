@@ -54,6 +54,7 @@ namespace SunEngine {
             }
 
             finalHpDamage *= stats.damageTakenMult;   // es. ordine "Take Cover"
+            finalHpDamage *= stats.runDamageTakenMult;   // Incursione Profonda: armature della corsa
             health.currentHealth -= finalHpDamage;
             if (health.currentHealth < 0.0f) health.currentHealth = 0.0f;
         }

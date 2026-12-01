@@ -335,6 +335,18 @@ namespace SunEngine {
                     Glow(e.pos, 0.2f, 0.8f, glm::vec4(0.5f, 0.8f, 1.0f, 0.9f), 0.15f);
                     Ring(e.pos, 0.15f, 0.9f, glm::vec4(0.6f, 0.85f, 1.0f, 0.8f), 0.2f);
                     break;
+                case VfxKind::Glow: {
+                    const float life = e.pos2.y > -9000.0f && e.pos2.x > 0.0f ? e.pos2.x : 0.05f;
+                    Glow(e.pos, e.scale, e.scale * (e.flag ? 1.6f : 1.0f), e.color, life);
+                    break;
+                }
+                case VfxKind::GroundRing: {
+                    Particle& p = Add();
+                    p.pos = e.pos + glm::vec3(0.0f, 0.06f, 0.0f); p.size0 = e.scale * 0.35f; p.size1 = e.scale; p.life = 0.45f;
+                    p.col0 = e.color; p.col1 = glm::vec4(glm::vec3(e.color), 0.0f);
+                    p.shape = VR::Ring; p.flat = true;
+                    break;
+                }
                 case VfxKind::Text: {
                     FloatText t; t.pos = e.pos; t.text = e.text; t.color = e.color; t.life = 1.1f;
                     m_Texts.push_back(t);
@@ -714,7 +726,6 @@ namespace SunEngine {
 
     public:
         void Update(Scene& scene, float deltaTime) {
-            Consume();
             m_FxTime += deltaTime;
             UpdateWeaponFx(scene, deltaTime);
             // Colpi in volo: impatto all'arrivo, poi via alla fine della vita
@@ -742,6 +753,9 @@ namespace SunEngine {
                 p.rot += p.rotVel * deltaTime;
             }
             m_Particles.erase(std::remove_if(m_Particles.begin(), m_Particles.end(), [](const Particle& p) { return p.age >= p.life; }), m_Particles.end());
+            // gli effetti nuovi arrivano dopo l'invecchiamento: si vedono almeno un fotogramma anche quando il fotogramma
+            // dura piu' della loro vita (luci di un istante: schegge a terra, frammenti che girano)
+            Consume();
 
             for (auto& s : m_Slashes) {
                 s.age += deltaTime;

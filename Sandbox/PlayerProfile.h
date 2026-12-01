@@ -53,6 +53,10 @@ namespace SunEngine {
         int64_t blackStone = 0;   // "Pietra Nera": valuta premium (a pagamento)
         bool vip = false;         // VIP (negozio, 1000 Pietra Nera): +25% di punti studio ed energia a fine partita
         int  garageUpgrades = 0;  // ampliamenti del garage comprati nel negozio (+5 posti ciascuno)
+        int64_t sunShards = 0;    // "Schegge di Sole": valuta dell'Incursione Profonda (personaggi della modalita')
+        // Incursione Profonda: personaggi sbloccati ("chars"), quanti ne hai comprati ("bought", per il prezzo),
+        // oggetti trovati almeno una volta ("almanac"), record per personaggio ("best"). Lo legge il GameLayer.
+        nlohmann::json incursion = nlohmann::json::object();
 
         // --- Progressione ---
         // Punti studio per TIPO di unita' (id blueprint): si guadagnano giocando con quell'unita' e si
@@ -109,7 +113,7 @@ namespace SunEngine {
                               {"graphics", graphics}, {"gfxAutoDone", gfxAutoDone},
                               {"cameraShake", cameraShake}, {"hitStop", hitStop}, {"lookMode", lookMode},
                               {"netId", std::to_string(netId)}, {"netName", netName}, {"netServer", netServer} };
-            j["currency"] = { {"energy", energy}, {"blackStone", blackStone} };
+            j["currency"] = { {"energy", energy}, {"blackStone", blackStone}, {"sunShards", sunShards} };
             j["shop"] = { {"vip", vip}, {"garageUpgrades", garageUpgrades} };
             // std::map per ottenere un ordine stabile (serve al confronto "e' cambiato qualcosa?")
             nlohmann::json w = nlohmann::json::object();
@@ -130,6 +134,7 @@ namespace SunEngine {
             j["inventory"] = inventory;
             j["nextItemUid"] = nextItemUid;
             j["story"] = story;
+            j["incursion"] = incursion;
             j["looks"] = std::vector<std::string>(looksOwned.begin(), looksOwned.end());
             return j;
         }
@@ -168,6 +173,7 @@ namespace SunEngine {
             if (j.contains("currency") && j["currency"].is_object()) {
                 p.energy = std::max<int64_t>(0, j["currency"].value("energy", 0));
                 p.blackStone = std::max<int64_t>(0, j["currency"].value("blackStone", 0));
+                p.sunShards = std::max<int64_t>(0, j["currency"].value("sunShards", static_cast<int64_t>(0)));
             }
             if (j.contains("weaponExp") && j["weaponExp"].is_object()) {
                 for (auto it = j["weaponExp"].begin(); it != j["weaponExp"].end(); ++it) {
@@ -190,6 +196,7 @@ namespace SunEngine {
                 p.garageUpgrades = std::max(0, j["shop"].value("garageUpgrades", 0));
             }
             if (j.contains("story") && j["story"].is_object()) p.story = j["story"];
+            if (j.contains("incursion") && j["incursion"].is_object()) p.incursion = j["incursion"];
             if (j.contains("looks") && j["looks"].is_array())
                 for (const auto& v : j["looks"]) if (v.is_string()) p.looksOwned.insert(v.get<std::string>());
             // Profilo salvato prima della scala x1000: energia e punti studio passano alle migliaia

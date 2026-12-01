@@ -152,7 +152,7 @@ namespace SunEngine {
     // ricaricare) e piastre delle armature consumate dai colpi presi. I colpi in mischia si contano in CollectMatchXp.
     void GameLayer::TrackItemWear() {
         auto& reg = m_Scene.GetRegistry();
-        if (m_Story.active || !reg.valid(m_PlayerEntity)) return;
+        if (m_Story.active || m_Inc.active || !reg.valid(m_PlayerEntity)) return;   // storia e incursione: personaggi loro
         if (const auto* wid = reg.try_get<WeaponBlueprintId>(m_PlayerEntity)) {
             const auto* ws = reg.try_get<WeaponStateComponent>(m_PlayerEntity);
             const uint64_t uid = InstanceUidOf(wid->id);

@@ -1078,7 +1078,8 @@ namespace SunEngine {
         std::string mapsDir = FindValidDir("Maps");
         if (mapsDir.empty()) mapsDir = "GameData/Maps/";
 
-        m_CurrentMapData = MapLoader::LoadFromFile(m_Scene, mapsDir + mapId + ".json");
+        // Incursione Profonda: la mappa e' generata a ogni corsa e sta accanto al profilo
+        m_CurrentMapData = MapLoader::LoadFromFile(m_Scene, mapId == "incursione_run" ? IncursionMapPath() : mapsDir + mapId + ".json");
         m_PhysicsSystem.RefreshBodies(m_Scene);
 
         if (m_CurrentMapData.navMesh) {
@@ -1965,14 +1966,16 @@ namespace SunEngine {
         m_Profile.graphics = GraphicsToJson(m_DeferredRenderer);
         m_Profile.gfxAutoDone = true;
         // durante un capitolo della PVE-STORY il roster e' quello del personaggio: si salva il garage messo da parte
+        // (lo stesso nell'Incursione Profonda: il roster e' il solo personaggio della corsa)
         const bool inStory = m_Story.active;
-        m_Profile.squadIndices = inStory ? m_StoryBackupSquad : m_SelectedSquadIndices;
-        m_Profile.selectedMapId = inStory ? m_StoryBackupMap : m_SelectedMapId;
-        m_Profile.selectedEventIndex = inStory ? m_StoryBackupEvent : m_SelectedEventIndex;
+        const bool inInc = m_Inc.active && !inStory;
+        m_Profile.squadIndices = inStory ? m_StoryBackupSquad : (inInc ? m_IncBackupSquad : m_SelectedSquadIndices);
+        m_Profile.selectedMapId = inStory ? m_StoryBackupMap : (inInc ? m_IncBackupMap : m_SelectedMapId);
+        m_Profile.selectedEventIndex = inStory ? m_StoryBackupEvent : (inInc ? m_IncBackupEvent : m_SelectedEventIndex);
 
         InventoryToProfile();
         m_Profile.roster = nlohmann::json::array();
-        for (const auto& t : (inStory ? m_StoryBackupRoster : m_PlayerRoster)) {
+        for (const auto& t : (inStory ? m_StoryBackupRoster : (inInc ? m_IncBackupRoster : m_PlayerRoster))) {
             nlohmann::json u;
             u["name"] = t.customName;
             u["blueprintId"] = t.blueprintId;
@@ -3046,7 +3049,7 @@ namespace SunEngine {
             else if (ev.category == XpCategory::Absorb) m_OrdersAssistAccum += ev.xp * 0.05f;
         }
         // armi bianche: ogni colpo a segno consuma l'esemplare in mano
-        if (!m_Story.active)
+        if (!m_Story.active && !m_Inc.active)
             if (const auto* wid = reg.try_get<WeaponBlueprintId>(m_PlayerEntity))
                 if (const uint64_t uid = InstanceUidOf(wid->id))
                     if (const auto* wbp = BlueprintManager::Get().GetWeapon(wid->id); wbp && wbp->is_melee)
@@ -5316,6 +5319,9 @@ namespace SunEngine {
             // Aspetto (trasmogrificazione): il modello da disegnare puo' essere quello di un altro oggetto dello stesso tipo
             const std::string rightLook = LookOf(m_PlayerEntity, rightWeaponId);
             const std::string leftLook = LookOf(m_PlayerEntity, leftWeaponId);
+            // mani vuote (es. Incursione Profonda: le armi della corsa fanno da sole): niente cubo rimasto dov'era l'arma
+            if (rightWeaponId.empty() && m_Scene.GetRegistry().valid(m_WeaponEntity)) if (auto* wt = m_Scene.GetRegistry().try_get<TransformComponent>(m_WeaponEntity)) wt->Scale = glm::vec3(0.0f);
+            if (leftWeaponId.empty() && m_Scene.GetRegistry().valid(m_LeftWeaponEntity)) if (auto* wt = m_Scene.GetRegistry().try_get<TransformComponent>(m_LeftWeaponEntity)) wt->Scale = glm::vec3(0.0f);
             if (m_Scene.GetRegistry().valid(m_WeaponEntity) && !rightWeaponId.empty()) {
                 auto& wTransR = m_Scene.GetRegistry().get<TransformComponent>(m_WeaponEntity);
                 const auto* wBPR = BlueprintManager::Get().GetWeapon(rightWeaponId);
@@ -5503,6 +5509,7 @@ namespace SunEngine {
             if (m_PrevGameState == GameState::Gameplay && m_Net.active) NetLeaveMatch();   // uscito dalla partita in rete (qualunque strada)
             if (m_PrevGameState == GameState::Gameplay || m_GameState == GameState::Gameplay) ResetMatchState(m_PrevGameState == GameState::Gameplay);
             if (m_GameState == GameState::MainMenu && m_Story.active) EndStory();   // fuori da un capitolo della PVE-STORY: torna il garage
+            if (m_GameState == GameState::MainMenu && m_Inc.active) EndIncursion();   // fuori dall'Incursione Profonda: torna il garage
             m_PrevGameState = m_GameState;
         }
 
@@ -5516,7 +5523,8 @@ namespace SunEngine {
         static bool escPressedLastFrame = false;
         bool escPressed = Input::IsKeyPressed(GLFW_KEY_ESCAPE);
         if (escPressed && !escPressedLastFrame) {
-            if (m_GameState == GameState::Gameplay && !(m_VsBotActive && m_VsBotResult != 0) && !(m_Story.active && (m_Story.result != 0 || StoryIntroActive()))) {
+            if (m_GameState == GameState::Gameplay && !(m_VsBotActive && m_VsBotResult != 0) && !(m_Story.active && (m_Story.result != 0 || StoryIntroActive()))
+                && !(m_Inc.active && (m_Inc.choosing || m_Inc.result != 0))) {
                 m_IsPaused = !m_IsPaused;
                 if (window) {
                     glfwSetInputMode(window, GLFW_CURSOR, m_IsPaused ? GLFW_CURSOR_NORMAL : GLFW_CURSOR_DISABLED);
@@ -5671,6 +5679,7 @@ namespace SunEngine {
             return;
         }
         auto* hp = m_Scene.GetRegistry().try_get<HealthComponent>(m_PlayerEntity);
+        if (hp && hp->currentHealth <= 0.0f && !m_PlayerDeathHandled && m_Inc.active) IncursionTryRevive();   // Frammento di Solano
         bool isPlayerAlive = hp && (hp->currentHealth > 0.0f);
 
         if (hp && !isPlayerAlive && !m_PlayerDeathHandled) {
@@ -5678,9 +5687,9 @@ namespace SunEngine {
                 m_CurrentSquadMemberIdx < static_cast<int>(m_ActiveSquad.size())) {
                 m_ActiveSquad[m_CurrentSquadMemberIdx].isAlive = false;
                 m_ActiveSquad[m_CurrentSquadMemberIdx].currentHealth = 0.0f;
-                if (!m_Story.active) MarkSpecialFallen(m_ActiveSquad[m_CurrentSquadMemberIdx].rosterIndex);   // personaggio speciale: si ricostruisce
-                // oggetti del magazzino addosso: nella 5v5 e nella sopravvivenza si consumano (la storia usa i suoi personaggi)
-                if (!m_Story.active) { FlushItemWear(); ApplyDeathToItems(m_ActiveSquad[m_CurrentSquadMemberIdx].rosterIndex, DeathRule::Wear); }
+                if (!m_Story.active && !m_Inc.active) MarkSpecialFallen(m_ActiveSquad[m_CurrentSquadMemberIdx].rosterIndex);   // personaggio speciale: si ricostruisce
+                // oggetti del magazzino addosso: nella 5v5 e nella sopravvivenza si consumano (la storia e l'incursione usano i loro personaggi)
+                if (!m_Story.active && !m_Inc.active) { FlushItemWear(); ApplyDeathToItems(m_ActiveSquad[m_CurrentSquadMemberIdx].rosterIndex, DeathRule::Wear); }
             }
 
             // Attiva ragdoll anche per il player (feedback visivo).
@@ -5692,6 +5701,7 @@ namespace SunEngine {
             m_PlayerDeathHandled = true;
             m_VsBotDeadTime = 0.0f;
             if (m_Story.active) StoryOnPlayerDeath();   // PVE-STORY: un solo personaggio, niente rientri
+            if (m_Inc.active && m_Inc.result == 0) IncursionFinish(m_Inc.sunT >= 0.0f ? 3 : 2);   // Incursione Profonda: fine della corsa
         }
 
         bool isAiming = false;
@@ -6422,6 +6432,10 @@ namespace SunEngine {
                 UpdateHungryWaves(deltaTime, transform.Position);
                 UpdateVrepighVoices(m_Scene, m_PlayerEntity, deltaTime, m_VoiceGroupInitialized ? 1.0f : m_VolumeVoice);
             }
+            else if (m_Inc.active && m_Inc.result == 0) {   // Incursione Profonda: arrivi, armi automatiche, raccolta, livelli
+                UpdateIncursion(deltaTime, transform.Position);
+                UpdateVrepighVoices(m_Scene, m_PlayerEntity, deltaTime, m_VoiceGroupInitialized ? 1.0f : m_VolumeVoice);
+            }
             else if (m_Story.active && m_Story.result == 0) {   // PVE-STORY: ondate, obiettivi e capo del capitolo
                 UpdateStory(deltaTime, transform.Position);
                 UpdateVrepighVoices(m_Scene, m_PlayerEntity, deltaTime, m_VoiceGroupInitialized ? 1.0f : m_VolumeVoice);
@@ -6870,14 +6884,13 @@ namespace SunEngine {
                 RenderAmmoDropLabels();
                 RenderRoutMarkers();
                 RenderHitMarkers();
-                RenderAmmoHUD();
+                if (!m_Inc.active) RenderAmmoHUD();   // nell'incursione le armi fanno da sole
                 RenderPlayerStatusHUD();
-                RenderOrdersRadial();
-                RenderScanner();
-                RenderTurretHUD();
+                if (!m_Inc.active) { RenderOrdersRadial(); RenderScanner(); RenderTurretHUD(); }
                 RenderNetMatchOverlay();
                 RenderPartyOverlay();   // avvisi della squadra anche in partita (cambio di squadra, nuovo host...)
                 if (m_VsBotActive) RenderVsBotHUD();
+                else if (m_Inc.active) RenderIncursionHUD();
                 else if (m_Story.active) RenderStoryHUD();
                 else {
                     // Uccisioni dell'orda in alto a destra (in alto a sinistra ci sono salute, stamina e buff)
@@ -6892,6 +6905,12 @@ namespace SunEngine {
 
             if (m_VsBotActive && m_VsBotResult != 0) {
                 RenderVsBotResults();
+            }
+            else if (m_Inc.active && m_Inc.result != 0) {
+                RenderIncursionEnd();
+            }
+            else if (m_Inc.active && m_Inc.choosing) {
+                RenderIncursionLevelUp();
             }
             else if (m_Story.active && m_Story.result != 0) {
                 RenderStoryEnd();
@@ -8347,7 +8366,7 @@ namespace SunEngine {
     // Toglie un'unita' dal garage. Gli esemplari del magazzino che aveva addosso tornano liberi da soli (chi li porta si
     // ricava dal roster), gli indici della squadra scelta e della selezione si spostano.
     bool GameLayer::DismissUnit(int rosterIdx) {
-        if (m_Story.active) return false;
+        if (m_Story.active || m_Inc.active) return false;
         if (rosterIdx < 0 || rosterIdx >= static_cast<int>(m_PlayerRoster.size()) || m_PlayerRoster.size() <= 1) return false;
         m_PlayerRoster.erase(m_PlayerRoster.begin() + rosterIdx);
         std::vector<int> squad;
@@ -9013,8 +9032,11 @@ namespace SunEngine {
         ImGuiIO& io = ImGui::GetIO();
         const bool squadMatch = NetSquadMatchAvailable();
         const bool vsBot = m_SelectedEventIndex == 4;
+        const bool inc = m_SelectedEventIndex == 2;   // Incursione Profonda: personaggio e almanacco invece di squadra e mappa
+        const bool incReady = inc && IncursionCharacterReady();
         m_DeployStep = std::clamp(m_DeployStep, 0, 2);
-        if (m_SelectedSquadIndices.empty() && m_DeployStep > 1) m_DeployStep = 1;
+        if (!inc && m_SelectedSquadIndices.empty() && m_DeployStep > 1) m_DeployStep = 1;
+        if (inc && !incReady && m_DeployStep > 1) m_DeployStep = 1;
 
         const float top = 60.0f;
         ImGui::SetNextWindowPos(ImVec2(0.0f, top));
@@ -9067,8 +9089,9 @@ namespace SunEngine {
               "dopo 10 minuti vince chi ha piu' punti in campo. Se cadi, rientri con un'altra unita' della squadra." },
             { 3, "SANDBOX", "ESPLORAZIONE LIBERA",
               "Nessun nemico e nessun evento a tempo, sulla mappa che scegli. Per provare movimento, vaulting, armi e mappe." },
-            { 2, "INCURSIONE PROFONDA", "MISSIONE",
-              "Missione sulla mappa che scegli con la tua squadra. Per ora si gioca come il Sandbox." },
+            { 2, "INCURSIONE PROFONDA", "SOPRAVVIVENZA",
+              "Rovine a stanze, diverse a ogni corsa. Scegli un personaggio: le armi colpiscono da sole, tu raccogli "
+              "esperienza e a ogni livello scegli armi ed equipaggiamenti. Resisti 20 minuti, finche' il sole cade." },
         };
         const char* modeName = "-";
         for (const auto& m : kModes) if (m.idx == m_SelectedEventIndex) modeName = m.name;
@@ -9083,17 +9106,19 @@ namespace SunEngine {
 
         // ---- barra dei passi ----
         {
-            const char* labels[3] = { "MODALITA'", "SQUADRA", vsBot ? "CODA" : "MAPPA E AVVIO" };
+            const char* labels[3] = { "MODALITA'", inc ? "PERSONAGGIO" : "SQUADRA", vsBot ? "CODA" : (inc ? "ALMANACCO E AVVIO" : "MAPPA E AVVIO") };
             char sum[3][96];
             std::snprintf(sum[0], sizeof(sum[0]), "%s", modeName);
-            std::snprintf(sum[1], sizeof(sum[1]), "%d unita'  -  %d punti", squadUnits, squadPoints);
+            if (inc) std::snprintf(sum[1], sizeof(sum[1]), "%s", incReady ? IncursionCharacterName().c_str() : "da scegliere");
+            else std::snprintf(sum[1], sizeof(sum[1]), "%d unita'  -  %d punti", squadUnits, squadPoints);
             if (vsBot) std::snprintf(sum[2], sizeof(sum[2]), queuesOk == 1 ? "1 coda disponibile su 3" : "%d code disponibili su 3", queuesOk);
+            else if (inc) std::snprintf(sum[2], sizeof(sum[2]), "%d oggetti nell'almanacco", IncursionAlmanacCount());
             else std::snprintf(sum[2], sizeof(sum[2]), "%s", mapName.c_str());
             const float gap = 12.0f, sw = (W - 2.0f * gap) / 3.0f, sh = 62.0f;
             for (int i = 0; i < 3; ++i) {
                 const ImVec2 a(x0 + i * (sw + gap), yTop), b(a.x + sw, a.y + sh);
                 const bool cur = i == m_DeployStep, done = i < m_DeployStep;
-                const bool reachable = i < 2 || squadUnits > 0;
+                const bool reachable = i < 2 || (inc ? incReady : squadUnits > 0);
                 ImGui::SetCursorScreenPos(a);
                 char id[16]; std::snprintf(id, sizeof(id), "##step%d", i);
                 if (ImGui::InvisibleButton(id, ImVec2(sw, sh)) && reachable) { m_DeployStep = i; m_DeployMessage.clear(); }
@@ -9112,7 +9137,7 @@ namespace SunEngine {
                 ImFont* fh = Ui::FontHeading(); ImFont* fs = Ui::FontSmall();
                 text(dl, fh, ImVec2(a.x + 58.0f, a.y + 9.0f), cur ? Ui::Col::Bone : (done ? Ui::Col::Bone : Ui::Col::Ash), labels[i]);
                 if (done || cur) text(dl, fs, ImVec2(a.x + 58.0f, a.y + 13.0f + fh->FontSize), done ? Ui::Col::Gold : Ui::Col::Ash, sum[i]);
-                else text(dl, fs, ImVec2(a.x + 58.0f, a.y + 13.0f + fh->FontSize), Ui::Col::Steel, i == 2 && squadUnits == 0 ? "prima scegli la squadra" : "-");
+                else text(dl, fs, ImVec2(a.x + 58.0f, a.y + 13.0f + fh->FontSize), Ui::Col::Steel, i == 2 && (inc ? !incReady : squadUnits == 0) ? (inc ? "prima scegli il personaggio" : "prima scegli la squadra") : "-");
                 if (i < 2) {   // freccia fra i passi
                     const float mx = b.x + gap * 0.5f, my = a.y + sh * 0.5f;
                     dl->AddTriangleFilled(ImVec2(mx - 3.0f, my - 6.0f), ImVec2(mx - 3.0f, my + 6.0f), ImVec2(mx + 4.0f, my), Ui::U32(Ui::Col::Brass, 0.8f));
@@ -9154,6 +9179,10 @@ namespace SunEngine {
             }
         }
 
+        // ======================= 2. PERSONAGGIO (Incursione Profonda) =======================
+        else if (m_DeployStep == 1 && inc) {
+            RenderIncursionCharacters(x0, yBody, W, yFoot - 14.0f - yBody);
+        }
         // ======================= 2. SQUADRA =======================
         else if (m_DeployStep == 1) {
             text(dl, Ui::FontTitle(), ImVec2(x0, yBody), Ui::Col::Bone, "SCEGLI LA SQUADRA");
@@ -9271,6 +9300,11 @@ namespace SunEngine {
             ImGui::EndGroup();
         }
 
+        // ======================= 3. ALMANACCO E AVVIO (Incursione Profonda) =======================
+        else if (inc) {
+            RenderIncursionStart(x0, yBody, W, yFoot - 14.0f - yBody);
+            if (!m_DeployMessage.empty()) dl->AddText(Ui::FontBody(), Ui::FontBody()->FontSize, ImVec2(x0 + 240.0f, yFoot + 14.0f), Ui::U32(Ui::Col::Rust), m_DeployMessage.c_str());
+        }
         // ======================= 3. CODA / MAPPA E AVVIO =======================
         else {
             ImGui::SetCursorScreenPos(ImVec2(x0, yBody));
@@ -9336,8 +9370,9 @@ namespace SunEngine {
             if (Ui::Button("<   INDIETRO", ImVec2(220.0f, 46.0f), Ui::Btn::Ghost)) { --m_DeployStep; m_DeployMessage.clear(); }
         }
         if (m_DeployStep < 2) {
-            const bool can = m_DeployStep == 0 || !m_SelectedSquadIndices.empty();
-            const char* next = m_DeployStep == 0 ? "AVANTI:  LA SQUADRA   >" : (vsBot ? "AVANTI:  LE CODE   >" : "AVANTI:  MAPPA E AVVIO   >");
+            const bool can = m_DeployStep == 0 || (inc ? incReady : !m_SelectedSquadIndices.empty());
+            const char* next = m_DeployStep == 0 ? (inc ? "AVANTI:  IL PERSONAGGIO   >" : "AVANTI:  LA SQUADRA   >")
+                : (vsBot ? "AVANTI:  LE CODE   >" : (inc ? "AVANTI:  ALMANACCO E AVVIO   >" : "AVANTI:  MAPPA E AVVIO   >"));
             ImGui::SetCursorScreenPos(ImVec2(x0 + W - 320.0f, yFoot));
             if (Ui::Button(next, ImVec2(320.0f, 46.0f), Ui::Btn::Primary, can)) { ++m_DeployStep; m_DeployMessage.clear(); }
         }

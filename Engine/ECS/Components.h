@@ -321,6 +321,7 @@ namespace SunEngine {
         float weightCapacity = 60.0f;
         float currentWeight = 0.0f;
         float damageTakenMult = 1.0f;   // danni subiti (0.85 = -15%, ordine "Take Cover")
+        float runDamageTakenMult = 1.0f;   // danni subiti per gli oggetti dell'Incursione Profonda (Piastra di Ferro)
         float moraleCombatMult = 1.0f;  // morale (MoraleSystem.h): tiro, mischia e forza x questo (1 / 0.95 / 0.85 / 0.5)
         // Corsa e fiato: mentre si corre la stamina scende (di piu' con piu' peso addosso) e non si rigenera;
         // a stamina finita si e' senza fiato finche' non torna a 20.
@@ -408,6 +409,11 @@ namespace SunEngine {
     };
 
     // Spinta dello zaino energetico (defender): velocita' x mult per timeLeft secondi
+    // Incursione Profonda: velocita' data dagli oggetti della corsa (Stivali da Marcia...)
+    struct RunSpeedComponent {
+        float mult = 1.0f;
+    };
+
     struct SpeedBoostComponent {
         float timeLeft = 0.0f;
         float mult = 1.0f;

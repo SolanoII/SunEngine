@@ -332,6 +332,56 @@ namespace SunEngine {
         bool addedTeam = false;              // il giocatore non aveva squadra: va tolta all'uscita
     };
 
+    // Incursione Profonda (GameLayerIncursion.cpp): corsa di 20 minuti in rovine a stanze generate ogni volta.
+    // Le armi colpiscono da sole; l'esperienza raccolta fa salire di livello e a ogni livello si sceglie un'arma
+    // nuova, un'arma piu' forte o un equipaggiamento. A 20 minuti il sole cade e la corsa finisce.
+    struct IncRunWeapon {
+        int id = 0;
+        int level = 1;
+        float timer = 0.0f;          // ricarica
+        float phase = 0.0f;          // rotazione (schegge), stato acceso/spento
+        bool on = true;
+        std::unordered_map<std::uint32_t, float> hitCd;   // nemico -> attesa prima di colpirlo di nuovo
+    };
+    struct IncPickup {
+        glm::vec3 pos{ 0.0f };
+        float value = 1.0f;
+        int kind = 0;                // 0 esperienza, 1 razione, 2 calamita, 3 scrigno
+        bool flying = false;
+    };
+    struct IncMine { glm::vec3 pos{ 0.0f }; float life = 0.0f; float arm = 0.0f; };
+    struct IncBlast { glm::vec3 pos{ 0.0f }; float delay = 0.0f; float radius = 2.0f; float dmg = 10.0f; };
+    struct IncursionState {
+        bool active = false;
+        int result = 0;              // 0 in corso, 2 caduto, 3 il sole e' caduto
+        std::string charKey, charName;
+        float time = 0.0f;
+        int level = 1;
+        float xp = 0.0f, xpNext = 5.0f;
+        int kills = 0;
+        int pendingLevels = 0;
+        bool choosing = false;       // scelta del livello aperta (il mondo e' fermo)
+        std::vector<int> offer;      // 0..99 armi, 100..199 equipaggiamenti, 200+ ripieghi
+        std::vector<IncRunWeapon> weapons;
+        std::vector<std::pair<int, int>> passives;   // equipaggiamento, livello
+        std::vector<IncPickup> pickups;
+        std::vector<IncMine> mines;
+        std::vector<IncBlast> blasts;
+        float spawnTimer = 0.0f, eliteTimer = 0.0f;
+        int revives = 0;
+        float sunT = -1.0f;          // >= 0: il sole sta cadendo (5 s)
+        float sunBlastTimer = 0.0f;
+        float regenAcc = 0.0f;
+        float baseMaxHp = 100.0f;
+        bool warned = false;
+        int shardsEarned = 0;
+        bool newRecord = false;
+        std::vector<std::string> newAlmanac;   // oggetti visti per la prima volta in questa corsa
+        std::vector<std::string> toasts;       // messaggi brevi in alto (scrigni, rialzato...)
+        float toastTimer = 0.0f;
+        std::set<std::uint32_t> elites;
+    };
+
     // 5v5: ogni giocatore (tu o un'IA) porta la sua squadra; quando l'unita' in campo cade rientra con un'altra.
     enum class VsBotSlotState { Reserve, InField, Fallen };
     struct VsBotSlot {
@@ -759,6 +809,32 @@ namespace SunEngine {
         void GetWaveState(bool& active, float& timer, int& count) const;
         void SetWaveState(bool active, float timer, int count);
         entt::entity SpawnNetVrepigh(const glm::vec3& pos);
+        // Incursione Profonda (GameLayerIncursion.cpp)
+        IncursionState m_Inc;
+        std::vector<TrainedUnit> m_IncBackupRoster;
+        std::vector<int> m_IncBackupSquad;
+        std::string m_IncBackupMap;
+        int m_IncBackupEvent = 2;
+        bool m_IncAlmanacOpen = false;
+        void RenderIncursionCharacters(float x0, float y0, float W, float H);   // schieramento, passo 2: personaggio
+        void RenderIncursionStart(float x0, float y0, float W, float H);        // schieramento, passo 3: almanacco e avvio
+        bool IncursionCharacterReady() const;      // il personaggio scelto e' sbloccato
+        std::string IncursionCharacterName() const;
+        int IncursionAlmanacCount() const;
+        bool StartIncursion();
+        void UpdateIncursion(float deltaTime, const glm::vec3& playerPos);
+        bool IncursionTryRevive();                 // il giocatore e' a terra: Frammento di Solano o fine della corsa
+        void IncursionFinish(int result);
+        void IncursionHit(entt::entity e, float dmg, const glm::vec3& from, bool feel);
+        void IncursionGain(int choice);
+        void IncursionOffer();
+        void IncursionApplyStats();
+        void RenderIncursionHUD();
+        void RenderIncursionLevelUp();
+        void RenderIncursionEnd();
+        void IncursionLeaveToMenu();
+        void EndIncursion();
+        std::string IncursionMapPath() const;
         // PVE-STORY (GameLayerStory.cpp)
         StoryState m_Story;
         std::vector<TrainedUnit> m_StoryBackupRoster;   // il garage, messo da parte durante il capitolo

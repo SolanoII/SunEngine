@@ -35,7 +35,9 @@ namespace SunEngine {
         Parry,          // parata riuscita (pos)
         GuardBreak,     // guardia rotta da un pesante (pos)
         Interrupt,      // attacco interrotto (pos)
-        Text            // scritta che sale (pos, text, color)
+        Text,           // scritta che sale (pos, text, color)
+        Glow,           // punto di luce (pos, scale = dimensione, color, pos2.x = durata se > 0)
+        GroundRing      // anello steso a terra che si allarga (pos, scale = raggio, color)
     };
 
     struct VfxEvent {
