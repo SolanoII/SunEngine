@@ -235,12 +235,33 @@ for z in (-65.75, 65.75):
     block(0, 0, z, 96, 6, 4.5, CONC, 'concrete', out=SHARED, hidden=True)
 for x in (-45.75, 45.75):
     block(x, 0, 0, 3.5, 6, 136, CONC, 'concrete', out=SHARED, hidden=True)
-for x in range(-45, 46, 10):
-    prop('earth_bank', x, 63.9, 180.0, [1.05, 0.8, 0.45], out=SHARED)
-    prop('earth_bank', -x, -63.9, 0.0, [1.05, 0.8, 0.45], out=SHARED)
-for z in range(-60, 61, 10):
-    prop('earth_bank', 44.2, z, -90.0, [1.05, 0.75, 0.42], out=SHARED)
-    prop('earth_bank', -44.2, -z, 90.0, [1.05, 0.75, 0.42], out=SHARED)
+HV = [0.8, 0.74, 0.86, 0.77, 0.83, 0.72, 0.88, 0.79]       # altezze alternate: la cresta non e' un righello
+JY = [0.0, 5.0, -4.0, 7.0, -6.0, 3.0, -2.0, 6.0]            # pezzi un poco girati e sfalsati: niente creste dritte ne' giunture in fila
+JD = [0.0, 1.2, -0.8, 0.6, -1.4, 0.9, -0.4, 1.5]
+
+
+def bank_ring(dist, sx, sy, sz, step, k0=0):
+    """una fila di terrapieni attorno alla mappa, a `dist` dal bordo (0 = quelli che coprono i muri invisibili)"""
+    for side in range(4):
+        horiz = side < 2
+        sgn = 1 if side in (0, 2) else -1
+        half = 48.0 if horiz else 68.0
+        n = int((half + dist + 6) // step) + 1
+        for k in range(-n, n + 1):
+            i = k + k0 + side * 3
+            u = k * step + (step * 0.3 if (i % 2) else 0.0)
+            h = sy * HV[i % 8] / 0.8
+            d = dist + JD[i % 8] * (0.3 if dist == 0 else 1.0)
+            if horiz:
+                prop('earth_bank', u, sgn * (63.9 + d), (180.0 if sgn > 0 else 0.0) + JY[i % 8], [sx, h, sz], out=SHARED)
+            else:
+                prop('earth_bank', sgn * (44.2 + d), u, (-90.0 if sgn > 0 else 90.0) + JY[i % 8], [sx, h * 0.95, sz], out=SHARED)
+
+
+bank_ring(0.0, 1.2, 0.8, 0.45, 8.5)
+# oltre il bordo: colline di terra sempre piu' grandi verso la nebbia, sopra il terreno che continua ("skirt")
+bank_ring(9.0, 2.2, 1.25, 0.9, 15.0, 1)
+bank_ring(22.0, 3.4, 1.8, 1.4, 23.0, 2)
 
 
 # ------------------------------------------------------------------ simmetria e scrittura
@@ -257,7 +278,7 @@ data = {
     'name': 'Trincee di Solemnace (5 contro 5)',
     'comment': "Generata da Tools/MapForge/battlefield.py (non modificare a mano: rilancia lo script). Simmetrica (rotazione di 180 gradi). "
                "player_spawn_points = squadra 0 (base a +z), enemy_spawn_points = squadra 1 (base a -z).",
-    'terrain': {'size': [96.0, 1.0, 136.0], 'color': [0.16, 0.13, 0.1, 1.0]},
+    'terrain': {'size': [96.0, 1.0, 136.0], 'color': [0.16, 0.13, 0.1, 1.0], 'skirt': 60.0},
     'scatter_props': False,
     'player_spawn_points': [[-8, 0, 60], [-4, 0, 62], [0, 0, 60], [4, 0, 62], [8, 0, 60]],
     'enemy_spawn_points': [[8, 0, -60], [4, 0, -62], [0, 0, -60], [-4, 0, -62], [-8, 0, -60]],

@@ -15,7 +15,8 @@ La mappa e' simmetrica (rotazione di 180 gradi): si disegna la meta' della squad
 - casamatta di cemento su un rialzo con feritoia, porta e tetto; nido di mitragliatrice di sacchi
 - terra di nessuno: due file di reticolati con varchi, cavalli di frisia, crateri (`crater`), alberi morti, croci,
   rovina della fattoria al centro
-- bordi: muri invisibili (`"hidden": true`) coperti da terrapieni
+- bordi: muri invisibili (`"hidden": true`) coperti da terrapieni; oltre il bordo il terreno continua (`skirt`) con due
+  file di colline di terra sempre piu' grandi verso la nebbia, cosi' non si vede mai il vuoto
 
 ## Formato
 
@@ -23,6 +24,7 @@ La mappa e' simmetrica (rotazione di 180 gradi): si disegna la meta' della squad
 |---|---|
 | `{"type": "block", ...}` | collisione + navmesh; `material` sceglie la superficie, `"hidden": true` la nasconde |
 | `{"type": "prop", "model": "crater", "position": [x, y, z], "yaw": 90, "scale": 1.2}` | solo da vedere: `Models/Props/<model>.glb`, base nel punto dato; `scale` numero o `[x, y, z]` |
+| `"terrain": {..., "skirt": 60}` | anello di terreno fuori dai bordi, solo da vedere (niente navmesh) |
 | `"scatter_props": false` | niente reticolati/croci sparsi a caso (la mappa li mette gia' a mano) |
 
 I blocchi di sacchi, terrapieni bassi e tronchi vengono comunque vestiti dai prop (`Sandbox/GameLayerProps.cpp`), che

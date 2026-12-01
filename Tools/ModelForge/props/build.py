@@ -681,9 +681,11 @@ def build_crater():
 
 def build_earth_bank():
     """scarpata di terra lunga 10 m, profonda 7, alta 3.8 (argini davanti alle trincee e ai bordi della mappa; nel gioco si
-    scala). Terra ammucchiata a zolle irregolari (rumore di Perlin, niente onde regolari), testate chiuse, dietro verticale."""
+    scala). Terra ammucchiata a zolle irregolari (rumore di Perlin, niente onde regolari); alle due estremita' la terra
+    scende a zero (niente testate piatte: i pezzi accostati fanno una cresta continua), dietro verticale."""
     from mathutils import noise, Vector
     nu, nv, L_, D, H = 90, 48, 10.0, 7.0, 3.8
+    TAPER = 1.3
     def surf(i, j):
         x = -L_ / 2 + L_ * i / nu; t = j / nv
         y = -D / 2 + D * t
@@ -692,22 +694,20 @@ def build_earth_bank():
                  + 0.1 * noise.noise(Vector((x * 1.6, y * 1.6, 2.3)))
                  + 0.035 * noise.noise(Vector((x * 5.0, y * 5.0, 4.1))))
         h = prof + lumps * min(1.0, t * 2.2)                 # al piede la terra si posa a filo del terreno
-        return (x, y, max(h, 0.0) - 0.05)
+        e = min(1.0, (L_ / 2 - abs(x)) / TAPER)               # estremita': la terra scende a zero
+        e = e * e * (3 - 2 * e)
+        return (x, y, max(h * e, 0.0) - 0.05)
     top = grid_surface('Bank', surf, nu, nv)
-    back = box('BankBack', (0, D / 2 - 0.1, H / 2), (L_, 0.2, H))
-    # testate chiuse: dove l'argine finisce (ai varchi, in fondo ai tratti) si vede la sezione piena di terra,
-    # non il bordo sottile della superficie che sembrava un nastro sospeso
-    caps = []
-    for i, sgn in ((0, -1), (nu, 1)):
-        prof = [surf(i, j) for j in range(nv + 1)]
-        x = prof[0][0]
-        V = [(x, p[1], p[2]) for p in prof] + [(x, D / 2, -0.05), (x, -D / 2, -0.05)]
-        F = [tuple(range(len(V))) if sgn > 0 else tuple(reversed(range(len(V))))]
-        cap = link(f'BankCap{i}', V, F)
-        activate(cap); bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT')
-        bpy.ops.mesh.quads_convert_to_tris(ngon_method='CLIP'); bpy.ops.object.mode_set(mode='OBJECT')
-        caps.append(cap)
-    finish('earth_bank', {'Bank': [top, back] + caps}, {'Bank': 1024}, bump_dist=0.03)
+    # dietro: parete verticale che segue la cresta (anche lei scende alle estremita')
+    V, F = [], []
+    for i in range(nu + 1):
+        p = surf(i, nv)
+        V += [(p[0], p[1], -0.05), (p[0], p[1], p[2])]
+    for i in range(nu):
+        a = 2 * i
+        F.append((a, a + 2, a + 3, a + 1))
+    back = link('BankBack', V, F)
+    finish('earth_bank', {'Bank': [top, back]}, {'Bank': 1024}, bump_dist=0.03)
 
 
 def build_duckboard():

@@ -206,6 +206,22 @@ namespace SunEngine {
             scene.GetRegistry().get<SurfaceMaterialComponent>(terrain).id = Surface_Mud;   // fango, crateri, pozzanghere
             navBuilder.AddPlane(glm::vec3(0.0f, 0.0f, 0.0f), size);
             terrainSize = size;
+            // "skirt": anello di terreno fuori dai bordi (solo da vedere, niente navmesh): oltre i terrapieni del bordo
+            // si vede terra che continua fino alla nebbia, non il vuoto. Quattro strisce, ognuna piu' piccola del terreno
+            // vero (il gioco riconosce il terreno come il blocco di fango piu' grande).
+            const float skirt = t.value("skirt", 0.0f);
+            if (skirt > 0.0f) {
+                const float W = size.x + 2.0f * skirt;
+                const glm::vec3 strips[4][2] = {
+                    { { 0.0f, -0.5f, size.z * 0.5f + skirt * 0.5f }, { W, size.y, skirt } },
+                    { { 0.0f, -0.5f, -size.z * 0.5f - skirt * 0.5f }, { W, size.y, skirt } },
+                    { { size.x * 0.5f + skirt * 0.5f, -0.5f, 0.0f }, { skirt, size.y, size.z } },
+                    { { -size.x * 0.5f - skirt * 0.5f, -0.5f, 0.0f }, { skirt, size.y, size.z } } };
+                for (const auto& s : strips) {
+                    const entt::entity e = CreateBlock(scene, s[0], s[1], color);
+                    scene.GetRegistry().get<SurfaceMaterialComponent>(e).id = Surface_Mud;
+                }
+            }
         }
 
         // Punti Spawn Giocatore
