@@ -7133,6 +7133,8 @@ namespace SunEngine {
         else if (clickedNav == 1) {
             m_GameState = GameState::MainMenu;
             m_CurrentTab = MenuTab::Deployment;
+            m_DeployStep = 0;   // lo schieramento riparte dalla modalita'
+            m_DeployMessage.clear();
             if (!m_SelectedSquadIndices.empty() && m_SelectedSquadIndices[0] < static_cast<int>(m_PlayerRoster.size())) {
                 ApplyUnitVisuals(m_PlayerRoster[m_SelectedSquadIndices[0]]);
             }
@@ -9005,224 +9007,340 @@ namespace SunEngine {
         ImGui::End();
     }
 
+    // Schieramento in tre passi, uno per schermata: 1 modalita', 2 squadra, 3 coda (Vs Bot) o mappa e avvio.
+    // In fondo al centro resta libera la linguetta della squadra in rete (RenderPartyPanel).
     void GameLayer::RenderDeploymentUI() {
-        GLFWwindow* window = glfwGetCurrentContext();
         ImGuiIO& io = ImGui::GetIO();
+        const bool squadMatch = NetSquadMatchAvailable();
+        const bool vsBot = m_SelectedEventIndex == 4;
+        m_DeployStep = std::clamp(m_DeployStep, 0, 2);
+        if (m_SelectedSquadIndices.empty() && m_DeployStep > 1) m_DeployStep = 1;
 
-        ImGui::SetNextWindowPos(ImVec2(20.0f, 80.0f));
-        ImGui::SetNextWindowSize(ImVec2(320, io.DisplaySize.y - 100.0f));
-        ImGui::Begin("TERMINALE MISSIONI", nullptr, ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_NoMove);
+        const float top = 60.0f;
+        ImGui::SetNextWindowPos(ImVec2(0.0f, top));
+        ImGui::SetNextWindowSize(ImVec2(io.DisplaySize.x, io.DisplaySize.y - top));
+        ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(0.0f, 0.0f));
+        ImGui::PushStyleVar(ImGuiStyleVar_WindowBorderSize, 0.0f);
+        ImGui::Begin("##SCHIERAMENTO", nullptr, ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_NoMove |
+            ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoBackground | ImGuiWindowFlags_NoBringToFrontOnFocus | ImGuiWindowFlags_NoScrollbar |
+            ImGuiWindowFlags_NoScrollWithMouse);
+        ImGui::PopStyleVar(2);
+        ImDrawList* dl = ImGui::GetWindowDrawList();
+        Ui::Backdrop(dl, ImVec2(0.0f, top), io.DisplaySize);
 
-        ImGui::TextColored(ImVec4(0.95f, 0.77f, 0.36f, 1.0f), "1. SELEZIONA MAPPA TARGET");
+        const float W = std::min(1120.0f, io.DisplaySize.x - 60.0f);
+        const float x0 = std::floor((io.DisplaySize.x - W) * 0.5f);
+        const float yTop = top + 18.0f;
+        const float yFoot = io.DisplaySize.y - 64.0f - 50.0f;   // riga dei pulsanti INDIETRO / AVANTI, sopra la linguetta della squadra
 
-        // id del file mappa (non cambiarli: il profilo salva l'id) e nome mostrato
-        const char* defaultMaps[] = { "warzone_sector4", "vaulting_test" };
-        const char* defaultMapLabels[] = { "Vespera IV - Terza Serra", "Testing Lobby (vault + campo da tiro)" };
-        static int selectedMapComboIdx = -1;
-        if (selectedMapComboIdx < 0) {   // prima apertura: allinea alla mappa salvata nel profilo
-            selectedMapComboIdx = 0;
-            for (int i = 0; i < 2; ++i) if (m_SelectedMapId == defaultMaps[i]) selectedMapComboIdx = i;
-        }
-
-        if (ImGui::BeginCombo("Mappa Predefinita", defaultMapLabels[selectedMapComboIdx])) {
-            for (int i = 0; i < 2; ++i) {
-                bool isSelected = (selectedMapComboIdx == i);
-                if (ImGui::Selectable(defaultMapLabels[i], isSelected)) {
-                    selectedMapComboIdx = i;
-                    m_SelectedMapId = defaultMaps[i];
-                }
-                if (isSelected) ImGui::SetItemDefaultFocus();
-            }
-            ImGui::EndCombo();
-        }
-        if (ImGui::IsItemHovered()) {
-            ImGui::SetTooltip("Mappa: %s", defaultMaps[selectedMapComboIdx]);
-        }
-
-        char customMapBuf[64];
-        std::snprintf(customMapBuf, sizeof(customMapBuf), "%s", m_SelectedMapId.c_str());
-        if (ImGui::InputText("ID Mappa Custom", customMapBuf, IM_ARRAYSIZE(customMapBuf))) {
-            m_SelectedMapId = customMapBuf;
-        }
-
-        ImGui::Spacing(); ImGui::Separator(); ImGui::Spacing();
-
-        ImGui::TextColored(ImVec4(0.95f, 0.77f, 0.36f, 1.0f), "2. MODALITA' DI GIOCO");
-
-        const char* events[] = {
-            "Difesa della pietra (ondata Vrepighs)",
-            "Recupero Dati (Divoratori)",   // nascosta per ora: non compare nella lista
-            "Incursione Profonda",
-            "SANDBOX (Esplorazione Libera)",
-            "VS BOT (5 contro 5)"
+        auto text = [](ImDrawList* d, ImFont* f, ImVec2 p, const ImVec4& c, const char* s, float wrap = 0.0f) {
+            d->AddText(f, f->FontSize, p, Ui::U32(c), s, nullptr, wrap);
+        };
+        auto textH = [](ImFont* f, const char* s, float wrap) { return f->CalcTextSizeA(f->FontSize, FLT_MAX, wrap, s).y; };
+        // scheda cliccabile: fondo, bordo d'oro se scelta; ritorna true al clic
+        auto card = [](ImDrawList* d, const char* id, ImVec2 a, ImVec2 size, bool selected, bool enabled, const ImVec4& accent) {
+            ImGui::SetCursorScreenPos(a);
+            ImGui::BeginDisabled(!enabled);
+            const bool clicked = ImGui::InvisibleButton(id, size);
+            const bool hov = enabled && ImGui::IsItemHovered();
+            ImGui::EndDisabled();
+            const ImVec2 b(a.x + size.x, a.y + size.y);
+            ImU32 fill = selected ? IM_COL32(40, 31, 16, 240) : (hov ? IM_COL32(28, 24, 20, 240) : IM_COL32(16, 14, 18, 230));
+            if (!enabled) fill = IM_COL32(12, 11, 13, 200);
+            const ImU32 edge = selected ? Ui::U32(accent) : (hov ? Ui::U32(accent, 0.6f) : Ui::U32(Ui::Col::Steel, enabled ? 0.9f : 0.4f));
+            Ui::ChamferRect(d, a, b, 14.0f, fill, edge, selected ? 2.0f : 1.0f);
+            if (selected) d->AddRectFilled(ImVec2(a.x + 1.0f, a.y + 1.0f), ImVec2(a.x + 5.0f, b.y - 15.0f), Ui::U32(accent));
+            return clicked && enabled;
         };
 
-        for (int i = 0; i < 5; ++i) {
-            if (i == 1) continue;   // Recupero Dati: tolta dalla lista per ora
-            if (i == 0) continue;   // la sopravvivenza ora e' nella PVE-STORY (Primo Incontro), fuori dalle squadre
-            bool isSelected = (m_SelectedEventIndex == i);
-            if (isSelected) ImGui::PushStyleColor(ImGuiCol_Header, ImVec4(0.88f, 0.52f, 0.24f, 1.0f));
+        // ---- squadra: punti e code in cui entra (servono a piu' passi) ----
+        const int squadPoints = CalculateSquadPoints();
+        const int squadUnits = static_cast<int>(m_SelectedSquadIndices.size());
+        const std::string capProblem = SquadTypeCapProblem();
+        int queuesOk = 0;
+        for (const auto& t : kVsBotTiers) queuesOk += (VsBotEligible(squadPoints, squadUnits, t) && capProblem.empty()) ? 1 : 0;
 
-            if (ImGui::Selectable(events[i], isSelected)) {
-                m_SelectedEventIndex = i;
-            }
-            if (ImGui::IsItemHovered()) {
-                ImGui::SetTooltip("%s", events[i]);
-            }
+        struct ModeInfo { int idx; const char* name; const char* tag; const char* desc; };
+        static const ModeInfo kModes[] = {
+            { 4, "VS BOT", "5 CONTRO 5",
+              "Tu e 4 alleati IA contro 5 avversari IA sulle Trincee di Solemnace. Vince chi elimina la squadra avversaria; "
+              "dopo 10 minuti vince chi ha piu' punti in campo. Se cadi, rientri con un'altra unita' della squadra." },
+            { 3, "SANDBOX", "ESPLORAZIONE LIBERA",
+              "Nessun nemico e nessun evento a tempo, sulla mappa che scegli. Per provare movimento, vaulting, armi e mappe." },
+            { 2, "INCURSIONE PROFONDA", "MISSIONE",
+              "Missione sulla mappa che scegli con la tua squadra. Per ora si gioca come il Sandbox." },
+        };
+        const char* modeName = "-";
+        for (const auto& m : kModes) if (m.idx == m_SelectedEventIndex) modeName = m.name;
 
-            if (isSelected) ImGui::PopStyleColor();
-        }
+        // mappe per Sandbox e Incursione (l'id e' quello del file: lo salva il profilo)
+        static const char* kMapIds[] = { "warzone_sector4", "vaulting_test" };
+        static const char* kMapNames[] = { "Vespera IV - Terza Serra", "Testing Lobby" };
+        static const char* kMapDesc[] = { "La piattaforma orbitale caduta, le serre, la linea della milizia.",
+                                          "Ostacoli da scavalcare e campo da tiro." };
+        std::string mapName = m_SelectedMapId;
+        for (int i = 0; i < 2; ++i) if (m_SelectedMapId == kMapIds[i]) mapName = kMapNames[i];
 
-        ImGui::Spacing(); ImGui::Separator(); ImGui::Spacing();
-
-        if (m_SelectedEventIndex == 4) {
-            ImGui::TextColored(ImVec4(0.95f, 0.77f, 0.36f, 1.0f), "[VS BOT - 5 CONTRO 5]");
-            ImGui::TextWrapped("La tua squadra (fino a 5 unita', completata da alleati IA) contro 5 bot su 'Trincee di "
-                "Solemnace'. Vince chi elimina la squadra avversaria; dopo 10 minuti vince chi ha piu' punti in campo. "
-                "Se cadi prendi il controllo di un alleato vivo. Scegli la coda nel pannello di destra.");
-        }
-        else if (m_SelectedEventIndex == 3) {
-            ImGui::TextColored(ImVec4(0.50f, 0.74f, 0.44f, 1.0f), "[MODALITA' SANDBOX]");
-            ImGui::TextWrapped("Entrerai nella mappa '%s' senza nemici o eventi temporizzati. Ideale per testare il movimento, il vaulting, le armi e l'architettura.", m_SelectedMapId.c_str());
-        }
-        else {
-            ImGui::TextWrapped("Seleziona una missione per schierare la tua squadra nella simulazione fisica di Solemnace.");
-        }
-
-        ImGui::End();
-
-        ImGui::SetNextWindowPos(ImVec2(360.0f, 80.0f));
-        ImGui::SetNextWindowSize(ImVec2(380, io.DisplaySize.y - 100.0f));
-        ImGui::Begin("SELEZIONE COMPONENTI SQUADRA", nullptr, ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_NoMove);
-
-        int squadPoints = CalculateSquadPoints();
-        // Nessun limite di unita': ogni unita' e' un rientro in partita. Limiti: i punti e il massimo per tipo.
-        ImGui::Text("Punti Battaglia: %d / %d   (unita': %d)", squadPoints, MAX_SQUAD_POINTS,
-            static_cast<int>(m_SelectedSquadIndices.size()));
-        ImGui::TextDisabled("Ogni unita' in squadra e' un rientro in partita.");
-        ImGui::ProgressBar(static_cast<float>(squadPoints) / static_cast<float>(MAX_SQUAD_POINTS), ImVec2(-1, 15), "");
-        ImGui::Separator(); ImGui::Spacing();
-
-        for (int i = 0; i < static_cast<int>(m_PlayerRoster.size()); ++i) {
-            auto it = std::find(m_SelectedSquadIndices.begin(), m_SelectedSquadIndices.end(), i);
-            bool isInSquad = (it != m_SelectedSquadIndices.end());
-
-            const auto* unitBpForCost = BlueprintManager::Get().GetUnit(m_PlayerRoster[i].blueprintId);
-            const int cost = unitBpForCost ? m_PlayerRoster[i].CalculateBattlePoints() : 0;   // punti battaglia (unita' + equipaggiamento)
-
-            std::string label = m_PlayerRoster[i].customName + " [" + std::to_string(cost) + " Pti]";
-
-            if (isInSquad) ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(0.20f, 0.34f, 0.17f, 0.9f));
-            else ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(0.20f, 0.20f, 0.20f, 0.6f));
-
-            const int64_t rebuildLeft = RebuildSecondsLeft(m_PlayerRoster[i]);
-            std::string btnText = isInSquad ? "[IN SQUADRA] " + label : "[RISERVA] " + label;
-            if (rebuildLeft > 0) {   // personaggio speciale caduto: non si schiera finche' non e' ricostruito
-                btnText = "[RICOSTRUZIONE " + std::to_string(rebuildLeft / 60) + ":" + (rebuildLeft % 60 < 10 ? "0" : "") + std::to_string(rebuildLeft % 60) + "] " + label;
-                if (isInSquad && m_SelectedSquadIndices.size() > 1) { m_SelectedSquadIndices.erase(it); isInSquad = false; }
-                ImGui::BeginDisabled();
-                Ui::PlainButton(btnText.c_str(), ImVec2(-1, 40));
-                ImGui::EndDisabled();
-                if (ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled))
-                    ImGui::SetTooltip("Personaggio speciale caduto: si ricostruisce col tempo, oppure subito pagando energia (Garage).");
-                ImGui::PopStyleColor();
-                continue;
-            }
-            if (Ui::PlainButton(btnText.c_str(), ImVec2(-1, 40))) {
-                if (isInSquad) {
-                    if (m_SelectedSquadIndices.size() > 1) {
-                        m_SelectedSquadIndices.erase(it);
-                    }
+        // ---- barra dei passi ----
+        {
+            const char* labels[3] = { "MODALITA'", "SQUADRA", vsBot ? "CODA" : "MAPPA E AVVIO" };
+            char sum[3][96];
+            std::snprintf(sum[0], sizeof(sum[0]), "%s", modeName);
+            std::snprintf(sum[1], sizeof(sum[1]), "%d unita'  -  %d punti", squadUnits, squadPoints);
+            if (vsBot) std::snprintf(sum[2], sizeof(sum[2]), queuesOk == 1 ? "1 coda disponibile su 3" : "%d code disponibili su 3", queuesOk);
+            else std::snprintf(sum[2], sizeof(sum[2]), "%s", mapName.c_str());
+            const float gap = 12.0f, sw = (W - 2.0f * gap) / 3.0f, sh = 62.0f;
+            for (int i = 0; i < 3; ++i) {
+                const ImVec2 a(x0 + i * (sw + gap), yTop), b(a.x + sw, a.y + sh);
+                const bool cur = i == m_DeployStep, done = i < m_DeployStep;
+                const bool reachable = i < 2 || squadUnits > 0;
+                ImGui::SetCursorScreenPos(a);
+                char id[16]; std::snprintf(id, sizeof(id), "##step%d", i);
+                if (ImGui::InvisibleButton(id, ImVec2(sw, sh)) && reachable) { m_DeployStep = i; m_DeployMessage.clear(); }
+                const bool hov = ImGui::IsItemHovered() && reachable && !cur;
+                const ImVec4 acc = cur ? Ui::Col::Gold : (done ? Ui::Col::Brass : Ui::Col::Steel);
+                Ui::ChamferRect(dl, a, b, 10.0f, cur ? IM_COL32(40, 31, 16, 240) : (hov ? IM_COL32(28, 24, 20, 235) : IM_COL32(14, 13, 15, 220)),
+                                Ui::U32(acc, cur ? 1.0f : 0.8f), cur ? 2.0f : 1.0f);
+                // numero nel cerchio
+                const ImVec2 c(a.x + 30.0f, a.y + sh * 0.5f);
+                dl->AddCircleFilled(c, 16.0f, cur ? Ui::U32(Ui::Col::Gold) : IM_COL32(0, 0, 0, 0));
+                dl->AddCircle(c, 16.0f, Ui::U32(acc), 0, 1.5f);
+                char num[4]; std::snprintf(num, sizeof(num), "%d", i + 1);
+                ImFont* fn = Ui::FontStrong();
+                const ImVec2 ns = fn->CalcTextSizeA(fn->FontSize, FLT_MAX, 0.0f, num);
+                text(dl, fn, ImVec2(c.x - ns.x * 0.5f, c.y - ns.y * 0.5f), cur ? ImVec4(0.08f, 0.06f, 0.03f, 1.0f) : acc, num);
+                ImFont* fh = Ui::FontHeading(); ImFont* fs = Ui::FontSmall();
+                text(dl, fh, ImVec2(a.x + 58.0f, a.y + 9.0f), cur ? Ui::Col::Bone : (done ? Ui::Col::Bone : Ui::Col::Ash), labels[i]);
+                if (done || cur) text(dl, fs, ImVec2(a.x + 58.0f, a.y + 13.0f + fh->FontSize), done ? Ui::Col::Gold : Ui::Col::Ash, sum[i]);
+                else text(dl, fs, ImVec2(a.x + 58.0f, a.y + 13.0f + fh->FontSize), Ui::Col::Steel, i == 2 && squadUnits == 0 ? "prima scegli la squadra" : "-");
+                if (i < 2) {   // freccia fra i passi
+                    const float mx = b.x + gap * 0.5f, my = a.y + sh * 0.5f;
+                    dl->AddTriangleFilled(ImVec2(mx - 3.0f, my - 6.0f), ImVec2(mx - 3.0f, my + 6.0f), ImVec2(mx + 4.0f, my), Ui::U32(Ui::Col::Brass, 0.8f));
                 }
-                else {
-                    int sameType = 0;
-                    for (int idx : m_SelectedSquadIndices)
-                        if (idx >= 0 && idx < static_cast<int>(m_PlayerRoster.size()) && m_PlayerRoster[idx].blueprintId == m_PlayerRoster[i].blueprintId) ++sameType;
-                    const int maxType = unitBpForCost ? unitBpForCost->max_per_squad : 5;
-                    if (sameType >= maxType) {
-                        SUN_CORE_WARN("Massimo {0} unita' di tipo {1} per squadra", maxType, unitBpForCost ? unitBpForCost->displayName : m_PlayerRoster[i].blueprintId);
-                    }
-                    else if (squadPoints + cost <= MAX_SQUAD_POINTS) {
-                        m_SelectedSquadIndices.push_back(i);
+            }
+        }
+
+        const float yBody = yTop + 62.0f + 26.0f;
+        const float bodyH = yFoot - yBody - 14.0f;
+        ImGui::SetCursorScreenPos(ImVec2(x0, yBody));
+
+        // ======================= 1. MODALITA' =======================
+        if (m_DeployStep == 0) {
+            text(dl, Ui::FontTitle(), ImVec2(x0, yBody), Ui::Col::Bone, "SCEGLI LA MODALITA'");
+            float y = yBody + Ui::FontTitle()->FontSize + 10.0f;
+            if (squadMatch) {
+                const char* note = m_Party.IsLeader()
+                    ? "Sei il capo squadra: la modalita' che scegli vale per tutti i compagni."
+                    : "In squadra modalita', mappa e coda le sceglie il capo. Tu scegli solo le tue unita' al passo 2.";
+                text(dl, Ui::FontBody(), ImVec2(x0, y), Ui::Col::Phosphor, note, W);
+                y += textH(Ui::FontBody(), note, W) + 10.0f;
+            }
+            const float gap = 18.0f, cw = (W - 2.0f * gap) / 3.0f, ch = std::min(300.0f, bodyH - (y - yBody));
+            for (int i = 0; i < 3; ++i) {
+                const ModeInfo& m = kModes[i];
+                const ImVec2 a(x0 + i * (cw + gap), y);
+                const bool sel = m_SelectedEventIndex == m.idx;
+                char id[24]; std::snprintf(id, sizeof(id), "##mode%d", m.idx);
+                if (card(dl, id, a, ImVec2(cw, ch), sel, true, Ui::Col::Gold)) m_SelectedEventIndex = m.idx;
+                if (ImGui::IsItemHovered() && ImGui::IsMouseDoubleClicked(ImGuiMouseButton_Left)) { m_SelectedEventIndex = m.idx; m_DeployStep = 1; }
+                Ui::EclipseSigil(dl, ImVec2(a.x + cw - 44.0f, a.y + 44.0f), 22.0f, Ui::U32(sel ? Ui::Col::Gold : Ui::Col::Steel), sel ? 0.9f : 0.5f);
+                float ty = a.y + 22.0f;
+                text(dl, Ui::FontSmall(), ImVec2(a.x + 24.0f, ty), sel ? Ui::Col::Gold : Ui::Col::Brass, m.tag);
+                ty += Ui::FontSmall()->FontSize + 4.0f;
+                text(dl, Ui::FontTitle(), ImVec2(a.x + 24.0f, ty), Ui::Col::Bone, m.name, cw - 94.0f);
+                ty += textH(Ui::FontTitle(), m.name, cw - 94.0f) + 14.0f;
+                text(dl, Ui::FontRead(), ImVec2(a.x + 24.0f, ty), sel ? Ui::Col::Bone : Ui::Col::Ash, m.desc, cw - 48.0f);
+                if (sel) text(dl, Ui::FontSmall(), ImVec2(a.x + 24.0f, a.y + ch - 30.0f), Ui::Col::Gold, "SCELTA");
+            }
+        }
+
+        // ======================= 2. SQUADRA =======================
+        else if (m_DeployStep == 1) {
+            text(dl, Ui::FontTitle(), ImVec2(x0, yBody), Ui::Col::Bone, "SCEGLI LA SQUADRA");
+            const char* hint = "Clicca un'unita' per metterla in squadra o toglierla. Ogni unita' e' un rientro in partita: entra per prima la prima della lista.";
+            const float hy = yBody + Ui::FontTitle()->FontSize + 8.0f;
+            const float leftW = std::floor(W * 0.60f);
+            text(dl, Ui::FontBody(), ImVec2(x0, hy), Ui::Col::Ash, hint, leftW);
+            const float listY = hy + textH(Ui::FontBody(), hint, leftW) + 12.0f;
+            const float listH = yFoot - 14.0f - listY;
+
+            // --- elenco del garage ---
+            ImGui::SetCursorScreenPos(ImVec2(x0, listY));
+            ImGui::PushStyleColor(ImGuiCol_ChildBg, ImVec4(0, 0, 0, 0));
+            ImGui::BeginChild("##deployroster", ImVec2(leftW, listH), false);
+            ImDrawList* ld = ImGui::GetWindowDrawList();
+            const float rowH = 60.0f, rowW = leftW - 14.0f;
+            for (int i = 0; i < static_cast<int>(m_PlayerRoster.size()); ++i) {
+                const TrainedUnit& u = m_PlayerRoster[i];
+                auto it = std::find(m_SelectedSquadIndices.begin(), m_SelectedSquadIndices.end(), i);
+                const bool inSquad = it != m_SelectedSquadIndices.end();
+                const int order = inSquad ? static_cast<int>(it - m_SelectedSquadIndices.begin()) : -1;
+                const auto* bp = BlueprintManager::Get().GetUnit(u.blueprintId);
+                const int cost = bp ? u.CalculateBattlePoints() : 0;
+                const int64_t rebuildLeft = RebuildSecondsLeft(u);
+                if (rebuildLeft > 0 && inSquad && m_SelectedSquadIndices.size() > 1) { m_SelectedSquadIndices.erase(it); continue; }
+
+                const ImVec2 a = ImGui::GetCursorScreenPos(), b(a.x + rowW, a.y + rowH);
+                char id[24]; std::snprintf(id, sizeof(id), "##unit%d", i);
+                const bool enabled = rebuildLeft <= 0;
+                ImGui::BeginDisabled(!enabled);
+                const bool clicked = ImGui::InvisibleButton(id, ImVec2(rowW, rowH));
+                const bool hov = ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled);
+                ImGui::EndDisabled();
+                const ImVec4 acc = inSquad ? Ui::Col::Verdigris : Ui::Col::Steel;
+                Ui::ChamferRect(ld, a, b, 10.0f, inSquad ? IM_COL32(22, 34, 20, 235) : (hov && enabled ? IM_COL32(28, 24, 20, 235) : IM_COL32(16, 14, 18, 225)),
+                                Ui::U32(hov && enabled ? Ui::Col::Gold : acc, enabled ? 0.9f : 0.4f), inSquad ? 1.5f : 1.0f);
+                ld->AddRectFilled(ImVec2(a.x + 1.0f, a.y + 1.0f), ImVec2(a.x + 7.0f, b.y - 1.0f), ImGui::ColorConvertFloat4ToU32(ImVec4(u.armorColor.r, u.armorColor.g, u.armorColor.b, 1.0f)));
+                const float alpha = enabled ? 1.0f : 0.5f;
+                ImFont* fN = Ui::FontStrong(); ImFont* fS = Ui::FontSmall();
+                ld->AddText(fN, fN->FontSize, ImVec2(a.x + 20.0f, a.y + 9.0f), Ui::U32(Ui::Col::Bone, alpha), u.customName.c_str());
+                char cls[128];
+                std::snprintf(cls, sizeof(cls), "%s   -   massimo %d per squadra", bp ? bp->displayName.c_str() : u.blueprintId.c_str(), bp ? bp->max_per_squad : 5);
+                ld->AddText(fS, fS->FontSize, ImVec2(a.x + 20.0f, a.y + 13.0f + fN->FontSize), Ui::U32(Ui::Col::Ash, alpha), cls);
+                // punti a destra, stato accanto
+                char pts[32]; std::snprintf(pts, sizeof(pts), "%d PTI", cost);
+                const ImVec2 ps = fN->CalcTextSizeA(fN->FontSize, FLT_MAX, 0.0f, pts);
+                ld->AddText(fN, fN->FontSize, ImVec2(b.x - 18.0f - ps.x, a.y + (rowH - ps.y) * 0.5f), Ui::U32(Ui::Col::Gold, alpha), pts);
+                char st[48]; ImVec4 stc = Ui::Col::Ash;
+                if (!enabled) { std::snprintf(st, sizeof(st), "RICOSTRUZIONE %lld:%02lld", static_cast<long long>(rebuildLeft / 60), static_cast<long long>(rebuildLeft % 60)); stc = Ui::Col::Ember; }
+                else if (order == 0) { std::snprintf(st, sizeof(st), "1  -  ENTRA PER PRIMA"); stc = Ui::Col::Verdigris; }
+                else if (inSquad) { std::snprintf(st, sizeof(st), "%d  -  IN SQUADRA", order + 1); stc = Ui::Col::Verdigris; }
+                else std::snprintf(st, sizeof(st), "RISERVA");
+                const ImVec2 ss = fS->CalcTextSizeA(fS->FontSize, FLT_MAX, 0.0f, st);
+                ld->AddText(fS, fS->FontSize, ImVec2(b.x - 40.0f - ps.x - ss.x, a.y + (rowH - ss.y) * 0.5f), Ui::U32(stc, alpha), st);
+                if (!enabled && hov) ImGui::SetTooltip("Personaggio speciale caduto: si ricostruisce col tempo, oppure subito pagando energia (Garage).");
+                ImGui::Dummy(ImVec2(1.0f, 6.0f));
+
+                if (clicked) {
+                    m_DeployMessage.clear();
+                    if (inSquad) {
+                        if (m_SelectedSquadIndices.size() > 1) m_SelectedSquadIndices.erase(it);
+                        else m_DeployMessage = "Serve almeno un'unita' in squadra.";
                     }
                     else {
-                        SUN_CORE_WARN("Punti Squadra insufficienti! Limite: {0}", MAX_SQUAD_POINTS);
+                        int sameType = 0;
+                        for (int idx : m_SelectedSquadIndices)
+                            if (idx >= 0 && idx < static_cast<int>(m_PlayerRoster.size()) && m_PlayerRoster[idx].blueprintId == u.blueprintId) ++sameType;
+                        const int maxType = bp ? bp->max_per_squad : 5;
+                        if (sameType >= maxType) m_DeployMessage = "Massimo " + std::to_string(maxType) + " " + (bp ? bp->displayName : u.blueprintId) + " per squadra.";
+                        else if (squadPoints + cost > MAX_SQUAD_POINTS) m_DeployMessage = "Punti insufficienti: la squadra puo' valere al massimo " + std::to_string(MAX_SQUAD_POINTS) + " punti.";
+                        else m_SelectedSquadIndices.push_back(i);
                     }
+                    if (!m_SelectedSquadIndices.empty() && m_SelectedSquadIndices[0] < static_cast<int>(m_PlayerRoster.size()))
+                        ApplyUnitVisuals(m_PlayerRoster[m_SelectedSquadIndices[0]]);
                 }
+            }
+            ImGui::EndChild();
+            ImGui::PopStyleColor();
 
-                if (!m_SelectedSquadIndices.empty() && m_SelectedSquadIndices[0] < static_cast<int>(m_PlayerRoster.size())) {
-                    ApplyUnitVisuals(m_PlayerRoster[m_SelectedSquadIndices[0]]);
+            // --- riepilogo a destra ---
+            const float rx = x0 + leftW + 24.0f, rw = W - leftW - 24.0f;
+            const ImVec2 ra(rx, listY), rb(rx + rw, yFoot - 14.0f);
+            Ui::ChamferRect(dl, ra, rb, 14.0f, IM_COL32(14, 13, 15, 230), Ui::U32(Ui::Col::Brass, 0.7f), 1.0f);
+            ImGui::SetCursorScreenPos(ImVec2(rx + 18.0f, listY + 14.0f));
+            ImGui::BeginGroup();
+            ImGui::PushTextWrapPos(rx + rw - 18.0f);
+            Ui::Heading("LA TUA SQUADRA");
+            char v1[32], v2[16];
+            std::snprintf(v1, sizeof(v1), "%d / %d", squadPoints, MAX_SQUAD_POINTS);
+            std::snprintf(v2, sizeof(v2), "%d", squadUnits);
+            const float tw = (rw - 36.0f - 10.0f) * 0.5f;
+            Ui::StatTile("PUNTI BATTAGLIA", v1, tw); ImGui::SameLine(0.0f, 10.0f); Ui::StatTile("UNITA'", v2, tw);
+            Ui::Meter(static_cast<float>(squadPoints) / static_cast<float>(MAX_SQUAD_POINTS), ImVec2(rw - 36.0f, 6.0f));
+            ImGui::Spacing();
+            if (vsBot) {
+                ImGui::TextColored(Ui::Col::Ash, "Code del Vs Bot per questa squadra:");
+                for (const auto& t : kVsBotTiers) {
+                    const bool ok = VsBotEligible(squadPoints, squadUnits, t) && capProblem.empty();
+                    char line[96];
+                    if (t.minExclusive <= 0) std::snprintf(line, sizeof(line), "%s  (fino a %d punti)", t.name, t.cap);
+                    else std::snprintf(line, sizeof(line), "%s  (da %d a %d punti)", t.name, t.minExclusive + 1, t.cap);
+                    ImGui::TextColored(ok ? Ui::Col::Verdigris : Ui::Col::Steel, "%s  %s", ok ? "SI'" : "no ", line);
+                }
+                if (!capProblem.empty()) ImGui::TextColored(Ui::Col::Ember, "%s", capProblem.c_str());
+                ImGui::Spacing();
+            }
+            ImGui::TextColored(Ui::Col::Ash, "Ordine di ingresso:");
+            for (size_t k = 0; k < m_SelectedSquadIndices.size(); ++k) {
+                const int idx = m_SelectedSquadIndices[k];
+                if (idx < 0 || idx >= static_cast<int>(m_PlayerRoster.size())) continue;
+                ImGui::TextColored(k == 0 ? Ui::Col::Gold : Ui::Col::Bone, "%d.  %s", static_cast<int>(k) + 1, m_PlayerRoster[idx].customName.c_str());
+            }
+            if (!m_DeployMessage.empty()) { ImGui::Spacing(); ImGui::TextColored(Ui::Col::Rust, "%s", m_DeployMessage.c_str()); }
+            ImGui::PopTextWrapPos();
+            ImGui::EndGroup();
+        }
+
+        // ======================= 3. CODA / MAPPA E AVVIO =======================
+        else {
+            ImGui::SetCursorScreenPos(ImVec2(x0, yBody));
+            ImGui::PushStyleColor(ImGuiCol_ChildBg, ImVec4(0, 0, 0, 0));
+            ImGui::BeginChild("##deploystep3", ImVec2(W, bodyH), false, ImGuiWindowFlags_NoScrollbar);
+            if (vsBot) RenderVsBotQueues();
+            else {
+                ImDrawList* d3 = ImGui::GetWindowDrawList();
+                const ImVec2 o = ImGui::GetCursorScreenPos();
+                text(d3, Ui::FontTitle(), o, Ui::Col::Bone, "SCEGLI LA MAPPA");
+                float y = o.y + Ui::FontTitle()->FontSize + 12.0f;
+                const bool chooser = !squadMatch || m_Party.IsLeader();
+                if (!chooser) {
+                    text(d3, Ui::FontBody(), ImVec2(o.x, y), Ui::Col::Phosphor, "La mappa e la modalita' le sceglie il capo squadra: quando avvia, entri con lui con le unita' scelte al passo 2.", W);
+                    y += 40.0f;
+                }
+                const float gap = 18.0f, cw = (W - gap) * 0.5f, ch = 92.0f;
+                for (int i = 0; i < 2; ++i) {
+                    const ImVec2 a(o.x + i * (cw + gap), y);
+                    const bool sel = m_SelectedMapId == kMapIds[i];
+                    char id[16]; std::snprintf(id, sizeof(id), "##map%d", i);
+                    if (card(d3, id, a, ImVec2(cw, ch), sel, chooser, Ui::Col::Gold)) m_SelectedMapId = kMapIds[i];
+                    text(d3, Ui::FontHeading(), ImVec2(a.x + 24.0f, a.y + 18.0f), Ui::Col::Bone, kMapNames[i]);
+                    text(d3, Ui::FontBody(), ImVec2(a.x + 24.0f, a.y + 24.0f + Ui::FontHeading()->FontSize), sel ? Ui::Col::Bone : Ui::Col::Ash, kMapDesc[i], cw - 48.0f);
+                }
+                y += ch + 16.0f;
+                ImGui::SetCursorScreenPos(ImVec2(o.x, y));
+                if (chooser) {
+                    ImGui::TextColored(Ui::Col::Ash, "Oppure l'id di un'altra mappa (file in GameData/Maps):");
+                    char customMapBuf[64];
+                    std::snprintf(customMapBuf, sizeof(customMapBuf), "%s", m_SelectedMapId.c_str());
+                    ImGui::SetNextItemWidth(360.0f);
+                    if (ImGui::InputText("##custommap", customMapBuf, IM_ARRAYSIZE(customMapBuf))) m_SelectedMapId = customMapBuf;
+                }
+                ImGui::Dummy(ImVec2(1.0f, 18.0f));
+                const float bw = std::min(520.0f, W);
+                ImGui::SetCursorScreenPos(ImVec2(o.x + (W - bw) * 0.5f, ImGui::GetCursorScreenPos().y));
+                if (squadMatch && m_Party.Playing()) {   // partita gia' in corso (anche per il capo): si entra in quella
+                    if (Ui::Button("ENTRA IN PARTITA CON LA SQUADRA", ImVec2(bw, 62.0f), Ui::Btn::Primary)) NetJoinRunningMatch();
+                }
+                else if (squadMatch && !m_Party.IsLeader()) {
+                    Ui::Button("LA AVVIA IL CAPO SQUADRA", ImVec2(bw, 62.0f), Ui::Btn::Normal, false);
+                }
+                else if (Ui::Button(squadMatch ? "AVVIA PER TUTTA LA SQUADRA" : "AVVIA LA PARTITA", ImVec2(bw, 62.0f), Ui::Btn::Primary, !m_SelectedSquadIndices.empty())) {
+                    if (squadMatch) NetLeaderStartMatch();
+                    else StartDeployment(0);
+                }
+                if (squadMatch) {
+                    ImGui::Spacing();
+                    ImGui::SetCursorScreenPos(ImVec2(o.x + (W - bw) * 0.5f, ImGui::GetCursorScreenPos().y));
+                    ImGui::PushTextWrapPos(o.x + (W + bw) * 0.5f);
+                    ImGui::TextColored(Ui::Col::Ash, "Ognuno porta la sua squadra e i suoi rientri; i nemici li muove l'host (chi ha la connessione migliore) e passano a un altro se esce.");
+                    ImGui::PopTextWrapPos();
                 }
             }
-            if (ImGui::IsItemHovered()) {
-                const int withGear = m_PlayerRoster[i].CalculateTotalPoints();
-                ImGui::SetTooltip("%s\nBlueprint: %s\nPunti battaglia: %d (unita' + equipaggiamento gia' rivisto)\nValore totale col vecchio equipaggiamento: %d\nMassimo per squadra: %d",
-                    m_PlayerRoster[i].customName.c_str(), m_PlayerRoster[i].blueprintId.c_str(), cost, withGear,
-                    unitBpForCost ? unitBpForCost->max_per_squad : 5);
-            }
+            ImGui::EndChild();
             ImGui::PopStyleColor();
         }
-        ImGui::End();
 
-        ImGui::SetNextWindowPos(ImVec2(io.DisplaySize.x - 380.0f, 80.0f));
-        ImGui::SetNextWindowSize(ImVec2(360, io.DisplaySize.y - 100.0f));
-        ImGui::Begin("SCHIERAMENTO FINALE", nullptr, ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_NoMove);
-
-        ImGui::TextColored(ImVec4(0.95f, 0.77f, 0.36f, 1.0f), "COMPOSIZIONE SQUADRA (%d Unita):", static_cast<int>(m_SelectedSquadIndices.size()));
-        ImGui::Separator(); ImGui::Spacing();
-
-        for (size_t squadIdx = 0; squadIdx < m_SelectedSquadIndices.size(); ++squadIdx) {
-            int rosterIdx = m_SelectedSquadIndices[squadIdx];
-            if (rosterIdx >= 0 && rosterIdx < static_cast<int>(m_PlayerRoster.size())) {
-                const auto& unit = m_PlayerRoster[rosterIdx];
-                if (squadIdx == 0) {
-                    ImGui::TextColored(ImVec4(0.95f, 0.77f, 0.36f, 1.0f), "LEADER APRIPISTA: %s", unit.customName.c_str());
-                }
-                else {
-                    ImGui::Text("  - Rincalzo %d: %s", static_cast<int>(squadIdx), unit.customName.c_str());
-                }
-                if (ImGui::IsItemHovered()) {
-                    ImGui::SetTooltip("%s (Classe: %s)", unit.customName.c_str(), unit.blueprintId.c_str());
-                }
-            }
+        // ---- INDIETRO / AVANTI ----
+        if (m_DeployStep > 0) {
+            ImGui::SetCursorScreenPos(ImVec2(x0, yFoot));
+            if (Ui::Button("<   INDIETRO", ImVec2(220.0f, 46.0f), Ui::Btn::Ghost)) { --m_DeployStep; m_DeployMessage.clear(); }
         }
-
-        ImGui::Spacing(); ImGui::Separator(); ImGui::Spacing();
-
-        if (m_SelectedEventIndex == 4) {
-            RenderVsBotQueues();
-            ImGui::End();
-            return;
+        if (m_DeployStep < 2) {
+            const bool can = m_DeployStep == 0 || !m_SelectedSquadIndices.empty();
+            const char* next = m_DeployStep == 0 ? "AVANTI:  LA SQUADRA   >" : (vsBot ? "AVANTI:  LE CODE   >" : "AVANTI:  MAPPA E AVVIO   >");
+            ImGui::SetCursorScreenPos(ImVec2(x0 + W - 320.0f, yFoot));
+            if (Ui::Button(next, ImVec2(320.0f, 46.0f), Ui::Btn::Primary, can)) { ++m_DeployStep; m_DeployMessage.clear(); }
         }
-
-        ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(0.90f, 0.30f, 0.17f, 1.0f));
-        ImGui::PushStyleColor(ImGuiCol_ButtonHovered, ImVec4(0.90f, 0.30f, 0.17f, 1.0f));
-        // In squadra (con almeno un compagno) la partita e' per tutti: la avvia il capo, gli altri entrano con lui.
-        // Il Vs Bot in squadra non c'e' ancora (si gioca da soli: vedi il pannello delle code).
-        const bool squadMatch = NetSquadMatchAvailable();
-        if (squadMatch && m_Party.Playing()) {   // partita gia' in corso (anche per il capo): si entra in quella
-            if (Ui::PlainButton("ENTRA IN PARTITA CON LA SQUADRA", ImVec2(-1, 65))) NetJoinRunningMatch();
-        }
-        else if (squadMatch && !m_Party.IsLeader()) {   // la avvia il capo: si entra con lui
-            ImGui::PopStyleColor(2);
-            ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(0.20f, 0.20f, 0.20f, 0.6f));
-            ImGui::PushStyleColor(ImGuiCol_ButtonHovered, ImVec4(0.20f, 0.20f, 0.20f, 0.6f));
-            Ui::PlainButton("LA AVVIA IL CAPO SQUADRA", ImVec2(-1, 65));
-            ImGui::TextWrapped("Scegli la tua squadra qui sopra: quando il capo avvia, entri in partita con lui con queste unita'.");
-        }
-        else if (Ui::PlainButton(squadMatch ? "AVVIA PER TUTTA LA SQUADRA" : "AVVIA SIMULAZIONE", ImVec2(-1, 65))) {
-            if (!m_SelectedSquadIndices.empty()) {
-                if (squadMatch) NetLeaderStartMatch();
-                else StartDeployment(0);
-            }
-        }
-        if (squadMatch) {
-            ImGui::Spacing();
-            ImGui::TextColored(ImVec4(0.36f, 0.80f, 0.74f, 1.0f), "PARTITA IN SQUADRA");
-            ImGui::TextWrapped("Mappa e modalita' le sceglie il capo. Ognuno porta la sua squadra e i suoi rientri; "
-                "i nemici li muove l'host (chi ha la connessione migliore) e passano a un altro se esce.");
-        }
-        ImGui::PopStyleColor(2);
 
         ImGui::End();
     }
@@ -9753,62 +9871,96 @@ namespace SunEngine {
     // ===================== MODALITA' VS BOT (5 contro 5) =====================
 
     // I tre bottoni delle code: cap, idoneita' della squadra attuale e motivo se non idonea.
+    // Passo 3 del Vs Bot: le tre code come schede, quelle in cui la squadra entra accese, le altre spente col motivo
     void GameLayer::RenderVsBotQueues() {
         const int pts = CalculateSquadPoints();
         const int n = static_cast<int>(m_SelectedSquadIndices.size());
-        ImGui::TextColored(ImVec4(0.95f, 0.77f, 0.36f, 1.0f), "VS BOT - SCEGLI LA CODA");
-        ImGui::Text("La tua squadra: %d punti battaglia, %d unita'", pts, n);
-        ImGui::TextWrapped("5 contro 5: tu e 4 alleati IA contro 5 avversari IA. Ogni giocatore porta una squadra entro il cap "
-            "della coda (unita' + equipaggiamento) e rientra con un'altra unita' quando quella in campo cade.");
-        ImGui::Spacing();
+        ImDrawList* dl = ImGui::GetWindowDrawList();
+        const float W = ImGui::GetContentRegionAvail().x;
+        const ImVec2 o = ImGui::GetCursorScreenPos();
+        ImFont* fT = Ui::FontTitle(); ImFont* fH = Ui::FontHeading(); ImFont* fB = Ui::FontBody(); ImFont* fS = Ui::FontSmall(); ImFont* fN = Ui::FontStrong();
+        dl->AddText(fT, fT->FontSize, o, Ui::U32(Ui::Col::Bone), "SCEGLI LA CODA");
+        float y = o.y + fT->FontSize + 8.0f;
+        char line[160];
+        std::snprintf(line, sizeof(line), "La tua squadra vale %d punti battaglia in %d unita'. Entri solo nella coda che comprende il suo valore.", pts, n);
+        dl->AddText(fB, fB->FontSize, ImVec2(o.x, y), Ui::U32(Ui::Col::Ash), line, nullptr, W);
+        y += fB->CalcTextSizeA(fB->FontSize, FLT_MAX, W, line).y + 10.0f;
+
         // In squadra: la coda la sceglie il capo; i compagni prendono il posto di altrettanti bot
         const bool squad = NetSquadMatchAvailable();
+        bool canStart = true;
         if (squad) {
-            ImGui::TextColored(ImVec4(0.36f, 0.80f, 0.74f, 1.0f), "IN SQUADRA");
+            const char* note = nullptr;
+            if (m_Party.Playing()) note = "La squadra e' gia' in partita.";
+            else if (!m_Party.IsLeader()) note = "La coda la sceglie il capo squadra: entri in partita con lui, con le unita' scelte (quelle che stanno nel "
+                                                 "cap della coda). Nei 20 secondi prima dell'inizio puoi passare all'altra squadra con [T].";
+            else note = "Avvii per tutta la squadra: i compagni prendono il posto di altrettanti bot dalla tua parte. Nei 20 secondi prima "
+                        "dell'inizio ognuno puo' passare all'altra squadra con [T] (al posto di un bot): cosi' si prova il PvP.";
+            dl->AddText(fB, fB->FontSize, ImVec2(o.x, y), Ui::U32(Ui::Col::Phosphor), note, nullptr, W);
+            y += fB->CalcTextSizeA(fB->FontSize, FLT_MAX, W, note).y + 10.0f;
             if (m_Party.Playing()) {
-                ImGui::TextWrapped("La squadra e' gia' in partita.");
-                if (Ui::PlainButton("ENTRA IN PARTITA CON LA SQUADRA", ImVec2(-1, 50))) NetJoinRunningMatch();
+                ImGui::SetCursorScreenPos(ImVec2(o.x, y));
+                if (Ui::Button("ENTRA IN PARTITA CON LA SQUADRA", ImVec2(420.0f, 56.0f), Ui::Btn::Primary)) NetJoinRunningMatch();
                 return;
             }
-            if (!m_Party.IsLeader()) {
-                ImGui::TextWrapped("La coda la sceglie il capo squadra: entri in partita con lui, con le unita' scelte qui "
-                    "(quelle che stanno nel cap della coda). Nei 20 secondi prima dell'inizio puoi passare all'altra squadra con [T].");
-                return;
-            }
-            ImGui::TextWrapped("Avvii per tutta la squadra: i compagni prendono il posto di altrettanti bot dalla tua parte. "
-                "Nei 20 secondi prima dell'inizio ognuno puo' passare all'altra squadra con [T] (al posto di un bot): cosi' si prova il PvP.");
-            ImGui::Spacing();
+            canStart = m_Party.IsLeader();
         }
 
         const std::string capProblem = SquadTypeCapProblem();
-        if (!capProblem.empty()) ImGui::TextColored(ImVec4(0.90f, 0.30f, 0.17f, 1.0f), "%s", capProblem.c_str());
+        if (!capProblem.empty()) {
+            dl->AddText(fB, fB->FontSize, ImVec2(o.x, y), Ui::U32(Ui::Col::Ember), (capProblem + ". Torna alla squadra per cambiarla.").c_str());
+            y += fB->FontSize + 10.0f;
+        }
+        const float gap = 18.0f, cw = (W - 2.0f * gap) / 3.0f, ch = 250.0f;
+        int okCount = 0;
         for (int i = 0; i < 3; ++i) {
             const auto& tier = kVsBotTiers[i];
             const bool ok = VsBotEligible(pts, n, tier) && capProblem.empty();
-            char label[96];
-            if (tier.minExclusive <= 0) std::snprintf(label, sizeof(label), "%s\nfino a %d punti", tier.name, tier.cap);
-            else std::snprintf(label, sizeof(label), "%s\nda %d a %d punti", tier.name, tier.minExclusive + 1, tier.cap);
-
-            char status[128];
-            if (ok) std::snprintf(status, sizeof(status), "IDONEA: la tua squadra vale %d / %d", pts, tier.cap);
-            else if (n < 1) std::snprintf(status, sizeof(status), "Seleziona almeno un'unita'");
-            else if (!capProblem.empty()) std::snprintf(status, sizeof(status), "NON IDONEA: troppe unita' dello stesso tipo");
-            else if (pts > tier.cap) std::snprintf(status, sizeof(status), "NON IDONEA: squadra troppo forte (%d > %d)", pts, tier.cap);
-            else std::snprintf(status, sizeof(status), "NON IDONEA: servono piu' di %d punti (hai %d)", tier.minExclusive, pts);
-
-            ImGui::PushStyleColor(ImGuiCol_Button, ok ? ImVec4(0.20f, 0.34f, 0.17f, 1.0f) : ImVec4(0.34f, 0.08f, 0.07f, 1.0f));
-            ImGui::PushStyleColor(ImGuiCol_ButtonHovered, ok ? ImVec4(0.20f, 0.34f, 0.17f, 1.0f) : ImVec4(0.34f, 0.08f, 0.07f, 1.0f));
-            ImGui::BeginDisabled(!ok);
-            if (Ui::PlainButton(label, ImVec2(-1, 58))) {
-                if (squad) NetLeaderStartVsBot(i);
-                else StartVsBotMatch(i);
+            okCount += ok ? 1 : 0;
+            const ImVec2 a(o.x + i * (cw + gap), y), b(a.x + cw, a.y + ch);
+            const ImVec4 acc = ok ? Ui::Col::Verdigris : Ui::Col::Steel;
+            Ui::ChamferRect(dl, a, b, 14.0f, ok ? IM_COL32(20, 30, 19, 235) : IM_COL32(12, 11, 13, 215), Ui::U32(acc, ok ? 1.0f : 0.5f), ok ? 2.0f : 1.0f);
+            if (ok) dl->AddRectFilled(ImVec2(a.x + 1.0f, a.y + 1.0f), ImVec2(a.x + 5.0f, b.y - 15.0f), Ui::U32(acc));
+            const float alpha = ok ? 1.0f : 0.55f;
+            float ty = a.y + 22.0f;
+            dl->AddText(fS, fS->FontSize, ImVec2(a.x + 24.0f, ty), Ui::U32(ok ? Ui::Col::Verdigris : Ui::Col::Ash), ok ? "DISPONIBILE" : "NON DISPONIBILE");
+            ty += fS->FontSize + 4.0f;
+            dl->AddText(fT, fT->FontSize, ImVec2(a.x + 24.0f, ty), Ui::U32(Ui::Col::Bone, alpha), tier.name);
+            ty += fT->FontSize + 8.0f;
+            if (tier.minExclusive <= 0) std::snprintf(line, sizeof(line), "squadre fino a %d punti", tier.cap);
+            else std::snprintf(line, sizeof(line), "squadre da %d a %d punti", tier.minExclusive + 1, tier.cap);
+            dl->AddText(fH, fH->FontSize, ImVec2(a.x + 24.0f, ty), Ui::U32(Ui::Col::Gold, alpha), line);
+            ty += fH->FontSize + 12.0f;
+            // dove sta la squadra nella fascia della coda
+            const float lo = static_cast<float>(tier.minExclusive), hi = static_cast<float>(tier.cap);
+            const float barW = cw - 48.0f;
+            dl->AddRectFilled(ImVec2(a.x + 24.0f, ty), ImVec2(a.x + 24.0f + barW, ty + 6.0f), IM_COL32(255, 240, 210, 18));
+            const float f = std::clamp((static_cast<float>(pts) - lo) / std::max(1.0f, hi - lo), 0.0f, 1.0f);
+            if (pts > tier.minExclusive) dl->AddRectFilled(ImVec2(a.x + 24.0f, ty), ImVec2(a.x + 24.0f + barW * f, ty + 6.0f), Ui::U32(pts <= tier.cap ? Ui::Col::Verdigris : Ui::Col::Ember, alpha));
+            ty += 16.0f;
+            if (ok) std::snprintf(line, sizeof(line), "La tua squadra: %d / %d punti", pts, tier.cap);
+            else if (n < 1) std::snprintf(line, sizeof(line), "Serve almeno un'unita' in squadra");
+            else if (!capProblem.empty()) std::snprintf(line, sizeof(line), "Troppe unita' dello stesso tipo");
+            else if (pts > tier.cap) std::snprintf(line, sizeof(line), "Squadra troppo forte: %d punti, massimo %d", pts, tier.cap);
+            else std::snprintf(line, sizeof(line), "Squadra troppo debole: servono piu' di %d punti (ne hai %d)", tier.minExclusive, pts);
+            dl->AddText(fB, fB->FontSize, ImVec2(a.x + 24.0f, ty), Ui::U32(ok ? Ui::Col::Bone : Ui::Col::Ember, ok ? 1.0f : 0.85f), line, nullptr, cw - 48.0f);
+            if (ok) {
+                ImGui::SetCursorScreenPos(ImVec2(a.x + 24.0f, b.y - 24.0f - 52.0f));
+                char id[48]; std::snprintf(id, sizeof(id), "%s###queue%d", canStart ? (squad ? "AVVIA PER LA SQUADRA" : "ENTRA IN CODA") : "LA SCEGLIE IL CAPO", i);
+                if (Ui::Button(id, ImVec2(cw - 48.0f, 52.0f), Ui::Btn::Primary, canStart)) {
+                    if (squad) NetLeaderStartVsBot(i);
+                    else StartVsBotMatch(i);
+                }
             }
-            ImGui::EndDisabled();
-            ImGui::PopStyleColor(2);
-            ImGui::TextColored(ok ? ImVec4(0.50f, 0.74f, 0.44f, 1.0f) : ImVec4(0.90f, 0.30f, 0.17f, 1.0f), "%s", status);
-            ImGui::Spacing();
         }
-        if (!m_VsBotMessage.empty()) ImGui::TextColored(ImVec4(0.88f, 0.52f, 0.24f, 1.0f), "%s", m_VsBotMessage.c_str());
+        y += ch + 14.0f;
+        if (okCount == 0 && n > 0) {
+            dl->AddText(fN, fN->FontSize, ImVec2(o.x, y), Ui::U32(Ui::Col::Rust), "Nessuna coda per questa squadra: torna al passo 2 e cambia le unita'.");
+            y += fN->FontSize + 8.0f;
+        }
+        if (!m_VsBotMessage.empty()) dl->AddText(fB, fB->FontSize, ImVec2(o.x, y), Ui::U32(Ui::Col::Rust), m_VsBotMessage.c_str());
+        ImGui::SetCursorScreenPos(ImVec2(o.x, y + fB->FontSize + 4.0f));
+        ImGui::Dummy(ImVec2(1.0f, 1.0f));
     }
 
     // Unita' generata per un bot: nome e colore dall'albero di ricerca, armi in base alla fazione.
