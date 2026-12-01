@@ -8173,6 +8173,21 @@ namespace SunEngine {
                 m_CurrentTab = MenuTab::Research;
             }
         }
+        // congedo dell'unita' scelta: in fondo alla lista; serve almeno un'altra unita' nel garage, e non durante un
+        // capitolo della PVE-STORY (il garage e' messo da parte)
+        if (m_SelectedVaultIndex >= 0 && m_SelectedVaultIndex < static_cast<int>(m_PlayerRoster.size())) {
+            const bool canDismiss = m_PlayerRoster.size() > 1 && !m_Story.active;
+            ImGui::SetCursorPosY(std::max(ImGui::GetCursorPosY() + 12.0f, ImGui::GetWindowHeight() - 52.0f));
+            ImGui::BeginDisabled(!canDismiss);
+            ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(0.30f, 0.08f, 0.07f, 1.0f));
+            ImGui::PushStyleColor(ImGuiCol_ButtonHovered, ImVec4(0.42f, 0.10f, 0.08f, 1.0f));
+            const std::string label = "CONGEDA " + m_PlayerRoster[m_SelectedVaultIndex].customName;
+            if (Ui::PlainButton(label.c_str(), ImVec2(-1, 34))) m_DismissIndex = m_SelectedVaultIndex;
+            ImGui::PopStyleColor(2);
+            ImGui::EndDisabled();
+            if (!canDismiss && ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled))
+                ImGui::SetTooltip(m_Story.active ? "Non durante un capitolo della PVE-STORY." : "Nel garage deve restare almeno un'unita'.");
+        }
         ImGui::End();
 
         if (!m_PlayerRoster.empty() && m_SelectedVaultIndex < static_cast<int>(m_PlayerRoster.size())) {
@@ -8272,9 +8287,67 @@ namespace SunEngine {
                 m_CustomizeZoom = 1.0f;
             }
             ImGui::PopStyleColor(2);
-
             ImGui::End();
         }
+        RenderDismissModal();
+    }
+
+    void GameLayer::RenderDismissModal() {
+        if (m_DismissIndex < 0) return;
+        if (m_DismissIndex >= static_cast<int>(m_PlayerRoster.size())) { m_DismissIndex = -1; return; }
+        const TrainedUnit& u = m_PlayerRoster[m_DismissIndex];
+        const auto* bp = BlueprintManager::Get().GetUnit(u.blueprintId);
+        ImGui::OpenPopup("Congeda unita'");
+        ImGuiIO& io = ImGui::GetIO();
+        ImGui::SetNextWindowPos(ImVec2(io.DisplaySize.x * 0.5f, io.DisplaySize.y * 0.5f), ImGuiCond_Always, ImVec2(0.5f, 0.5f));
+        ImGui::SetNextWindowSize(ImVec2(440.0f, 0.0f));
+        bool open = true;
+        if (ImGui::BeginPopupModal("Congeda unita'", &open, ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_NoMove)) {
+            ImGui::PushTextWrapPos(0.0f);
+            ImGui::TextColored(Ui::Col::Gold, "%s", u.customName.c_str());
+            ImGui::TextColored(Ui::Col::Ash, "%s  -  EXP %d", bp ? bp->displayName.c_str() : u.blueprintId.c_str(), u.exp);
+            ImGui::Spacing();
+            ImGui::Text("Vuoi congedarla? Esce dal garage e dalla squadra, con la sua esperienza.");
+            ImGui::TextColored(Ui::Col::Ash, "Armi, armature ed equipaggiamento che ha addosso tornano nel magazzino. "
+                                             "Per riavere un'unita' di questo tipo dovrai ricomprarla nella Ricerca.");
+            ImGui::PopTextWrapPos();
+            ImGui::Spacing(); ImGui::Separator(); ImGui::Spacing();
+            ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(0.42f, 0.10f, 0.08f, 1.0f));
+            ImGui::PushStyleColor(ImGuiCol_ButtonHovered, ImVec4(0.56f, 0.12f, 0.09f, 1.0f));
+            const bool yes = Ui::PlainButton("CONGEDA", ImVec2(205, 40));
+            ImGui::PopStyleColor(2);
+            ImGui::SameLine();
+            const bool no = Ui::PlainButton("ANNULLA", ImVec2(205, 40));
+            if (yes) {
+                const std::string name = u.customName;
+                if (DismissUnit(m_DismissIndex)) SUN_CORE_INFO("Garage: '{0}' congedato", name);
+            }
+            if (yes || no) { m_DismissIndex = -1; ImGui::CloseCurrentPopup(); }
+            ImGui::EndPopup();
+        }
+        if (!open) m_DismissIndex = -1;
+    }
+
+    // Toglie un'unita' dal garage. Gli esemplari del magazzino che aveva addosso tornano liberi da soli (chi li porta si
+    // ricava dal roster), gli indici della squadra scelta e della selezione si spostano.
+    bool GameLayer::DismissUnit(int rosterIdx) {
+        if (m_Story.active) return false;
+        if (rosterIdx < 0 || rosterIdx >= static_cast<int>(m_PlayerRoster.size()) || m_PlayerRoster.size() <= 1) return false;
+        m_PlayerRoster.erase(m_PlayerRoster.begin() + rosterIdx);
+        std::vector<int> squad;
+        for (int idx : m_SelectedSquadIndices) {
+            if (idx == rosterIdx) continue;
+            const int n = idx > rosterIdx ? idx - 1 : idx;
+            if (n >= 0 && n < static_cast<int>(m_PlayerRoster.size()) && std::find(squad.begin(), squad.end(), n) == squad.end()) squad.push_back(n);
+        }
+        if (squad.empty()) squad.push_back(0);
+        m_SelectedSquadIndices = std::move(squad);
+        if (m_SelectedVaultIndex > rosterIdx) --m_SelectedVaultIndex;
+        m_SelectedVaultIndex = std::clamp(m_SelectedVaultIndex, 0, static_cast<int>(m_PlayerRoster.size()) - 1);
+        CollectLooks();
+        ApplyUnitVisuals(m_PlayerRoster[m_SelectedVaultIndex]);
+        SaveProfileIfChanged();
+        return true;
     }
 
     void GameLayer::RenderRecruitModal() {

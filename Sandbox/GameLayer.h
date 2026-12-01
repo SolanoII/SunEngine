@@ -399,6 +399,8 @@ namespace SunEngine {
     private:
         void RenderTopNavBar();
         void RenderStasisVaultUI();
+        void RenderDismissModal();                                  // garage: conferma prima di congedare un'unita'
+        bool DismissUnit(int rosterIdx);                            // toglie l'unita' dal garage (gli oggetti tornano in magazzino)
         void RenderDeploymentUI();
         void RenderRecruitModal();
         void RenderCustomizeModal();
@@ -1052,6 +1054,7 @@ namespace SunEngine {
         int m_SelectedVaultIndex = 0;
 
         bool m_ShowRecruitModal = false;
+        int m_DismissIndex = -1;          // unita' da congedare in attesa di conferma (-1 = nessuna)
         bool m_ShowCustomizeModal = false;
         int m_CustomizeMainTab = 0;
         int m_EquipSubTab = 0;
