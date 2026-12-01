@@ -320,18 +320,22 @@ def procedural(nt, kind):
         h = add(nt, mul(nt, ph[2], 0.6) if ph else nmid.outputs['Fac'], mul(nt, cl, 0.8))
         return c, r, 0.0, h, 0.7
     if kind == 'Crater':
-        # terra del cratere: bruciata e nera al centro, bagnata sul fondo, zolle chiare sull'orlo
+        # terra del cratere: fuori sfuma nel fango della mappa, orlo di zolle secche e chiare, pareti di terra smossa piu'
+        # scura, fondo bruciato e nero con l'acqua ferma (lucida)
         ph = photo(nt, obj, kind)
         base = ph[0] if ph else (0.08, 0.065, 0.05)
         sx = node(nt, 'ShaderNodeSeparateXYZ'); L(obj, sx.inputs['Vector'])
-        vl = node(nt, 'ShaderNodeVectorMath', operation='LENGTH'); L(obj, vl.inputs[0])
-        rr = vl.outputs['Value']
-        burnt = mrange(nt, add(nt, rr, mul(nt, nmid.outputs['Fac'], 0.8)), 1.2, 2.3)          # 1 al centro, 0 fuori
-        c = mixc(nt, mul(nt, sub_one(nt, burnt), 0.9), base, (0.02, 0.018, 0.016))
-        wet = mrange(nt, rr, 1.0, 0.4)
-        c = mixc(nt, mul(nt, wet, 0.7), c, (0.015, 0.013, 0.012))
-        c = mixc(nt, mul(nt, mrange(nt, nfine.outputs['Fac'], 0.55, 0.7), mrange(nt, Z, 0.2, 0.5)), c, (0.16, 0.14, 0.11))   # zolle asciutte sull'orlo
-        r = mixf(nt, wet, ph[1] if ph else 0.9, 0.12)
+        xy = node(nt, 'ShaderNodeCombineXYZ'); L(sx.outputs['X'], xy.inputs['X']); L(sx.outputs['Y'], xy.inputs['Y'])
+        vl = node(nt, 'ShaderNodeVectorMath', operation='LENGTH'); L(xy.outputs['Vector'], vl.inputs[0])
+        rr = add(nt, vl.outputs['Value'], mul(nt, nmid.outputs['Fac'], 0.5))
+        c = mixc(nt, mrange(nt, rr, 3.4, 4.5), base, (0.2, 0.17, 0.13))                       # bordo esterno: come il terreno
+        c = mixc(nt, mul(nt, mrange(nt, nfine.outputs['Fac'], 0.5, 0.68), mrange(nt, Z, 0.15, 0.45)), c, (0.2, 0.17, 0.13))   # zolle secche sull'orlo
+        burnt = mrange(nt, rr, 2.3, 1.0)                                                         # pareti e fondo bruciati
+        c = mixc(nt, mul(nt, burnt, 0.85), c, (0.025, 0.021, 0.018))
+        water = mul(nt, mrange(nt, Z, -0.58, -0.66), mrange(nt, nmid.outputs['Fac'], 0.35, 0.5))   # acqua ferma sul fondo
+        c = mixc(nt, mul(nt, water, 0.9), c, (0.012, 0.012, 0.011))
+        r = mixf(nt, water, ph[1] if ph else 0.9, 0.06)
+        r = mixf(nt, mul(nt, burnt, 0.5), r, 0.5)
         return c, r, 0.0, (ph[2] if ph else nmid.outputs['Fac']), 0.6
     if kind == 'Helmet':
         c = mixc(nt, mrange(nt, nbig.outputs['Fac'], 0.3, 0.7), (0.05, 0.055, 0.04), (0.08, 0.085, 0.06))   # verde oliva spento
@@ -651,32 +655,56 @@ def build_grave_cross():
            {'Wood': 512, 'Earth': 512, 'Helmet': 256, 'Bone': 256, 'Cloth': 256})
 
 
+CRATER_R0, CRATER_DEPTH = 2.2, 0.8     # raggio della buca a filo del terreno e profondita' al centro (scala 1): li usa la mappa
+
+
 def build_crater():
-    """cratere di granata: orlo di terra rigettata alto mezzo metro, fondo bruciato e bagnato, zolle e schegge di legno.
-    Raggio dell'orlo 2.6 m (nel gioco si scala). Il fondo resta a terra: la profondita' la dice l'orlo."""
+    """cratere di granata: buca vera (la mappa taglia il terreno sotto, raggio CRATER_R0, e mette i gradini di collisione),
+    fondo bruciato e bagnato, orlo di terra rigettata alto mezzo metro che copre il bordo del taglio, zolle e schegge.
+    Dentro il raggio CRATER_R0 la superficie scende sotto il terreno; fuori resta sempre sopra (copre gli angoli del taglio
+    quadrato, fino a 3.11 m) e si posa a zero sul bordo esterno R."""
+    from mathutils import noise, Vector
     rng = random.Random(21)
-    nu, nv, R = 72, 30, 4.6
+    nu, nv, R, r0, D = 80, 44, 4.6, CRATER_R0, CRATER_DEPTH
+    def prof(a, r):
+        ca, sa = math.cos(a), math.sin(a)
+        n = noise.noise(Vector((ca * 1.3, sa * 1.3, 0.4)))                 # irregolarita' attorno (solo altezze)
+        if r <= r0:
+            t = r / r0
+            h = -D * (1 - t * t) ** 1.2
+            h += 0.06 * noise.noise(Vector((ca * r * 1.4, sa * r * 1.4, 1.7))) * t * (1 - t) * 4
+            return min(h, -0.002 * (1 - t))
+        rim_h = 0.5 * (1.0 + 0.25 * n)
+        if r < 2.75:
+            u = (r - r0) / (2.75 - r0)
+            h = rim_h * math.sin(u * math.pi / 2)
+        else:
+            h = rim_h * math.exp(-((r - 2.75) / (0.9 + 0.25 * n)) ** 2)
+        h += 0.05 * noise.noise(Vector((ca * r * 1.6, sa * r * 1.6, 0.9))) * min(1.0, (r - r0) * 2)
+        fade = min(1.0, (R - r) / 0.4)
+        return max(h, 0.02) * fade + 0.004
     def surf(i, j):
         a = 2 * math.pi * i / nu
         t = j / nv
-        r = R * t ** 1.15
-        wob = 1.0 + 0.12 * math.sin(a * 3 + 1.3) + 0.07 * math.sin(a * 7 + 0.4)
-        rim = 0.62 * math.exp(-((r / wob - 2.6) / 0.65) ** 2) + 0.18 * math.exp(-((r / wob - 3.4) / 0.9) ** 2)
-        bowl = 0.06 * (1 - min(r / 1.6, 1.0))   # fondo appena sopra terra (lo copre la terra della mappa)
-        h = max(rim, bowl * 0.4) + 0.05 * noise3((math.cos(a) * r * 1.5, math.sin(a) * r * 1.5, 0.3), 4) + 0.02
-        if r > 3.9: h *= max(0.0, (R - r) / (R - 3.9))
-        return (math.cos(a) * r, math.sin(a) * r, h)
+        r = R * t ** 1.25
+        return (math.cos(a) * r, math.sin(a) * r, prof(a, r))
     ground = grid_surface('Crater', surf, nu, nv, closed_u=True)
+    # la griglia polare gira in senso antiorario con il raggio verso fuori: le facce guardano in giu'. Il gioco disegna
+    # solo il lato davanti, quindi si girano verso l'alto (prima del cratere si vedeva solo il rovescio dell'orlo)
+    activate(ground); bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT')
+    bpy.ops.mesh.flip_normals(); bpy.ops.object.mode_set(mode='OBJECT')
     clods = []
-    for k in range(18):   # zolle rigettate
-        a = rng.uniform(0, 2 * math.pi); r = rng.uniform(2.2, 4.0)
-        bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=1, radius=rng.uniform(0.06, 0.18), location=(math.cos(a) * r, math.sin(a) * r, 0.35))
+    for k in range(22):   # zolle rigettate sull'orlo e qualcuna scivolata dentro
+        a = rng.uniform(0, 2 * math.pi); r = rng.uniform(1.2, 4.0)
+        z = prof(a, r) + 0.04
+        bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=1, radius=rng.uniform(0.06, 0.18), location=(math.cos(a) * r, math.sin(a) * r, z))
         o = bpy.context.active_object; o.scale = (1.0, rng.uniform(0.6, 1.2), rng.uniform(0.4, 0.7)); clods.append(o)
     wood = []
     for k in range(5):    # schegge di assi e pali spezzati
-        a = rng.uniform(0, 2 * math.pi); r = rng.uniform(1.5, 3.6)
-        wood.append(box(f'Spl{k}', (math.cos(a) * r, math.sin(a) * r, 0.3), (rng.uniform(0.5, 1.2), 0.07, 0.04), rot=(rng.uniform(-0.4, 0.4), rng.uniform(-0.3, 0.3), rng.uniform(0, 3.1)), bevel=0.01))
-    finish('crater', {'Crater': [ground] + clods, 'Wood': wood}, {'Crater': 2048, 'Wood': 512})
+        a = rng.uniform(0, 2 * math.pi); r = rng.uniform(1.0, 3.6)
+        wood.append(box(f'Spl{k}', (math.cos(a) * r, math.sin(a) * r, prof(a, r) + 0.05), (rng.uniform(0.5, 1.2), 0.07, 0.04),
+                        rot=(rng.uniform(-0.4, 0.4), rng.uniform(-0.3, 0.3), rng.uniform(0, 3.1)), bevel=0.01))
+    finish('crater', {'Crater': [ground] + clods, 'Wood': wood}, {'Crater': 2048, 'Wood': 512}, bump_dist=0.02)
 
 
 def build_earth_bank():

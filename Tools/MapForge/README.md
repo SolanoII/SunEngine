@@ -25,6 +25,7 @@ La mappa e' simmetrica (rotazione di 180 gradi): si disegna la meta' della squad
 | `{"type": "block", ...}` | collisione + navmesh; `material` sceglie la superficie, `"hidden": true` la nasconde |
 | `{"type": "prop", "model": "crater", "position": [x, y, z], "yaw": 90, "scale": 1.2}` | solo da vedere: `Models/Props/<model>.glb`, base nel punto dato; `scale` numero o `[x, y, z]` |
 | `"terrain": {..., "skirt": 60}` | anello di terreno fuori dai bordi, solo da vedere (niente navmesh) |
+| `"terrain": {..., "holes": [[x, z, mezzo lato, profondita'], ...]}` | buche dei crateri: il terreno si spezza in rettangoli attorno ai quadrati, sotto si mettono i gradini della conca |
 | `"scatter_props": false` | niente reticolati/croci sparsi a caso (la mappa li mette gia' a mano) |
 
 I blocchi di sacchi, terrapieni bassi e tronchi vengono comunque vestiti dai prop (`Sandbox/GameLayerProps.cpp`), che
@@ -42,7 +43,8 @@ colpi e navmesh, senza figura; il gioco non lo veste e non ci sparge detriti att
 | `grave_cross` | palo 0.2 x 1.55 x 0.2 |
 | `earth_bank` davanti alle trincee | gradini nascosti sotto la scarpata (`slope_steps`, 4 per argine, meno di 0.6 m l'uno): ci si sale camminando, i colpi si fermano nella terra |
 | `earth_bank` ai bordi | i muri invisibili cominciano a meta' del pendio: ci si ferma sulla terra, non ci si affonda dentro |
-| `crater`, `duckboard` | nessuna: sono a filo del terreno (l'orlo del cratere si attraversa) |
+| `crater` | buca vera: il terreno si taglia sotto (`terrain.holes`), la mesh scende fino a 0.8 m per la scala y e il suo orlo copre il bordo del taglio; nella conca 5 anelli di gradini nascosti (salto < 0.45 m): si scende e si risale camminando |
+| `duckboard` | nessuna: a filo del terreno |
 
 Le mappe con `"scatter_props"` (filo, cavalli di frisia e croci sparsi a caso) li ricevono da `MapLoader::ScatterSolidProps`,
 ognuno con il suo blocco nascosto e nella navmesh.

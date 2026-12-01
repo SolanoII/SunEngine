@@ -4,6 +4,7 @@
 #include "../Core/Logger/Log.h"
 #include "../Navigation/NavMeshBuilder.h"
 #include "../Renderer/SurfaceMaterials.h"
+#include <algorithm>
 #include <cmath>
 #include <cstdint>
 #include <fstream>
@@ -202,8 +203,86 @@ namespace SunEngine {
             glm::vec3 size = { t["size"][0], t["size"][1], t["size"][2] };
             glm::vec4 color = { t["color"][0], t["color"][1], t["color"][2], t["color"][3] };
 
-            const entt::entity terrain = CreateBlock(scene, glm::vec3(0.0f, -0.5f, 0.0f), size, color);
-            scene.GetRegistry().get<SurfaceMaterialComponent>(terrain).id = Surface_Mud;   // fango, crateri, pozzanghere
+            // "holes": [[x, z, mezzo lato, profondita'], ...] = buche dei crateri. Il terreno si spezza in rettangoli che
+            // lasciano scoperti quei quadrati (la mesh del cratere scende dentro e il suo orlo copre il bordo del taglio);
+            // sotto ogni buca, gradini nascosti a anelli quadrati seguono la conca: si scende e si risale camminando.
+            std::vector<glm::vec4> holes;
+            if (t.contains("holes") && t["holes"].is_array())
+                for (const auto& h : t["holes"])
+                    if (h.is_array() && h.size() >= 4) holes.push_back({ h[0].get<float>(), h[1].get<float>(), h[2].get<float>(), h[3].get<float>() });
+            if (holes.empty()) {
+                const entt::entity terrain = CreateBlock(scene, glm::vec3(0.0f, -0.5f, 0.0f), size, color);
+                scene.GetRegistry().get<SurfaceMaterialComponent>(terrain).id = Surface_Mud;   // fango, crateri, pozzanghere
+            }
+            else {
+                const float x0 = -size.x * 0.5f, x1 = size.x * 0.5f, z0 = -size.z * 0.5f, z1 = size.z * 0.5f;
+                std::vector<float> zs = { z0, z1 };
+                for (const auto& h : holes) { zs.push_back(std::clamp(h.y - h.z, z0, z1)); zs.push_back(std::clamp(h.y + h.z, z0, z1)); }
+                std::sort(zs.begin(), zs.end());
+                zs.erase(std::unique(zs.begin(), zs.end(), [](float a, float b) { return std::abs(a - b) < 1e-4f; }), zs.end());
+                struct Open { float xa, xb, za; };
+                std::vector<Open> open;
+                int tiles = 0;
+                auto emit = [&](float xa, float xb, float za, float zb) {
+                    const entt::entity e = CreateBlock(scene, glm::vec3((xa + xb) * 0.5f, -0.5f * size.y, (za + zb) * 0.5f), glm::vec3(xb - xa, size.y, zb - za), color);
+                    scene.GetRegistry().get<SurfaceMaterialComponent>(e).id = Surface_Mud;
+                    ++tiles;
+                };
+                for (size_t bi = 0; bi + 1 < zs.size(); ++bi) {
+                    const float za = zs[bi], zb = zs[bi + 1];
+                    if (zb - za < 1e-4f) continue;
+                    std::vector<std::pair<float, float>> cut;
+                    for (const auto& h : holes) if (h.y - h.z <= za + 1e-4f && h.y + h.z >= zb - 1e-4f) cut.push_back({ h.x - h.z, h.x + h.z });
+                    std::sort(cut.begin(), cut.end());
+                    std::vector<std::pair<float, float>> segs;
+                    float cur = x0;
+                    for (const auto& [ca, cb] : cut) { if (ca > cur + 1e-4f) segs.push_back({ cur, std::min(ca, x1) }); cur = std::max(cur, cb); }
+                    if (cur < x1 - 1e-4f) segs.push_back({ cur, x1 });
+                    // i rettangoli che continuano con gli stessi x si allungano; gli altri si chiudono
+                    std::vector<Open> next;
+                    for (const auto& o : open) {
+                        bool cont = false;
+                        for (const auto& sg : segs) if (std::abs(sg.first - o.xa) < 1e-4f && std::abs(sg.second - o.xb) < 1e-4f) cont = true;
+                        if (cont) next.push_back(o); else emit(o.xa, o.xb, o.za, za);
+                    }
+                    for (const auto& sg : segs) {
+                        bool have = false;
+                        for (const auto& o : next) if (std::abs(sg.first - o.xa) < 1e-4f && std::abs(sg.second - o.xb) < 1e-4f) have = true;
+                        if (!have) next.push_back({ sg.first, sg.second, za });
+                    }
+                    open = std::move(next);
+                }
+                for (const auto& o : open) emit(o.xa, o.xb, o.za, z1);
+                // gradini nella conca: profilo -d * (1 - (r/a)^2)^1.2, cinque anelli (salto < 0.45 m anche nei crateri piu' fondi)
+                int steps = 0;
+                for (const auto& h : holes) {
+                    const float a = h.z, d = h.w;
+                    const int n = 5;
+                    for (int k = 0; k < n; ++k) {
+                        const float ro = a * (1.0f - static_cast<float>(k) / n), ri = a * (1.0f - static_cast<float>(k + 1) / n);
+                        const float rm = (ro + ri) * 0.5f / a;
+                        const float top = -d * std::pow(std::max(0.0f, 1.0f - rm * rm), 1.2f);
+                        const float bottom = -d - 0.6f, hgt = top - bottom;
+                        auto add = [&](float cx, float cz, float sx, float sz) {
+                            if (sx < 1e-3f || sz < 1e-3f) return;
+                            const entt::entity e = CreateBlock(scene, glm::vec3(h.x + cx, bottom + hgt * 0.5f, h.y + cz), glm::vec3(sx, hgt, sz), color);
+                            scene.GetRegistry().get<SurfaceMaterialComponent>(e).id = Surface_Mud;
+                            scene.GetRegistry().emplace_or_replace<HideProceduralVisualTag>(e);
+                            scene.GetRegistry().emplace_or_replace<MapCollisionOnlyTag>(e);
+                            ++steps;
+                        };
+                        if (k == n - 1) { add(0.0f, 0.0f, 2.0f * ro, 2.0f * ro); continue; }
+                        const float w = ro - ri;
+                        add(0.0f, ri + w * 0.5f, 2.0f * ro, w);          // anello quadrato: davanti, dietro, ai lati
+                        add(0.0f, -ri - w * 0.5f, 2.0f * ro, w);
+                        add(ri + w * 0.5f, 0.0f, w, 2.0f * ri);
+                        add(-ri - w * 0.5f, 0.0f, w, 2.0f * ri);
+                    }
+                    // niente detriti sparsi dentro la buca
+                    decorBlocks.push_back({ glm::vec3(h.x, -0.2f, h.y), glm::vec3(2.0f * a, 0.5f, 2.0f * a), Surface_Mud });
+                }
+                SUN_CORE_INFO("Terreno: {0} buche di crateri, {1} pezzi di terreno, {2} gradini", holes.size(), tiles, steps);
+            }
             navBuilder.AddPlane(glm::vec3(0.0f, 0.0f, 0.0f), size);
             terrainSize = size;
             // "skirt": anello di terreno fuori dai bordi (solo da vedere, niente navmesh): oltre i terrapieni del bordo

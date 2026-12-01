@@ -195,8 +195,10 @@ for z, shift in ((24.5, 0.0), (22.5, 1.5)):               # due file di reticola
             prop('barbed_wire', x, z, rng.uniform(-6, 6), [1.0, rng.uniform(0.85, 1.1), 1.0])
             block(x, 0, z, 2.9, 0.85, 0.7, RUBBLE, 'metal', hidden=True)   # il reticolato ferma il passo e i colpi bassi
         x += 3.0
+HEDGEHOGS = []
 for _ in range(7):                                         # cavalli di frisia
     hx, hz, hy, hs = rng.uniform(-40, 40), rng.uniform(13, 20), rng.uniform(0, 360), rng.uniform(0.9, 1.2)
+    HEDGEHOGS.append((hx, hz))
     prop('czech_hedgehog', hx, hz, hy, hs)
     block(hx, 0, hz, 1.1 * hs, 1.15 * hs, 1.1 * hs, RUBBLE, 'metal', hidden=True)
 for (x, z) in ((-31, 9), (13, 17), (36, 5), (-9, 21), (27, 12)):   # alberi morti (tronchi: il gioco ci mette l'albero)
@@ -213,21 +215,35 @@ for (x, z, sx, sy, sz) in ((0, -4.5, 9.0, 2.4, 0.6), (4.2, -1.5, 0.6, 1.7, 6.0),
         block(x * sgn, 0, z * sgn, sx, sy, sz, RUBBLE, 'rubble', out=SHARED)
 block(0, 0, 0, 2.2, 0.5, 2.2, RUBBLE, 'rubble', out=SHARED)
 
-# crateri: lontano da trincee, rovine e alberi (meta' 0, poi ruotati)
+# crateri: buche vere. Il terreno si taglia sotto (quadrato di mezzo lato CRATER_R0 * s, "holes" del terreno) e la
+# mappa mette i gradini nella conca; la mesh scende fino a CRATER_DEPTH * scala y. Lontano da trincee, rovine, alberi,
+# sacchi, cavalli di frisia, croci e reticolati (niente di solido sospeso sopra una buca).
+CRATER_R0, CRATER_DEPTH = 2.2, 0.8         # come Tools/ModelForge/props/build.py (build_crater)
+HOLES = []                                 # meta' 0 (si ruotano con il resto)
+
+
+def crater(x, z, yaw, s, sy):
+    prop('crater', x, z, yaw, [s, sy, s])
+    HOLES.append((x, z, CRATER_R0 * s, CRATER_DEPTH * sy))
+
+
 taken = [(0, 0, 7.5)] + [(x, z, 2.5) for x, z in ((-31, 9), (13, 17), (36, 5), (-9, 21), (27, 12))] + [(x, z, 3.0) for x, z in ((-22, 14), (6, 11), (31, 19), (-37, 18))]
+taken += [(x, z, 1.4) for x, z in HEDGEHOGS] + [(x, z, 1.0) for x, z in ((-3.5, 9.0), (7.5, 6.5), (-18.0, 18.0))]
 craters = 0
-for _ in range(400):
+for _ in range(600):
     if craters >= 26: break
     x, z = rng.uniform(-43, 43), rng.uniform(-1.0, 27.0)
     s = rng.uniform(0.55, 1.4)
     if z + 3.6 * s > 28.5: continue
+    if abs(x) > 42.0 - CRATER_R0 * s * 1.42: continue                         # non sotto i muri del bordo
+    if abs(z - 23.5) < 1.6 + CRATER_R0 * s * 1.42: continue                    # non sotto le file di reticolati
     if any(math.hypot(x - tx, z - tz) < tr + 3.2 * s for tx, tz, tr in taken): continue
-    taken.append((x, z, 3.2 * s))
-    prop('crater', x, z, rng.uniform(0, 360), [s, rng.uniform(0.7, 1.2) * s, s])
+    taken.append((x, z, 3.2 * s)); taken.append((-x, -z, 3.2 * s))   # anche la copia ruotata della squadra 1
+    crater(x, z, rng.uniform(0, 360), s, rng.uniform(0.7, 1.2) * s)
     craters += 1
-# crateri anche dietro le linee (artiglieria sulle retrovie)
-for (x, z, s) in ((-36, 46, 0.9), (34, 49, 0.8), (-22, 62, 0.7), (40, 60, 0.6), (9, 47, 0.6)):
-    prop('crater', x, z, rng.uniform(0, 360), s)
+# crateri anche dietro le linee (artiglieria sulle retrovie), lontano dai camminamenti
+for (x, z, s) in ((-36, 46, 0.9), (38.5, 49, 0.8), (-22, 59.5, 0.7), (40, 60, 0.6), (9, 47, 0.6)):
+    crater(x, z, rng.uniform(0, 360), s, s)
 
 # ------------------------------------------------------------------ bordi: muri invisibili coperti da terrapieni
 # i muri cominciano a meta' dei terrapieni: chi va verso il bordo si ferma sul pendio, non ci affonda dentro
@@ -278,7 +294,8 @@ data = {
     'name': 'Trincee di Solemnace (5 contro 5)',
     'comment': "Generata da Tools/MapForge/battlefield.py (non modificare a mano: rilancia lo script). Simmetrica (rotazione di 180 gradi). "
                "player_spawn_points = squadra 0 (base a +z), enemy_spawn_points = squadra 1 (base a -z).",
-    'terrain': {'size': [96.0, 1.0, 136.0], 'color': [0.16, 0.13, 0.1, 1.0], 'skirt': 60.0},
+    'terrain': {'size': [96.0, 1.0, 136.0], 'color': [0.16, 0.13, 0.1, 1.0], 'skirt': 60.0,
+                'holes': [[round(v, 3) for v in h] for h in HOLES + [(-x, -z, a, d) for x, z, a, d in HOLES]]},
     'scatter_props': False,
     'player_spawn_points': [[-8, 0, 60], [-4, 0, 62], [0, 0, 60], [4, 0, 62], [8, 0, 60]],
     'enemy_spawn_points': [[8, 0, -60], [4, 0, -62], [0, 0, -60], [-4, 0, -62], [-8, 0, -60]],
