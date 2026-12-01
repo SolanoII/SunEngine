@@ -43,7 +43,7 @@ namespace SunEngine {
         constexpr const char* kMapId = "incursione_run";
         // Energia a fine corsa (come nelle altre partite, VIP +25%): per Vrepigh abbattuto, x5 per i capi, e per
         // secondo resistito
-        constexpr int64_t kEnergyPerKill = 30, kEnergyBossMult = 5, kEnergyPerSecond = 25;
+        constexpr int64_t kEnergyPerKill = 10, kEnergyBossMult = 5, kEnergyPerSecond = 8;   // corsa intera ~20k
 
         // ------------------------------------------------------------------------------------------------
         // Armi: ognuna colpisce da se', in un modo suo
