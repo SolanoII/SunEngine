@@ -1310,3 +1310,143 @@ def fusion_infantry(B, lay, st, rng):
     for s in (1, -1):
         screws(B, [(s * 0.015, y0 - 0.01, zr + 0.03), (s * 0.015, y0 - 0.014, zb - 0.03), (s * 0.015, y1 + 0.01, zb - 0.04)], 0.0028, s)
     B.add(tube([(0, y1 + 0.003, zb - 0.07), (0, y1 - 0.008, zb - 0.066), (0, y1 - 0.008, zb - 0.052), (0, y1 + 0.003, zb - 0.048)], 0.0018, segs=6), 'bare')
+
+
+def _hexbox(c, r, length, axis_len=0.0):
+    """prisma esagonale lungo z, centro c, raggio r"""
+    pts = [(math.cos(a) * r, math.sin(a) * r) for a in np.linspace(0, 2 * math.pi, 7)[:-1] + math.pi / 6]
+    prof = [(c[2] - length / 2, 0), (c[2] + length / 2, 0)]
+    bm = lathe([(c[2] - length / 2, r), (c[2] + length / 2, r)], 'z', 6)
+    transform(bm, Matrix.Rotation(math.pi / 6, 4, 'Z'))
+    return translate(bm, (c[0], c[1], 0))
+
+
+def plasma_infantry(B, lay, st, rng):
+    """Fucile al Plasma da Fanteria (Fanti del Regno). Disegno proprio da idee generali delle armi al plasma:
+    corpo lungo smussato con la camera a bobina azzurra a vista nella feritoia del dorso, piastra di raffreddamento a
+    feritoie sul fianco, bocca a tronco di cono con anelli e lente d'emissione dentro un collare forato, prese sul dorso
+    con tubi corrugati che portano alla bombola esagonale del plasma incassata nel calcio a telaio, cella a scatola
+    zigrinata davanti al ponticello, impugnatura anteriore angolare forata, mirino a telaio esagonale."""
+    B.bore = bore = lay.bore
+    gR = lay.gR
+    gL = lay.gL if lay.gL is not None else gR + np.array([0, 0.02, -0.3])
+    gz, gy = float(gR[2]), float(gR[1])
+    zl = float(gL[2])
+    zm = float(lay.front)
+    zb = gz + 0.26
+    B.muzzle = (0.0, bore, zm)
+    B.glow_color = (0.25, 0.75, 1.0)
+    met, paint = 'parkerized', 'paint_k'
+    W = 0.058
+    top, bot = bore + 0.032, bore - 0.05
+    zc = zm + 0.15                                  # davanti del corpo (dietro la bocca)
+    zr = gz + 0.06                                  # dietro del corpo
+    # ------------------------------------------------------------------ corpo lungo smussato con la feritoia sul dorso
+    body = profile([(zc, bot + 0.012), (zc + 0.012, bot), (zr - 0.012, bot), (zr, bot + 0.012), (zr, top - 0.012), (zr - 0.012, top),
+                    (zc + 0.02, top), (zc, top - 0.016)], -W / 2, W / 2, 0.008, 2, 25.0)
+    sz0, sz1 = zc + 0.03, zr - 0.13
+    cy = top - 0.017
+    cuts = [box((0, top, (sz0 + sz1) / 2), (0.034, 0.03, sz1 - sz0), 0.003),
+            box((0, cy, (sz0 + sz1) / 2 + 0.01), (W + 0.02, 0.024, sz1 - sz0 - 0.04), 0.003)]   # finestra passante sui fianchi
+    for s in (1, -1):   # finestrelle sul fianco basso (luce della camera)
+        cuts.append(box((s * W / 2, bot + 0.022, zc + 0.05), (0.012, 0.012, 0.05), 0.002))
+    B.add(boolean_bm(body, cuts), paint)
+    # bobina azzurra nella feritoia: cilindro acceso e anelli di rame
+    B.add(lathe([(sz0 - 0.004, 0.013), (sz1 + 0.004, 0.013)], 'z', 22, (0, cy, 0)), 'glow')
+    for z in np.arange(sz0 + 0.006, sz1 - 0.004, 0.012):
+        B.add(lathe([(z - 0.0025, 0.0158), (z + 0.0025, 0.0158)], 'z', 22, (0, cy, 0)), 'copper')
+    for s in (1, -1):
+        B.add(box((s * W / 2, bot + 0.022, zc + 0.05), (0.004, 0.01, 0.046), 0.0), 'glow')
+        screws(B, [(s * W / 2, y, z) for y in (bot + 0.008, top - 0.01) for z in (zc + 0.012, zr - 0.012)], 0.0032, s)
+    # ------------------------------------------------------------------ piastra di raffreddamento a feritoie (fianco destro)
+    pz0, pz1 = zc + 0.11, zr - 0.15
+    pl = box((W / 2 + 0.004, bore - 0.012, (pz0 + pz1) / 2), (0.008, 0.04, pz1 - pz0), 0.002)
+    pc = []
+    n = 6
+    for i in range(n):
+        z = pz0 + 0.015 + i * (pz1 - pz0 - 0.03) / (n - 1)
+        pc.append(box((W / 2 + 0.008, bore - 0.012, z), (0.012, 0.026, 0.006), 0.002))
+    B.add(boolean_bm(pl, pc), met)
+    B.add(box((W / 2 + 0.0005, bore - 0.012, (pz0 + pz1) / 2), (0.002, 0.03, pz1 - pz0 - 0.01), 0.0), 'glow')
+    B.add(cyl((W / 2 + 0.01, bore - 0.012, pz1 + 0.02), 0.009, 0.006, 'x', 20, 0.0015), 'bare')                  # valvola
+    # stessa piastra, cieca, a sinistra con la targhetta
+    B.add(box((-W / 2 - 0.003, bore - 0.012, (pz0 + pz1) / 2), (0.006, 0.04, pz1 - pz0), 0.002), met)
+    B.add(box((-W / 2 - 0.0065, bore - 0.008, (pz0 + pz1) / 2), (0.002, 0.014, 0.05), 0.0006), 'brass')
+    # ------------------------------------------------------------------ bocca: collare forato, tronco di cono, anelli, lente
+    cr = 0.036
+    col = lathe([(zm + 0.06, cr * 0.88), (zm + 0.066, cr), (zc + 0.002, cr), (zc + 0.002, cr * 0.9)], 'z', 32)
+    cc = [cyl((0, 0, 0), cr - 0.004, 1.0, 'z', 32)]
+    for a in range(8):
+        c = transform(cyl((0, 0, 0), 0.0045, 0.03, 'x', 12), Matrix.Diagonal((1, 1, 4.0, 1)))
+        transform(c, Matrix.Rotation(a * math.pi / 4, 4, 'Z') @ Matrix.Translation((cr, 0, (zm + 0.066 + zc) / 2)))
+        cc.append(c)
+    B.add(translate(boolean_bm(col, cc), (0, bore, 0)), met)
+    B.add(lathe([(zm + 0.064, 0.024), (zc, 0.024)], 'z', 24, (0, bore, 0)), 'glow')
+    B.add(lathe([(zm, 0.012), (zm + 0.004, 0.0135), (zm + 0.03, 0.019), (zm + 0.064, 0.026), (zm + 0.07, 0.026)], 'z', 28, (0, bore, 0)), 'bare')
+    for z in (zm + 0.016, zm + 0.042):
+        B.add(lathe([(z - 0.003, 0.0185 + (z - zm) * 0.2), (z + 0.003, 0.0185 + (z - zm) * 0.2)], 'z', 28, (0, bore, 0)), 'brass')
+    B.add(lathe([(zm - 0.002, 0.0), (zm - 0.002, 0.0095), (zm + 0.004, 0.0095)], 'z', 20, (0, bore, 0)), 'glow')
+    # ------------------------------------------------------------------ mirino a telaio esagonale e guida sul dorso
+    hz = zr - 0.075
+    hx = _hexbox((0, top + 0.034, hz), 0.03, 0.012)
+    hx = boolean_bm(hx, [_hexbox((0, top + 0.034, hz), 0.023, 0.05)])
+    B.add(hx, met)
+    B.add(box((0, top + 0.004, hz), (0.02, 0.012, 0.03), 0.002), met)
+    for z in np.arange(sz1 + 0.01, zr - 0.012, 0.009):
+        B.add(box((0, top + 0.002, z), (0.024, 0.005, 0.004), 0.0006), met)
+    B.add(box((0, top + 0.016, zc + 0.02), (0.004, 0.024, 0.008), 0.0008), met)                                 # mirino
+    # ------------------------------------------------------------------ prese sul dorso e tubi verso la bombola del calcio
+    ports = []
+    for k, z in enumerate((sz1 + 0.02, sz1 + 0.05)):
+        x = -0.018 + k * 0.004
+        B.add(cyl((x, top + 0.006, z), 0.009, 0.016, 'y', 18, 0.0015), 'blued')
+        B.add(cyl((x, top + 0.016, z), 0.007, 0.006, 'y', 18), 'bare')
+        ports.append((x, top + 0.02, z))
+    # ------------------------------------------------------------------ calcio a telaio con la bombola esagonale del plasma
+    y0, y1 = top - 0.004, bot - 0.07
+    fr = boolean_bm(profile([(zr - 0.006, y0), (zb, y0 - 0.01), (zb, y1), (zb - 0.03, y1), (gz + 0.08, bot - 0.012), (zr - 0.006, bot)], -0.014, 0.014, 0.004, 2),
+                    [profile([(zr + 0.016, y0 - 0.014), (zb - 0.014, y0 - 0.022), (zb - 0.014, y1 + 0.014), (zb - 0.034, y1 + 0.014), (gz + 0.1, bot - 0.02)], -0.05, 0.05, 0.0, 1)])
+    B.add(fr, met)
+    B.add(box((0, (y0 + y1) / 2 - 0.004, zb + 0.008), (0.036, y0 - y1 + 0.004, 0.016), 0.004), 'rubber')              # calciolo
+    B.add(P([(zb - 0.1, y0 + 0.002), (zb - 0.01, y0 - 0.008), (zb - 0.01, y0 + 0.008), (zb - 0.09, y0 + 0.014)], 0.034, 0.005, 2), 'rubber')   # appoggio guancia
+    # bombola esagonale nel telaio: guscio con finestre e plasma acceso dentro
+    bz = (zr + zb) / 2 + 0.005
+    by = (y0 + bot) / 2 - 0.012
+    bl = 0.12
+    B.add(_hexbox((0, by, bz), 0.02, bl - 0.01), 'glow')
+    shell = _hexbox((0, by, bz), 0.025, bl)
+    win = []
+    for a in range(6):
+        w_ = box((0, 0, 0), (0.016, 0.03, bl - 0.03), 0.002)
+        transform(w_, Matrix.Translation((0, by, bz)) @ Matrix.Rotation(a * math.pi / 3, 4, 'Z') @ Matrix.Translation((0.025, 0, 0)))
+        win.append(w_)
+    B.add(boolean_bm(shell, win), met)
+    for z in (bz - bl / 2, bz + bl / 2):
+        B.add(_hexbox((0, by, z), 0.028, 0.012), 'blued')
+    for p_, zt in zip(ports, (bz - bl / 2 - 0.004, bz - bl / 2 + 0.02)):
+        q = (-0.026, by + 0.012, zt)
+        xs = -W / 2 - 0.009 - 0.009 * (p_[0] > -0.016)
+        pts = [p_, (p_[0] - 0.006, top + 0.014, p_[2] + 0.008), (xs, top - 0.006, p_[2] + 0.03), (xs, top - 0.01, zr - 0.01),
+               (xs + 0.002, by + 0.02, zt - 0.025), q]
+        _ribbed_hose(B, smooth_path(pts, 5), 0.0055, 'rubber', step=0.007)
+        B.add(cyl(q, 0.0075, 0.01, 'x', 14), 'bare')
+    # ------------------------------------------------------------------ cella a scatola zigrinata davanti al ponticello
+    mz = gz - 0.09
+    mh, mw, ml = 0.09, 0.032, 0.05
+    mg = transform(box((0, 0, 0), (mw, mh, ml), 0.003), Matrix.Translation(Vector((0, bot - mh / 2 + 0.008, mz))) @ Matrix.Rotation(math.radians(-10), 4, 'X'))
+    B.add(mg, met)
+    for i in range(6):
+        y = bot - 0.012 - i * 0.012
+        B.add(transform(box((0, 0, 0), (mw + 0.004, 0.005, ml + 0.004), 0.001), Matrix.Translation(Vector((0, y, mz - (bot - y) * 0.17)))), 'rubber')
+    B.add(box((-mw / 2 - 0.001, bot - 0.03, mz - 0.004), (0.003, 0.03, 0.008), 0.0), 'glow')
+    # ------------------------------------------------------------------ impugnatura anteriore angolare forata (mano sinistra)
+    fy = bot
+    fg = P([(zl - 0.04, fy), (zl + 0.045, fy), (zl + 0.03, fy - 0.05), (zl + 0.0, fy - 0.075), (zl - 0.035, fy - 0.07), (zl - 0.05, fy - 0.03)], 0.03, 0.004, 2)
+    fg = boolean_bm(fg, [cyl((0, fy - 0.03, zl - 0.018), 0.011, 0.1, 'x', 18)])
+    B.add(fg, met)
+    for k in range(4):
+        B.add(box((0, fy - 0.018 - k * 0.012, zl + 0.034 - k * 0.006), (0.032, 0.004, 0.01), 0.001), 'rubber')
+    B.add(box((0, bot - 0.004, (zc + zl - 0.05) / 2 + 0.03), (0.032, 0.008, zl - 0.05 - zc - 0.02), 0.002), met)      # guida sotto
+    # ------------------------------------------------------------------ impugnatura, ponticello
+    grip(B, gz, gy, bot, 1.0, 'rubber', 0.3, None, True)
+    trigger_guard(B, gz - 0.045, bot, 1.0, met)

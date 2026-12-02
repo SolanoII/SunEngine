@@ -2,7 +2,7 @@
   "id": "footman_discharge_rifle",
   "look_type": "discharge_rifle",
   "damage_types": {"energy": 60, "fire": 40},
-  "displayName": "Fucile a Scarica del Presidio",
+  "displayName": "Fucile al Plasma da Fanteria",
   "faction": "Kingship",
   "slot_type": "primary",
   "hand_type": "TwoHanded",
@@ -48,7 +48,7 @@
     -0.22
   ],
   "spare_magazines": 5,
-  "comment": "Sbloccabile del Fante del Regno: fucile al plasma, colpi pesantissimi che passano le corazze. Si scalda: piu' di 5 colpi di fila e va in surriscaldamento. 6 colpi e 30 di riserva.",
+  "comment": "Sbloccabile del Fante del Regno: Fucile al Plasma da Fanteria, colpi pesantissimi che passano le corazze. Si scalda: piu' di 5 colpi di fila e va in surriscaldamento. 6 colpi e 30 di riserva.",
   "allowed_units": [
     "kingship_footman"
   ]
