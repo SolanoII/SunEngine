@@ -7,10 +7,14 @@
     },
     "vrepigh": {
       "name": "Vrepigh",
-      "resistances": {"pierce": 10, "slash": 10, "blunt": 10, "dark": 10, "fire": -10, "holy": -20}
+      "resistances": {"pierce": 10, "slash": 10, "blunt": 10, "dark": 10, "fire": -10, "holy": -20, "nature": -10}
     },
     "vanguard_armor": {
       "name": "Vanguard Armor",
+      "resistances": {"holy": 20, "dark": -20}
+    },
+    "ordo_humilitatis": {
+      "name": "Vanguard Armor (Ordo Domus Humilitatis)",
       "resistances": {"pierce": 10, "slash": 10, "blunt": 10, "holy": 15, "dark": 15,
                       "energy": -5, "rad": -5, "shock": -5, "blast": -5, "fire": -5, "acid": -5,
                       "poison": -5, "frost": -5, "nature": -5, "arcane": -5}
