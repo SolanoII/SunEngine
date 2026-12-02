@@ -385,13 +385,19 @@ namespace SunEngine {
         }
         if (m_ShowcaseAutoRotate) m_ShowcaseYaw += deltaTime * 10.0f;
         const bool single = m_ShowcaseActors.size() == 1;
-        float height = 1.9f;
-        if (single) height = m_ShowcaseActors[0].kind == AnimatedBodyKind::Ogre ? 2.8f : (m_ShowcaseActors[0].kind == AnimatedBodyKind::Pighcib ? 1.0f : 2.1f);
-        const float dist = (single ? height * 1.6f : m_ShowcaseExtent * 0.75f + 1.5f) * m_ShowcaseZoom;
+        // altezza di chi e' in vetrina: quella del corpo per la sua scala (un Gorvakh e' alto piu' di tre metri)
+        auto actorHeight = [](const ShowcaseActor& a) {
+            const float base = a.kind == AnimatedBodyKind::Ogre ? 2.8f : (a.kind == AnimatedBodyKind::Pighcib ? 1.0f : 2.0f);
+            return base * std::max(0.3f, a.scale);
+        };
+        float height = 1.9f, tallest = 1.9f;
+        for (const auto& a : m_ShowcaseActors) tallest = std::max(tallest, actorHeight(a));
+        if (single) height = actorHeight(m_ShowcaseActors[0]);
+        const float dist = (single ? height * 1.6f : std::max(m_ShowcaseExtent * 0.75f + 1.5f, tallest * 1.5f)) * m_ShowcaseZoom;
         m_Camera.SetViewportSize(m_WindowWidth, m_WindowHeight);
         m_Camera.SetCameraOffsets(0.0f, 0.0f, dist);
         m_Camera.SetYawOffset(0.0f);
-        m_Camera.SetTarget(m_ShowcaseCenter + glm::vec3(0.0f, single ? height * 0.55f : 1.1f, 0.0f), m_ShowcaseYaw);
+        m_Camera.SetTarget(m_ShowcaseCenter + glm::vec3(0.0f, single ? height * 0.55f : std::max(1.1f, tallest * 0.45f), 0.0f), m_ShowcaseYaw);
         m_Camera.SetPitch(m_ShowcasePitch);
         m_Camera.Update(glm::vec3(0.0f), 1.0f);
         Renderer::SetViewProjection(m_Camera.GetViewProjection());

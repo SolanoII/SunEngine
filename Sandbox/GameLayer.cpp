@@ -5126,7 +5126,8 @@ namespace SunEngine {
         auto& vt = reg.get<TransformComponent>(m_AnimatedPlayerEntity);
         vt.Position = pt.Position;   // Position del player = piedi, come l'origine del modello
         vt.Rotation = glm::vec3(0.0f, pt.Rotation.y + m_AnimatedYawOffset, 0.0f);
-        // Scala del modello dal blueprint ("model_scale"): il capozanna e' il modello del Vrepigh a 1.2, il feral_pig a 0.85.
+        // Scala del modello dal blueprint ("model_scale"): i Vrepigh sono grossi come gli orchi di quella stazza (soldato 1,25,
+        // capi fino a 1,85; il Feral giovane 1,1; il Pighcib 1,15 sul suo corpo da ~0,9 m).
         // Gli altri corpi hanno gia' la loro altezza nel file: pighcib ~0,9 m, candidato ~1,95 m, vanguard ~2,2 m,
         // ogre ~2,75 m.
         float unitScale = 1.0f;
@@ -5753,9 +5754,13 @@ namespace SunEngine {
             m_GarageCameraAngle += deltaTime * 25.0f;
             if (m_GarageCameraAngle >= 360.0f) m_GarageCameraAngle -= 360.0f;
 
-            glm::vec3 garageTargetPos = transform.Position + glm::vec3(0.0f, 0.9f, 0.0f);
+            // unita' ingrandita ("model_scale"): la camera inquadra tutta la sua altezza
+            float bodyScale = 1.0f;
+            if (const auto* uid = m_Scene.GetRegistry().try_get<UnitBlueprintId>(m_PlayerEntity))
+                if (const auto* ubp = BlueprintManager::Get().GetUnit(uid->id); ubp && ubp->model_scale > 0.05f) bodyScale = std::max(1.0f, ubp->model_scale);
+            glm::vec3 garageTargetPos = transform.Position + glm::vec3(0.0f, 0.9f * bodyScale, 0.0f);
             // Compagni di squadra accanto: la telecamera si allarga per inquadrarli tutti
-            float garageDist = m_GarageCameraDistance;
+            float garageDist = m_GarageCameraDistance * bodyScale;
             if (!m_PartyActors.empty()) {
                 float spread = 0.0f;
                 for (const auto& pa : m_PartyActors) spread = std::max(spread, glm::length(glm::vec2(pa.actor.pos.x - transform.Position.x, pa.actor.pos.z - transform.Position.z)));
@@ -6389,8 +6394,11 @@ namespace SunEngine {
 
                 if (maxY > minY) unitHeight = maxY - minY;
             }
+            // corpo ingrandito ("model_scale", es. i Vrepigh grossi come orchi): la camera sale e si allontana con lui
+            if (const auto* uid = m_Scene.GetRegistry().try_get<UnitBlueprintId>(m_PlayerEntity))
+                if (const auto* ubp = BlueprintManager::Get().GetUnit(uid->id); ubp && ubp->model_scale > 0.05f) unitHeight *= ubp->model_scale;
 
-            float dynamicDistance = std::clamp(unitHeight * 2.20f, 3.5f, 6.0f);
+            float dynamicDistance = std::clamp(unitHeight * 2.20f, 3.5f, 7.5f);
             float dynamicShoulderOffset = (torsoWidth * 0.5f) + 0.60f;
             float dynamicHeightOffset = unitHeight * 0.15f;
 

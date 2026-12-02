@@ -1,8 +1,8 @@
 {
   "id": "leg_l_security_carapace",
-  "resistances": { "pierce": 15, "slash": 20, "blunt": 15, "blast": 10, "energy": 5, "rad": 5, "shock": -10, "fire": 5, "poison": 5, "frost": 5 },
+  "resistances": { "pierce": 15, "slash": 20, "blunt": 15, "blast": 10, "energy": 5, "rad": 5, "shock": -15, "fire": 5, "poison": 5, "frost": 5 },
   "displayName": "Cosciali Rigidi della League Security (sinistro)",
-  "comment": "Sbloccabile della Courier's League Security: armatura rigida, molto piu' resistente della dotazione base. Piastra rigida sulla coscia, sopra la tuta. Accende la parte sec_heavy_legs del modello (Tools/ModelForge/security). Come la dotazione base: +5% a fuoco, raggi, acqua, veleno e radiazioni, +10% di danno elettrico.",
+  "comment": "Sbloccabile della Courier's League Security: armatura rigida, molto piu' resistente della dotazione base. Piastra rigida sulla coscia, sopra la tuta. Accende la parte sec_heavy_legs del modello (Tools/ModelForge/security). Come la dotazione base: +5% a fuoco, raggi, acqua, veleno e radiazioni, +15% di danno elettrico.",
   "location": "LeftLeg",
   "faction": "Kingship",
   "allowed_units": [

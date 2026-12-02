@@ -1,8 +1,8 @@
 {
   "id": "arm_r_security_carapace",
-  "resistances": { "pierce": 15, "slash": 20, "blunt": 15, "blast": 10, "energy": 5, "rad": 5, "shock": -10, "fire": 5, "poison": 5, "frost": 5 },
+  "resistances": { "pierce": 15, "slash": 20, "blunt": 15, "blast": 10, "energy": 5, "rad": 5, "shock": -15, "fire": 5, "poison": 5, "frost": 5 },
   "displayName": "Bracciali Rigidi della League Security (destro)",
-  "comment": "Sbloccabile della Courier's League Security: armatura rigida, molto piu' resistente della dotazione base. Lamiera rigida anche sul braccio, sopra la manica della giubba. Accende la parte sec_heavy_arms del modello (Tools/ModelForge/security). Come la dotazione base: +5% a fuoco, raggi, acqua, veleno e radiazioni, +10% di danno elettrico.",
+  "comment": "Sbloccabile della Courier's League Security: armatura rigida, molto piu' resistente della dotazione base. Lamiera rigida anche sul braccio, sopra la manica della giubba. Accende la parte sec_heavy_arms del modello (Tools/ModelForge/security). Come la dotazione base: +5% a fuoco, raggi, acqua, veleno e radiazioni, +15% di danno elettrico.",
   "location": "RightArm",
   "faction": "Kingship",
   "allowed_units": [

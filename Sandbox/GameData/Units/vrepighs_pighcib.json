@@ -4,6 +4,7 @@
   "displayName": "Pighcib",
   "ai_role": "ranged",
   "animated_body": "pighcib",
+  "model_scale": 1.15,
   "point_cost": 3,
   "stamina": 90.0,
   "stamina_regen": 12.0,

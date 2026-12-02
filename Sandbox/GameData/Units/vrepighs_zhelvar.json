@@ -6,7 +6,7 @@
   "point_cost": 45,
   "animated_body": "vrepigh",
   "skeleton": "vrepighs_tusker",
-  "model_scale": 1.15,
+  "model_scale": 1.4,
   "base_speed": 3.2,
   "stamina": 230.0,
   "stamina_regen": 16.0,
