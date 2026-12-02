@@ -1,6 +1,6 @@
 {
   "id": "footman_shotgun",
-  "comment": "Fucile a pompa del Fante del Regno a blocchi: canna lunga con serbatoio tubolare sotto, pompa in legno, calcio. Canna verso -Z.",
+  "comment": "Fucile a Pompa da Fanteria del Fante del Regno: canna lunga con bindella, scudo termico, tubo sotto la canna, pompa di legno scanalata, caricatore a scatola, calcio di legno. Canna verso -Z.",
   "anchors": {
     "grip_right": [
       0,
@@ -15,7 +15,7 @@
     "muzzle": [
       0.0,
       0.02,
-      -0.6
+      -0.67
     ]
   },
   "parts": [

@@ -990,3 +990,130 @@ def impulse_standard(B, lay, st, rng):
     # campanelle della cinghia
     B.add(tube([(0, bot - 0.002, zf + 0.06), (0, bot - 0.012, zf + 0.064), (0, bot - 0.012, zf + 0.076), (0, bot - 0.002, zf + 0.08)], 0.0018, segs=6), 'bare')
     B.add(tube([(0, yb1 + 0.004, zb - 0.04), (0, yb1 - 0.006, zb - 0.036), (0, yb1 - 0.006, zb - 0.024), (0, yb1 + 0.004, zb - 0.02)], 0.0018, segs=6), 'bare')
+
+
+def infantry_shotgun(B, lay, st, rng):
+    """Fucile a Pompa da Fanteria (Fanti del Regno). Disegno proprio da idee generali del fucile a pompa militare:
+    canna lunga con bindella ventilata, scudo termico con finestre ovali sopra la camera, tubo sotto la canna legato
+    alla bocca da un blocco col mirino a palo, pompa di legno a scanalature, caricatore a scatola davanti al ponticello,
+    castello d'acciaio con la piastra imbullonata e la guida dentellata sul dorso, calcio di legno col calciolo di gomma."""
+    B.bore = bore = lay.bore
+    gR = lay.gR
+    gL = lay.gL if lay.gL is not None else gR + np.array([0, 0.04, -0.32])
+    gz, gy = float(gR[2]), float(gR[1])
+    zl = float(gL[2])
+    zb = gz + 0.31                                  # calciolo
+    zm = zb - 1.08                                  # bocca
+    B.muzzle = (0.0, bore, zm)
+    met, bar, wood = 'parkerized', 'blued', 'wood'
+    rb = 0.0118                                     # raggio della canna
+    rw = 0.038                                      # larghezza del castello
+    rtop, rbot = bore + 0.026, bore - 0.04
+    zr0 = gz + 0.05                                 # dietro del castello
+    zr1 = gz - 0.19                                 # davanti del castello
+    B.top = rtop
+    # ------------------------------------------------------------------ castello
+    pts = [(zr1, rbot + 0.006), (zr1, rtop - 0.008), (zr1 + 0.008, rtop), (zr0 - 0.03, rtop), (zr0, rtop - 0.016),
+           (zr0, rbot + 0.004), (zr1 + 0.006, rbot)]
+    rec = P(pts, rw, 0.0035, 2)
+    zp = zr1 + 0.1                                  # finestra d'espulsione (destra)
+    cuts = [box((rw / 2, bore + 0.006, zp), (0.014, 0.016, 0.07), 0.0015)]
+    B.add(boolean_bm(rec, cuts), met)
+    B.add(box((rw / 2 - 0.004, bore + 0.006, zp + 0.004), (0.006, 0.013, 0.062), 0.0012), 'bare')          # otturatore lucido
+    B.add(box((rw / 2 - 0.001, bore + 0.009, zp - 0.022), (0.003, 0.004, 0.012), 0.0005), 'bare')
+    # piastra di rinforzo imbullonata sul fianco sinistro, con la feritoia della leva
+    pl = P([(zr1 + 0.012, rbot + 0.008), (zr1 + 0.012, rtop - 0.008), (zr0 - 0.05, rtop - 0.008), (zr0 - 0.035, rbot + 0.02), (zr0 - 0.05, rbot + 0.008)],
+           0.004, 0.0012, 1, -rw / 2 - 0.0015)
+    pl = boolean_bm(pl, [box((-rw / 2, bore + 0.004, zr1 + 0.08), (0.012, 0.006, 0.08), 0.001)])
+    B.add(pl, met)
+    B.add(cyl((-rw / 2 - 0.006, bore + 0.004, zr1 + 0.06), 0.007, 0.008, 'x', 18, 0.0015), 'bare')          # pomello della sicura
+    for s in (1, -1):
+        screws(B, [(s * (rw / 2 + (0.0035 if s < 0 else 0)), y, z) for y in (rbot + 0.012, rtop - 0.012)
+                   for z in (zr1 + 0.022, zr0 - 0.06)], 0.0032, s)
+        B.add(cyl((s * rw / 2, rbot + 0.014, zr0 - 0.022), 0.003, 0.003, 'x', 12), 'bare')
+    # guida dentellata sul dorso, con la tacca di mira in coda
+    gz0, gz1 = zr1 + 0.07, zr0 - 0.03
+    B.add(box((0, rtop + 0.004, (gz0 + gz1) / 2), (0.02, 0.008, gz1 - gz0), 0.0015), met)
+    for z in np.arange(gz0 + 0.006, gz1 - 0.004, 0.009):
+        B.add(box((0, rtop + 0.0085, z), (0.022, 0.004, 0.004), 0.0006), met)
+    B.add(box((0, rtop + 0.016, gz1 - 0.01), (0.02, 0.016, 0.01), 0.002), met)
+    B.add(box((0, rtop + 0.026, gz1 - 0.01), (0.004, 0.006, 0.006), 0.0), 'bare')
+    # ------------------------------------------------------------------ canna e bindella ventilata
+    B.add(lathe([(zm, rb * 1.05), (zm + 0.006, rb), (zr1 - 0.04, rb), (zr1, rb * 1.25), (zr1 + 0.004, rb * 1.25)], 'z', 24, (0, bore, 0)), bar)
+    ry = bore + rb + 0.006
+    B.add(box((0, ry + 0.002, (zm + 0.03 + zr1) / 2), (0.009, 0.003, zr1 - zm - 0.03), 0.0006), bar)
+    for z in np.arange(zm + 0.05, zr1 - 0.25, 0.05):
+        B.add(box((0, ry - 0.003, z), (0.006, 0.008, 0.01), 0.0006), bar)                                   # piedini della bindella
+    B.add(cyl((0, ry + 0.0055, zm + 0.04), 0.0022, 0.004, 'y', 10), 'brass')                                 # perlina
+    # scudo termico con finestre ovali sopra la parte dietro della canna
+    hz0, hz1 = zr1 - 0.26, zr1 + 0.002
+    hs = lathe([(hz0, rb * 1.95), (hz1, rb * 1.95)], 'z', 28)
+    cuts = [cyl((0, 0, (hz0 + hz1) / 2), rb * 1.75, 1.0, 'z', 28), box((0, -rb * 2.4, (hz0 + hz1) / 2), (0.1, rb * 3.2, 1.0))]
+    for k in range(3):
+        zc = hz0 + (k + 0.5) * (hz1 - hz0) / 3
+        o = transform(cyl((0, 0, 0), 0.0068, 0.08, 'x', 20), Matrix.Diagonal((1, 1, 3.4, 1)))
+        transform(o, Matrix.Translation((0, rb * 0.95, zc)))
+        cuts.append(o)
+    B.add(translate(boolean_bm(hs, cuts), (0, bore, 0)), met)
+    for z in (hz0 + 0.006, hz1 - 0.012):
+        band(B, z, bore, rb * 2.05, rb * 2.05, 0.008, met, bolt=False)
+    # ------------------------------------------------------------------ tubo sotto la canna e blocco di bocca col mirino
+    ty = bore - rb - 0.013
+    tr = 0.0105
+    B.add(lathe([(zm + 0.035, tr), (zr1, tr)], 'z', 22, (0, ty, 0)), bar)
+    bz0, bz1 = zm + 0.012, zm + 0.05
+    blk = P([(bz0, bore + rb + 0.008), (bz1, bore + rb + 0.008), (bz1, ty - tr - 0.006), (bz0 + 0.008, ty - tr - 0.006), (bz0, ty - tr + 0.002)], 0.034, 0.003, 2)
+    blk = boolean_bm(blk, [cyl((0, bore, bz0), rb * 0.95, 0.2, 'z', 22), cyl((0, ty, bz0), tr * 0.95, 0.2, 'z', 22)])
+    B.add(blk, met)
+    B.add(lathe([(zm - 0.004, tr * 0.8), (zm + 0.002, tr * 1.08), (zm + 0.035, tr * 1.08)], 'z', 22, (0, ty, 0)), 'bare')   # tappo del tubo
+    for k in range(10):
+        a = k * math.pi / 5
+        B.add(box((math.cos(a) * tr * 1.1, ty + math.sin(a) * tr * 1.1, zm + 0.01), (0.002, 0.002, 0.022), 0.0), 'bare')
+    screws(B, [(0.017, (bore + ty) / 2, (bz0 + bz1) / 2), (-0.017, (bore + ty) / 2, (bz0 + bz1) / 2)], 0.0035, 1)
+    # mirino a palo con le orecchie di protezione
+    sy = bore + rb + 0.008
+    for s in (1, -1):
+        B.add(P([(bz0 + 0.008, sy), (bz1 - 0.004, sy), (bz1 - 0.012, sy + 0.03), (bz0 + 0.012, sy + 0.03)], 0.0035, 0.0008, 1, s * 0.011), met)
+    B.add(box((0, sy + 0.012, (bz0 + bz1) / 2), (0.004, 0.024, 0.005), 0.0006), 'bare')
+    # ------------------------------------------------------------------ pompa di legno scanalata (la mano sinistra)
+    pz0, pz1 = zl - 0.11, zl + 0.1
+    pw, py0, py1 = 0.044, ty - tr - 0.012, bore - 0.002
+    pmp = P([(pz0, py0 + 0.008), (pz0 + 0.008, py1), (pz1 - 0.008, py1), (pz1, py0 + 0.008), (pz1 - 0.01, py0), (pz0 + 0.01, py0)], pw, 0.006, 3)
+    pc = [cyl((0, ty, (pz0 + pz1) / 2), tr * 1.02, 0.4, 'z', 20)]
+    n = int((pz1 - pz0 - 0.03) / 0.0125)
+    for i in range(n):
+        z = pz0 + 0.02 + i * (pz1 - pz0 - 0.04) / (n - 1)
+        for s in (1, -1):
+            pc.append(box((s * pw / 2, (py0 + py1) / 2 - 0.002, z), (0.006, (py1 - py0) * 0.78, 0.0045), 0.001))
+    B.add(boolean_bm(pmp, pc), wood)
+    for z in (pz0 + 0.004, pz1 - 0.004):
+        B.add(box((0, (py0 + py1) / 2, z), (pw + 0.003, py1 - py0 + 0.002, 0.006), 0.0015), met)            # ghiere d'acciaio
+    for s in (1, -1):                                                                                          # barre d'azione
+        B.add(box((s * 0.012, ty + tr * 0.3, (pz1 + zr1) / 2), (0.003, 0.005, zr1 - pz1 + 0.02), 0.0006), 'bare')
+    # ------------------------------------------------------------------ caricatore a scatola davanti al ponticello
+    mz = gz - 0.105
+    mh, mw, ml = 0.115, 0.03, 0.062
+    mag = transform(box((0, 0, 0), (mw, mh, ml), 0.003), Matrix.Translation(Vector((0, rbot - mh / 2 + 0.012, mz))) @ Matrix.Rotation(math.radians(-6), 4, 'X'))
+    B.add(mag, met)
+    for s in (1, -1):
+        for dz in (-0.018, 0.018):
+            B.add(transform(box((0, 0, 0), (0.004, mh * 0.82, 0.006), 0.001), Matrix.Translation(Vector((s * mw / 2, rbot - mh / 2 + 0.006, mz + dz))) @ Matrix.Rotation(math.radians(-6), 4, 'X')), 'blued')
+        B.add(transform(box((0, 0, 0), (0.002, 0.012, ml * 0.7), 0.0006), Matrix.Translation(Vector((s * (mw / 2 + 0.002), rbot - mh * 0.72, mz + 0.006))) @ Matrix.Rotation(math.radians(-6), 4, 'X')), 'paint_k')
+    B.add(transform(box((0, 0, 0), (mw + 0.006, 0.01, ml + 0.006), 0.002), Matrix.Translation(Vector((0, rbot - mh + 0.012, mz + 0.012))) @ Matrix.Rotation(math.radians(-6), 4, 'X')), 'blued')   # fondello
+    B.add(box((0, rbot - 0.004, mz + ml / 2 + 0.006), (0.016, 0.01, 0.008), 0.0015), 'bare')                  # sgancio
+    B.add(box((0, rbot - 0.004, mz), (mw + 0.008, 0.012, ml + 0.012), 0.002), met)                           # pozzetto
+    # ------------------------------------------------------------------ impugnatura, ponticello, calcio
+    grip(B, gz, gy, rbot, 1.0, wood, 0.32, 'wood_dark', False)
+    trigger_guard(B, gz - 0.04, rbot, 1.0, met)
+    top0 = rtop - 0.006
+    th = 0.12
+    hy = top0 - 0.05                               # tallone: il dorso del calcio scende verso il calciolo
+    stk = [(zr0 - 0.004, top0), (zr0 + 0.05, top0 - 0.004), (zb - 0.02, hy + 0.002), (zb, hy), (zb, hy - th), (zb - 0.03, hy - th + 0.006),
+           (gz + 0.17, rbot - 0.042), (gz + 0.115, rbot - 0.008), (gz + 0.075, rbot + 0.002), (zr0 - 0.004, rbot)]
+    B.add(P(stk, 0.042, 0.014, 4), wood)
+    B.add(P([(zb, hy + 0.002), (zb + 0.02, hy), (zb + 0.02, hy - th - 0.002), (zb, hy - th)], 0.045, 0.005, 3), 'rubber')   # calciolo di gomma
+    for s in (1, -1):   # zigrinatura sul collo, sopra l'impugnatura
+        B.add(P([(gz + 0.06, rbot + 0.008), (gz + 0.11, rbot + 0.012), (gz + 0.125, rbot - 0.006), (gz + 0.08, rbot + 0.0)], 0.002, 0.0005, 1, s * 0.0205), 'wood_dark')
+    yb = hy - th + 0.012                            # fondo del calcio vicino al calciolo
+    B.add(tube([(0, yb + 0.01, zb - 0.075), (0, yb - 0.004, zb - 0.071), (0, yb - 0.004, zb - 0.057), (0, yb + 0.012, zb - 0.053)], 0.0018, segs=6), 'bare')
+    B.add(tube([(0, ty - tr + 0.002, zm + 0.07), (0, ty - tr - 0.01, zm + 0.074), (0, ty - tr - 0.01, zm + 0.086), (0, ty - tr + 0.002, zm + 0.09)], 0.0018, segs=6), 'bare')
