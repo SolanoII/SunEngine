@@ -1,0 +1,7 @@
+{
+ "comment": "Courier's League Security: modello d'autore (Tools/ModelForge/security) sul corpo umano. E' gia' un'armatura completa: vesti e armature dell'unita' non si disegnano sopra. Parti accendibili: elmo base (sec_helm), elmo pesante (sec_helm_heavy, head_security_carapace), gorgiera e cosciali appesi (sec_heavy_torso), bracciali rigidi (sec_heavy_arms), cosciali rigidi (sec_heavy_legs).",
+ "complete_armor": true,
+ "default_parts": {
+  "head": "sec_helm"
+ }
+}

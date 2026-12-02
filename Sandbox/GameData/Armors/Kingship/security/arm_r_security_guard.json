@@ -1,0 +1,21 @@
+{
+  "id": "arm_r_security_guard",
+  "resistances": {
+    "pierce": 10,
+    "slash": 15,
+    "blunt": 10,
+    "blast": 5
+  },
+  "displayName": "Spallaccio e bracciale destri della League Security",
+  "comment": "Dotazione base della Courier's League Security. Spallaccio a cupola e bracciale sull'avambraccio. Sul corpo della League Security (Tools/ModelForge/security) e' gia' disegnato nel modello.",
+  "location": "RightArm",
+  "faction": "Kingship",
+  "allowed_units": [
+    "league_security"
+  ],
+  "armor_rating": 7,
+  "coverage": 0.6,
+  "max_durability": 90.0,
+  "weight": 1.5,
+  "point_cost": 1
+}

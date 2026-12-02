@@ -111,7 +111,10 @@ namespace SunEngine {
         // vestiti e armature: la stessa skin che avrebbe in partita
         const entt::entity holder = m_Scene.CreateEntity();
         ApplyArmorSkin(holder, tu);
-        if (const auto* skin = reg.try_get<SkinComponent>(holder)) {
+        const bool completeArmor = sk.sourceModel && sk.sourceModel->completeArmor;
+        if (completeArmor) sk.albedo = glm::vec4(1.0f);   // armatura d'autore: i suoi colori, niente tinta della pelle
+        ResolveShownParts(sk.sourceModel, reg.try_get<SkinComponent>(holder), sk.shownParts);   // elmi e pezzi accendibili
+        if (const auto* skin = reg.try_get<SkinComponent>(holder); skin && !completeArmor) {
             for (const auto& d : skin->garments) {
                 if (BareSculptedBody(a.kind) && !d.sculptedFit) continue;   // corpo Vanguard nudo: solo i pezzi fatti per lui
                 GarmentDraw draw;

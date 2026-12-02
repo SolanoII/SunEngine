@@ -1,0 +1,25 @@
+{
+  "id": "arm_r_security_carapace",
+  "resistances": {
+    "pierce": 15,
+    "slash": 20,
+    "blunt": 15,
+    "blast": 10,
+    "energy": 5
+  },
+  "displayName": "Bracciali Rigidi della League Security (destro)",
+  "comment": "Sbloccabile della Courier's League Security: armatura rigida, molto piu' resistente della dotazione base. Lamiera rigida anche sul braccio, sopra la manica della giubba. Accende la parte sec_heavy_arms del modello (Tools/ModelForge/security).",
+  "location": "RightArm",
+  "faction": "Kingship",
+  "allowed_units": [
+    "league_security"
+  ],
+  "armor_rating": 10,
+  "coverage": 0.6,
+  "max_durability": 120.0,
+  "weight": 2.2,
+  "point_cost": 2,
+  "model_parts": {
+    "arms": "sec_heavy_arms"
+  }
+}

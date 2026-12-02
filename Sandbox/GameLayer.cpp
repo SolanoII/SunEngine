@@ -1434,6 +1434,8 @@ namespace SunEngine {
             }
             // Vesti e armature della forgia (GearMesh.h): ogni corpo ha la sua cartella in GameData/Gear/
             if (m_SkinnedModelLoaded) RegisterGearBody(m_SkinnedTestModel, "footman", nullptr);
+            // Varianti del corpo umano (footman/variants/<id unita'>.glb): es. la League Security, gia' chiusa nella sua armatura
+            if (m_SkinnedModelLoaded && m_SkinnedTestModel.authored) LoadBodyVariants(m_SkinnedTestModel, modelsDir + "Characters/footman", "footman");
         }
 
         GLFWwindow* window = glfwGetCurrentContext();
@@ -4937,13 +4939,20 @@ namespace SunEngine {
             AuthoredCharacterInfo info;
             info.folder = dir.string() + "/";
             info.modelPath = de.path().string();
+            // Impostazioni proprie della variante (variants/<id unita'>.json, come model.json): per esempio un umano
+            // chiuso in un'armatura completa ("complete_armor") sul corpo umano che invece porta vesti e armature
+            const fs::path ownCfg = dir / (unitId + ".json");
+            const bool hasOwnCfg = fs::is_regular_file(ownCfg, ec);
+            if (hasOwnCfg) info.configPath = ownCfg.string();
             auto m = std::make_unique<SkinnedModel>();
             if (!LoadAuthoredCharacter(info, *m, DefaultBodyHeightCm(label))) {
                 SUN_CORE_WARN("Corpo {0}: variante {1} non caricata", label, info.modelPath);
                 continue;
             }
-            m->completeArmor = base.completeArmor;   // le varianti sono dello stesso tipo del corpo
-            if (m->defaultParts.empty()) m->defaultParts = base.defaultParts;
+            if (!hasOwnCfg) {
+                m->completeArmor = base.completeArmor;   // le varianti sono dello stesso tipo del corpo
+                if (m->defaultParts.empty()) m->defaultParts = base.defaultParts;
+            }
             std::unordered_map<int, int> idOf;   // osso della variante -> osso del corpo
             int missing = 0;
             for (const auto& [name, bi] : m->boneInfoMap) {
@@ -10165,15 +10174,15 @@ namespace SunEngine {
             tryUpgrade(0.25f, u.meleeWeaponId, "footman_toothsword");
             tryUpgrade(0.25f, u.equipmentSlots[1], "footman_field_radio");
         }
-        else if (u.blueprintId == "kingship_college_cadet") {
+        else if (u.blueprintId == "league_security") {
             tryUpgrade(0.40f, u.primaryWeaponId, "footman_auto_rifle");          // alternative base (come il footman)
             tryUpgrade(0.35f, u.secondaryWeaponId, "footman_auto_pistol");
             tryUpgrade(0.35f, u.primaryWeaponId, "cadet_high_power_rifle");
             tryUpgrade(0.30f, u.secondaryWeaponId, "cadet_high_power_pistol");
-            tryUpgrade(0.30f, u.armorTorsoId, "torso_cadet_carapace");
-            tryUpgrade(0.30f, u.armorHeadId, "head_cadet_carapace");
-            if (Random::Chance(0.25f)) { tryUpgrade(1.0f, u.armorLeftArmId, "arm_l_cadet_carapace"); tryUpgrade(1.0f, u.armorRightArmId, "arm_r_cadet_carapace"); }
-            if (Random::Chance(0.25f)) { tryUpgrade(1.0f, u.armorLeftLegId, "leg_l_cadet_carapace"); tryUpgrade(1.0f, u.armorRightLegId, "leg_r_cadet_carapace"); }
+            tryUpgrade(0.30f, u.armorTorsoId, "torso_security_carapace");
+            tryUpgrade(0.30f, u.armorHeadId, "head_security_carapace");
+            if (Random::Chance(0.25f)) { tryUpgrade(1.0f, u.armorLeftArmId, "arm_l_security_carapace"); tryUpgrade(1.0f, u.armorRightArmId, "arm_r_security_carapace"); }
+            if (Random::Chance(0.25f)) { tryUpgrade(1.0f, u.armorLeftLegId, "leg_l_security_carapace"); tryUpgrade(1.0f, u.armorRightLegId, "leg_r_security_carapace"); }
             tryUpgrade(0.30f, u.equipmentSlots[1], "cadet_ammo_crate");
         }
         else if (u.blueprintId == "vanguard_defender") {

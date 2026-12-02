@@ -507,6 +507,14 @@ def helmet(kind):
         b += path('M-56,-6 L56,-6 L50,22 L-50,22 Z', fill=K, w=3)
         b += path('M0,-84 L0,-10', fill='none', w=3)
         b += rect(-70, 30, 140, 20, fill=G, rx=4)
+    elif kind == 'gasmask':                                    # elmo della League Security: lenti tonde e respiratore
+        b += path('M-72,30 Q-74,-84 0,-86 Q74,-84 72,30 L56,46 L-56,46 Z')
+        b += path('M-70,-34 Q0,-52 70,-34', fill='none', w=5)
+        b += circ(-30, -6, 20, fill=G); b += circ(30, -6, 20, fill=G)
+        b += circ(-30, -6, 9, fill=K, w=2); b += circ(30, -6, 9, fill=K, w=2)
+        b += path('M-26,24 L26,24 L32,62 Q0,80 -32,62 Z')
+        for y in (36, 48, 60): b += line(-20, y, 20, y, w=3)
+        b += rect(-74, 34, 34, 30, fill=G, rx=8); b += rect(40, 34, 34, 30, fill=G, rx=8)
     else:                                                      # generico
         b += path('M-70,40 Q-70,-80 0,-80 Q70,-80 70,40 Z')
     return group(b, rot=0, dy=6)
@@ -678,7 +686,7 @@ ARCH = {
     'banner': banner, 'power_pack': power_pack, 'cloak': cloak, 'scanner': scanner, 'radio': radio, 'medkit': medkit,
     'slit_wall': slit_wall, 'grugn': grugn, 'grugn_bomb': lambda: grugn(True),
 }
-for k in ('brodie', 'visor', 'great', 'power', 'scrap', 'carapace'): ARCH['helmet_' + k] = (lambda k=k: helmet(k))
+for k in ('brodie', 'visor', 'great', 'power', 'scrap', 'carapace', 'gasmask'): ARCH['helmet_' + k] = (lambda k=k: helmet(k))
 for k in ('fatigues', 'rags', 'flak', 'plate', 'carapace', 'power', 'teutonic', 'scrap', 'necklace'): ARCH['torso_' + k] = (lambda k=k: torso(k))
 for k in ('guard', 'plate', 'power', 'scrap'): ARCH['arm_' + k] = (lambda k=k: arm(k))
 for k in ('fatigues', 'rags', 'plate', 'power', 'scrap'): ARCH['leg_' + k] = (lambda k=k: leg(k))
@@ -715,7 +723,7 @@ ITEM_ARCH = {
     'defender_piercing_grenade': 'piercing_grenade', 'gunner_scrap_grenade': 'scrap_grenade',
     'grugn_companion': 'grugn', 'grugn_bomb': 'grugn_bomb',
     # armature sbloccabili (aspetti trasmogrificabili)
-    'head_defender_assault': 'helmet_power', 'waist_defender_drape': 'cloak',
+    'head_defender_assault': 'helmet_power', 'head_security_helm': 'helmet_gasmask', 'torso_security_coat': 'torso_carapace', 'waist_defender_drape': 'cloak',
 }
 
 def arch_of(item_id, kind, j):

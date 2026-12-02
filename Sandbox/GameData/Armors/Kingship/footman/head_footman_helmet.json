@@ -6,8 +6,7 @@
   "location": "Head",
   "faction": "Kingship",
   "allowed_units": [
-    "kingship_footman",
-    "kingship_college_cadet"
+    "kingship_footman"
   ],
   "armor_rating": 12,
   "coverage": 0.75,

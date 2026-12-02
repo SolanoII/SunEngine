@@ -1,0 +1,26 @@
+{
+  "id": "head_security_carapace",
+  "resistances": {
+    "pierce": 15,
+    "slash": 20,
+    "blunt": 15,
+    "blast": 10,
+    "energy": 5
+  },
+  "displayName": "Elmo Pesante della League Security",
+  "comment": "Sbloccabile della Courier's League Security: armatura rigida, molto piu' resistente della dotazione base. Elmetto rinforzato: cresta d'acciaio, guanciali e paranuca a tre lame. Accende la parte sec_helm_heavy del modello (Tools/ModelForge/security).",
+  "location": "Head",
+  "faction": "Kingship",
+  "allowed_units": [
+    "league_security"
+  ],
+  "armor_rating": 16,
+  "coverage": 0.8,
+  "max_durability": 140.0,
+  "weight": 2.6,
+  "point_cost": 3,
+  "blocks_headshot_bonus": true,
+  "model_parts": {
+    "head": "sec_helm_heavy"
+  }
+}

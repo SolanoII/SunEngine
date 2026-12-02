@@ -6,8 +6,7 @@
   "location": "RightArm",
   "faction": "Kingship",
   "allowed_units": [
-    "kingship_footman",
-    "kingship_college_cadet"
+    "kingship_footman"
   ],
   "armor_rating": 7,
   "coverage": 0.6,

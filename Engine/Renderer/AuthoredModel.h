@@ -22,6 +22,7 @@ namespace SunEngine {
         std::string folder;       // cartella del corpo (con / finale)
         std::string modelPath;    // file del modello trovato
         std::string animsDir;     // cartella Animations/ propria (vuota = usa quelle del gioco)
+        std::string configPath;   // impostazioni al posto di <folder>/model.json (varianti: variants/<id unita'>.json)
     };
 
     // true se nella cartella c'e' un modello d'autore

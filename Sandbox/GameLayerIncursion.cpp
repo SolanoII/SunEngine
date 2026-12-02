@@ -191,7 +191,7 @@ namespace SunEngine {
             if (unitId == "vrepighs_gunner") return W_Mortar;
             if (unitId == "vrepighs_feral_pig") return W_Hammer;
             if (unitId == "kingship_footman") return W_Flame;
-            if (unitId == "kingship_college_cadet") return W_Chain;
+            if (unitId == "league_security") return W_Chain;
             if (unitId == "vanguard_explorer") return W_Lance;
             if (unitId == "vanguard_defender") return W_Banner;
             if (unitId == "kingship_special_weapons_team") return W_Rain;

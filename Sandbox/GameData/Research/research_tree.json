@@ -200,16 +200,16 @@
           ]
         },
         {
-          "id": "kg_college_cadet",
-          "unit": "kingship_college_cadet",
-          "name": "Cadetti del Collegio",
+          "id": "kg_league_security",
+          "unit": "league_security",
+          "name": "Courier's League Security",
           "tier": 3,
           "col": 2,
           "row": 4,
           "parent": "kg_recruit",
           "research_cost": 25000,
           "purchase_cost": 30000,
-          "default_name": "Cadetta Ilse",
+          "default_name": "Agente Ilse",
           "color": [
             0.3,
             0.3,
@@ -224,7 +224,7 @@
           "tier": 4,
           "col": 3,
           "row": 4,
-          "parent": "kg_college_cadet",
+          "parent": "kg_league_security",
           "research_cost": 35000,
           "purchase_cost": 50000,
           "default_name": "Guardia Scelta Darro",
@@ -439,85 +439,85 @@
           "purchase_cost": 60000
         },
         {
-          "id": "kg_college_cadet_item_high_power_rifle",
+          "id": "kg_league_security_item_high_power_rifle",
           "item": "cadet_high_power_rifle",
           "name": "Fucile a Impulsi ad Alta Potenza",
           "tier": 3,
           "col": 3,
           "row": 20,
-          "parent": "kg_college_cadet",
+          "parent": "kg_league_security",
           "research_cost": 30000,
           "purchase_cost": 55000
         },
         {
-          "id": "kg_college_cadet_item_high_power_pistol",
+          "id": "kg_league_security_item_high_power_pistol",
           "item": "cadet_high_power_pistol",
           "name": "Pistola a Impulsi ad Alta Potenza",
           "tier": 3,
           "col": 3,
           "row": 21,
-          "parent": "kg_college_cadet",
+          "parent": "kg_league_security",
           "research_cost": 20000,
           "purchase_cost": 35000
         },
         {
-          "id": "kg_college_cadet_item_ammo_crate",
+          "id": "kg_league_security_item_ammo_crate",
           "item": "cadet_ammo_crate",
           "name": "Cassa di Munizioni",
           "tier": 3,
           "col": 3,
           "row": 22,
-          "parent": "kg_college_cadet",
+          "parent": "kg_league_security",
           "research_cost": 25000,
           "purchase_cost": 45000
         },
         {
-          "id": "kg_college_cadet_item_carapace_torso",
-          "item": "torso_cadet_carapace",
+          "id": "kg_league_security_item_carapace_torso",
+          "item": "torso_security_carapace",
           "name": "Corazza Rigida",
           "tier": 3,
           "col": 3,
           "row": 23,
-          "parent": "kg_college_cadet",
+          "parent": "kg_league_security",
           "research_cost": 30000,
           "purchase_cost": 50000
         },
         {
-          "id": "kg_college_cadet_item_carapace_head",
-          "item": "head_cadet_carapace",
+          "id": "kg_league_security_item_carapace_head",
+          "item": "head_security_carapace",
           "name": "Elmo Rigido",
           "tier": 3,
           "col": 3,
           "row": 24,
-          "parent": "kg_college_cadet_item_carapace_torso",
+          "parent": "kg_league_security_item_carapace_torso",
           "research_cost": 20000,
           "purchase_cost": 35000
         },
         {
-          "id": "kg_college_cadet_item_carapace_arms",
+          "id": "kg_league_security_item_carapace_arms",
           "items": [
-            "arm_l_cadet_carapace",
-            "arm_r_cadet_carapace"
+            "arm_l_security_carapace",
+            "arm_r_security_carapace"
           ],
           "name": "Spallacci Rigidi",
           "tier": 3,
           "col": 3,
           "row": 25,
-          "parent": "kg_college_cadet_item_carapace_torso",
+          "parent": "kg_league_security_item_carapace_torso",
           "research_cost": 20000,
           "purchase_cost": 35000
         },
         {
-          "id": "kg_college_cadet_item_carapace_legs",
+          "id": "kg_league_security_item_carapace_legs",
           "items": [
-            "leg_l_cadet_carapace",
-            "leg_r_cadet_carapace"
+            "leg_l_security_carapace",
+            "leg_r_security_carapace"
           ],
           "name": "Gambali Rigidi",
           "tier": 3,
           "col": 3,
           "row": 26,
-          "parent": "kg_college_cadet_item_carapace_arms",
+          "parent": "kg_league_security_item_carapace_arms",
           "research_cost": 20000,
           "purchase_cost": 35000
         }

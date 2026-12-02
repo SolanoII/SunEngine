@@ -1,0 +1,25 @@
+{
+  "id": "torso_security_carapace",
+  "resistances": {
+    "pierce": 15,
+    "slash": 20,
+    "blunt": 15,
+    "blast": 10,
+    "energy": 5
+  },
+  "displayName": "Corazza Rigida della League Security",
+  "comment": "Sbloccabile della Courier's League Security: armatura rigida, molto piu' resistente della dotazione base. Gorgiera alta e cosciali a lame appesi al cinturone, sopra la giubba. Accende la parte sec_heavy_torso del modello (Tools/ModelForge/security).",
+  "location": "Torso",
+  "faction": "Kingship",
+  "allowed_units": [
+    "league_security"
+  ],
+  "armor_rating": 22,
+  "coverage": 0.92,
+  "max_durability": 280.0,
+  "weight": 10.5,
+  "point_cost": 6,
+  "model_parts": {
+    "torso": "sec_heavy_torso"
+  }
+}

@@ -478,7 +478,7 @@ namespace SunEngine {
         bool owner = false;            // true = e' l'unita' che l'ha attivato (non una copia per la grafica)
     };
 
-    // Cassa di munizioni posata a terra (cadet progenium): E vicino = un caricatore dell'arma in mano, 'charges' volte
+    // Cassa di munizioni posata a terra (League Security): E vicino = un caricatore dell'arma in mano, 'charges' volte
     struct AmmoCrateComponent {
         entt::entity owner = entt::null;
         int team = -1;                 // squadra di chi l'ha posata (-1 = nessuna: solo il padrone)

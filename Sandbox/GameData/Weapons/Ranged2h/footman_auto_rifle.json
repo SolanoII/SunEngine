@@ -69,6 +69,6 @@
   "comment": "Dotazione base del Fante del Regno (in alternativa al fucile a impulsi): 30 colpi nel caricatore e 120 di riserva.",
   "allowed_units": [
     "kingship_footman",
-    "kingship_college_cadet"
+    "league_security"
   ]
 }

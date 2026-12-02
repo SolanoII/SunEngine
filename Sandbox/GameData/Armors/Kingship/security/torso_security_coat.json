@@ -1,0 +1,21 @@
+{
+  "id": "torso_security_coat",
+  "resistances": {
+    "pierce": 10,
+    "slash": 15,
+    "blunt": 10,
+    "blast": 5
+  },
+  "displayName": "Giubba e Corazza della League Security",
+  "comment": "Dotazione base della Courier's League Security. Giubba di cuoio cerato col collo alto, corazza a piastre sul petto e sulla schiena, lame sul ventre, emblema della Lega e zaino radio. Sul corpo della League Security (Tools/ModelForge/security) e' gia' disegnato nel modello.",
+  "location": "Torso",
+  "faction": "Kingship",
+  "allowed_units": [
+    "league_security"
+  ],
+  "armor_rating": 15,
+  "coverage": 0.9,
+  "max_durability": 200.0,
+  "weight": 7.0,
+  "point_cost": 4
+}

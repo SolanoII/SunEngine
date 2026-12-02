@@ -69,6 +69,6 @@
   "comment": "Secondaria base del Fante del Regno (in alternativa all'pistola automatica): 10 colpi e 50 di riserva.",
   "allowed_units": [
     "kingship_footman",
-    "kingship_college_cadet"
+    "league_security"
   ]
 }

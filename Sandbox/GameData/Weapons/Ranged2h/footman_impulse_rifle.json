@@ -50,6 +50,6 @@
   "comment": "Dotazione base del Fante del Regno (in alternativa all'auto_rifle): 20 colpi nel caricatore e 80 di riserva.",
   "allowed_units": [
     "kingship_footman",
-    "kingship_college_cadet"
+    "league_security"
   ]
 }

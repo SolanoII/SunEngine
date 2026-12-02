@@ -6,8 +6,7 @@
   "location": "Torso",
   "faction": "Kingship",
   "allowed_units": [
-    "kingship_footman",
-    "kingship_college_cadet"
+    "kingship_footman"
   ],
   "armor_rating": 15,
   "coverage": 0.9,

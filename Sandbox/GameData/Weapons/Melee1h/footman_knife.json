@@ -152,7 +152,7 @@
   },
   "allowed_units": [
     "kingship_footman",
-    "kingship_college_cadet"
+    "league_security"
   ],
   "comment": "Dotazione base del Fante del Regno: coltello da combattimento."
 }

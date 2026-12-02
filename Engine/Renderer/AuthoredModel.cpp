@@ -565,7 +565,7 @@ namespace SunEngine {
         nlohmann::json cfg;
         {
             std::error_code ec;
-            const fs::path p = fs::path(info.folder) / "model.json";
+            const fs::path p = info.configPath.empty() ? fs::path(info.folder) / "model.json" : fs::path(info.configPath);
             if (fs::is_regular_file(p, ec)) {
                 try { std::ifstream in(p); cfg = nlohmann::json::parse(in, nullptr, true, true); }
                 catch (...) { cfg = nlohmann::json(); }
