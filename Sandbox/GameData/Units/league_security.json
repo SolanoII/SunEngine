@@ -6,7 +6,7 @@
   "ai_role": "ranged",
   "skeleton": "kingship_footman",
   "animated_body": "human",
-  "point_cost": 11,
+  "point_cost": 12,
   "stamina": 115.0,
   "stamina_regen": 12.5,
   "toughness": 15,
@@ -20,7 +20,7 @@
   "fov_degrees": 90,
   "weight_capacity": 75.0,
   "base_speed": 2.9,
-  "health": 100.0,
+  "health": 110.0,
   "default_loadout": {
     "primary": "footman_impulse_rifle",
     "secondary": "footman_impulse_pistol",

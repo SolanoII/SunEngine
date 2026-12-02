@@ -1,6 +1,6 @@
 {
   "id": "arm_r_footman_guard",
-  "resistances": {"pierce": 10, "slash": 15, "blunt": 10, "blast": 5},
+  "resistances": {"pierce": 12, "slash": 15, "blunt": 12, "blast": 5},
   "displayName": "Spallaccio del Presidio (dx)",
   "comment": "Dotazione base del Fante del Regno: spallaccio e parabraccio antischegge.",
   "location": "RightArm",
@@ -11,7 +11,7 @@
   "armor_rating": 7,
   "coverage": 0.6,
   "max_durability": 90.0,
-  "weight": 1.5,
+  "weight": 1.2,
   "point_cost": 1,
   "skin_parts": [
     {

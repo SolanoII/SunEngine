@@ -1,6 +1,6 @@
 {
   "id": "head_footman_helmet",
-  "resistances": {"pierce": 10, "slash": 15, "blunt": 10, "blast": 5},
+  "resistances": {"pierce": 12, "slash": 15, "blunt": 12, "blast": 5},
   "displayName": "Elmetto del Presidio",
   "comment": "Dotazione base del Fante del Regno: elmetto antischegge del Presidio con paranuca. Finche' regge annulla il bonus del colpo in testa.",
   "location": "Head",
@@ -11,7 +11,7 @@
   "armor_rating": 12,
   "coverage": 0.75,
   "max_durability": 100.0,
-  "weight": 2.0,
+  "weight": 1.6,
   "point_cost": 2,
   "blocks_headshot_bonus": true,
   "skin_parts": [

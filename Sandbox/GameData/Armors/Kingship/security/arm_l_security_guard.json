@@ -1,13 +1,8 @@
 {
   "id": "arm_l_security_guard",
-  "resistances": {
-    "pierce": 10,
-    "slash": 15,
-    "blunt": 10,
-    "blast": 5
-  },
+  "resistances": { "pierce": 12, "slash": 15, "blunt": 12, "blast": 5, "energy": 5, "rad": 5, "shock": -10, "fire": 5, "poison": 5, "frost": 5 },
   "displayName": "Spallaccio e bracciale sinistri della League Security",
-  "comment": "Dotazione base della Courier's League Security. Spallaccio a cupola con la placca del grado della Lega, bracciale sull'avambraccio, fascia ocra d'identificazione. Sul corpo della League Security (Tools/ModelForge/security) e' gia' disegnato nel modello.",
+  "comment": "Dotazione base della Courier's League Security. Spallaccio a cupola con la placca del grado della Lega, bracciale sull'avambraccio, fascia ocra d'identificazione. Sul corpo della League Security (Tools/ModelForge/security) e' gia' disegnato nel modello. Pesa piu' della dotazione del fante e tiene uguale i colpi fisici, ma i materiali della Lega reggono un 5% in piu' a fuoco, raggi, acqua, veleno e radiazioni; le piastre conducono: +10% di danno elettrico.",
   "location": "LeftArm",
   "faction": "Kingship",
   "allowed_units": [
@@ -15,7 +10,7 @@
   ],
   "armor_rating": 7,
   "coverage": 0.6,
-  "max_durability": 90.0,
-  "weight": 1.5,
+  "max_durability": 100.0,
+  "weight": 1.8,
   "point_cost": 1
 }

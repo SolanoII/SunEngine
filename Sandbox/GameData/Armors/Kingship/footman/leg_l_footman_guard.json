@@ -1,6 +1,6 @@
 {
   "id": "leg_l_footman_guard",
-  "resistances": {"pierce": 10, "slash": 15, "blunt": 10, "blast": 5},
+  "resistances": {"pierce": 12, "slash": 15, "blunt": 12, "blast": 5},
   "displayName": "Gambale del Presidio (sx)",
   "comment": "Dotazione base del Fante del Regno: pantaloni, anfibi, ginocchiera e parastinchi antischegge.",
   "location": "LeftLeg",
@@ -11,7 +11,7 @@
   "armor_rating": 8,
   "coverage": 0.65,
   "max_durability": 100.0,
-  "weight": 1.8,
+  "weight": 1.5,
   "point_cost": 1,
   "skin_blocks": {
     "Leg_L": [

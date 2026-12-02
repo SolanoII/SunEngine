@@ -1,13 +1,8 @@
 {
   "id": "torso_security_coat",
-  "resistances": {
-    "pierce": 10,
-    "slash": 15,
-    "blunt": 10,
-    "blast": 5
-  },
+  "resistances": { "pierce": 12, "slash": 15, "blunt": 12, "blast": 5, "energy": 5, "rad": 5, "shock": -10, "fire": 5, "poison": 5, "frost": 5 },
   "displayName": "Giubba e Corazza della League Security",
-  "comment": "Dotazione base della Courier's League Security. Giubba di cuoio cerato col collo alto, corazza a piastre sul petto e sulla schiena, lame sul ventre, emblema della Lega e zaino radio. Sul corpo della League Security (Tools/ModelForge/security) e' gia' disegnato nel modello.",
+  "comment": "Dotazione base della Courier's League Security. Giubba di cuoio cerato col collo alto, corazza a piastre sul petto e sulla schiena, lame sul ventre, emblema della Lega e zaino radio. Sul corpo della League Security (Tools/ModelForge/security) e' gia' disegnato nel modello. Pesa piu' della dotazione del fante e tiene uguale i colpi fisici, ma i materiali della Lega reggono un 5% in piu' a fuoco, raggi, acqua, veleno e radiazioni; le piastre conducono: +10% di danno elettrico.",
   "location": "Torso",
   "faction": "Kingship",
   "allowed_units": [
@@ -15,7 +10,7 @@
   ],
   "armor_rating": 15,
   "coverage": 0.9,
-  "max_durability": 200.0,
-  "weight": 7.0,
-  "point_cost": 4
+  "max_durability": 220.0,
+  "weight": 8.6,
+  "point_cost": 5
 }

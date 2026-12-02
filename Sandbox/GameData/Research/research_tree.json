@@ -207,8 +207,8 @@
           "col": 2,
           "row": 4,
           "parent": "kg_recruit",
-          "research_cost": 25000,
-          "purchase_cost": 30000,
+          "research_cost": 30000,
+          "purchase_cost": 38000,
           "default_name": "Agente Ilse",
           "color": [
             0.3,
