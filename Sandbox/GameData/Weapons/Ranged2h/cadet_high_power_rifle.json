@@ -1,6 +1,6 @@
 {
   "id": "cadet_high_power_rifle",
-  "look_type": "precision_rifle",
+  "look_type": "impulse_rifle",
   "damage_types": {"energy": 100},
   "displayName": "Fucile a Impulsi ad Alta Potenza",
   "faction": "Kingship",
@@ -11,7 +11,7 @@
   "has_scope": false,
   "has_underbarrel": false,
   "is_melee": false,
-  "magazine_size": 40,
+  "magazine_size": 120,
   "suppression_value": 4,
   "suppression_slow": 0.06,
   "reload_time_sec": 2.2,
@@ -47,7 +47,7 @@
     -0.2
   ],
   "spare_magazines": 2,
-  "comment": "Sbloccabile della League Security: fucile a impulsi a colpi sovraccaricati, una volta e mezza il danno di una fucile a impulsi e piu' rapida. Raggi arancioni e piu' grossi. Caricatore da 40 e 80 di riserva, ma ogni colpo ne consuma 2.",
+  "comment": "Sbloccabile della League Security: Fucile ad Impulsi Standard alimentato da tre celle nel calcio con tubi esterni al posto della cella sotto il corpo. Colpi sovraccaricati, una volta e mezza il danno del fucile a impulsi. 120 cariche (tre celle) e 240 di riserva, ogni colpo ne consuma 2: 60 colpi per carica.",
   "allowed_units": [
     "league_security"
   ],

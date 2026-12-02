@@ -268,10 +268,24 @@ namespace SunEngine {
             // -------- ARMI A RAGGIO CONTINUO (FUSIONE GUN) --------
             // Restano "auto finché tieni premuto": non ha senso semi/burst su un beam.
             if (wpBP->projectile_type == ProjectileType::ContinuousBeam) {
-                if (wantsToFire && !wState.isOverheating && !wState.isReloading) {
+                const bool triggerJustPressed = wantsToFire && !wState.wasFiringLastFrame;
+                if (wantsToFire && !wState.isOverheating && !wState.isReloading && wState.currentAmmo > 0) {
                     FireContinuousBeam(scene, entity, wState, recoil, *wpBP, trans, stats, deltaTime);
                 }
                 else {
+                    // Cariche finite col grilletto premuto: ricarica da sola, o "click" a vuoto senza riserva
+                    if (wantsToFire && wState.currentAmmo <= 0 && !wState.isReloading) {
+                        if (!ammo || Ammo::CanReload(*ammo)) {
+                            wState.isReloading = true;
+                            wState.reloadTimer = wpBP->reload_time_sec;
+                            wState.beamAmmoDebt = 0.0f;
+                            if (isPlayer) SUN_CORE_WARN("Cariche esaurite! Ricarica automatica...");
+                        }
+                        else if (triggerJustPressed && ammo) {
+                            ammo->feedback = "Munizioni esaurite";
+                            ammo->feedbackTimer = 1.5f;
+                        }
+                    }
                     if (wState.currentHeat > 0.0f) {
                         float heatDissipationRate = 35.0f;
                         wState.currentHeat -= heatDissipationRate * deltaTime;
@@ -410,8 +424,15 @@ namespace SunEngine {
             return;
         }
 
-        if (Random::Chance(0.25f) && wState.currentAmmo > 0) {
-            wState.currentAmmo--;
+        // Consumo a tempo, non a fotogramma: beam_ammo_per_sec cariche al secondo (o rate_of_fire / 60)
+        {
+            const float perSec = (wpBP.beam_ammo_per_sec > 0.0f) ? wpBP.beam_ammo_per_sec
+                               : ((wpBP.rate_of_fire > 0.0f) ? wpBP.rate_of_fire / 60.0f : 1.5f);
+            wState.beamAmmoDebt += perSec * deltaTime;
+            while (wState.beamAmmoDebt >= 1.0f && wState.currentAmmo > 0) {
+                wState.currentAmmo--;
+                wState.beamAmmoDebt -= 1.0f;
+            }
         }
 
         recoil.recoilPitch += wpBP.recoil_force * 0.15f * deltaTime;

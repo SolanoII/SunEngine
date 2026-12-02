@@ -699,7 +699,7 @@ ITEM_ARCH = {
     'defender_heavy_round_pistol': 'heavy_pistol', 'explorer_heavy_round_pistol': 'heavy_pistol',
     'auto_rifle_mg': 'laser_mg', 'auto_rifle_standard': 'auto_rifle', 'candidate_auto_rifle': 'auto_rifle', 'footman_auto_rifle': 'auto_rifle',
     'levy_auto_rifle': 'auto_rifle', 'raider_burst_rifle': 'auto_rifle', 'zhelvar_rifle': 'rifle',
-    'cadet_high_power_rifle': 'precision_rifle', 'footman_precision_rifle': 'precision_rifle', 'impulse_rifle_aurel': 'laser_rifle',
+    'cadet_high_power_rifle': 'laser_rifle', 'footman_precision_rifle': 'precision_rifle', 'impulse_rifle_aurel': 'laser_rifle',
     'candidate_impulse_rifle': 'laser_rifle', 'impulse_rifle_standard': 'laser_rifle', 'raider_beam_rifle': 'laser_rifle',
     'candidate_shotgun': 'shotgun', 'explorer_shotgun': 'shotgun', 'footman_shotgun': 'shotgun',
     'pighcib_blunderbuss': 'blunderbuss', 'explorer_sniper': 'sniper',
@@ -708,7 +708,7 @@ ITEM_ARCH = {
     'defender_heavy_round_mg': 'heavy_mg', 'explorer_heavy_round_mg': 'heavy_mg', 'heavy_machinegun_standard': 'mg',
     'gunner_crude_rifle': 'crude_gun', 'gunner_heavy_crude_gun': 'heavy_crude_gun', 'tusker_heavy_crude_gun': 'heavy_crude_gun',
     'flamer_standard': 'flamer', 'footman_flamer': 'flamer', 'footman_discharge_rifle': 'plasma', 'plasma_rifle_standard': 'plasma',
-    'raider_discharge_rifle': 'plasma', 'footman_fusion_rifle': 'fusion', 'fusion_rifle_standard': 'fusion',
+    'raider_discharge_rifle': 'plasma', 'footman_fusion_rifle': 'fusion',
     'footman_grenade_launcher': 'grenade_launcher', 'gunner_rocket_launcher': 'rocket_launcher',
     'levy_impulse_cannon': 'turret',
     # armi bianche

@@ -1,8 +1,8 @@
 {
   "id": "footman_fusion_rifle",
   "look_type": "fusion_rifle",
-  "damage_types": {"energy": 70, "fire": 30},
-  "displayName": "Fucile a Fusione del Presidio",
+  "damage_types": {"fire": 100},
+  "displayName": "Fucile a Fusione da Fanteria",
   "faction": "Kingship",
   "slot_type": "primary",
   "hand_type": "TwoHanded",
@@ -11,32 +11,33 @@
   "has_scope": false,
   "has_underbarrel": false,
   "is_melee": false,
-  "magazine_size": 5,
+  "magazine_size": 15,
   "suppression_value": 6,
   "suppression_slow": 0.12,
   "reload_time_sec": 3.2,
   "fire_modes": [
-    "semi"
+    "auto"
   ],
-  "rate_of_fire": 50.0,
-  "base_damage": 80.0,
+  "rate_of_fire": 60.0,
+  "beam_ammo_per_sec": 4.0,
+  "base_damage": 60.0,
   "armor_penetration": 40,
   "range_effective": 25.0,
   "fusion_range": 6.0,
   "fusion_multiplier": 2.5,
   "spread_base": 0.01,
-  "recoil_force": 1.5,
+  "recoil_force": 1.2,
   "heat_capacity": 100.0,
-  "projectile_type": "laser",
+  "projectile_type": "continuous_beam",
   "ammo_type": "cariche_fusione",
   "is_beam": true,
   "primary_color": [
     1.0,
-    0.5,
-    0.0,
+    0.42,
+    0.06,
     1.0
   ],
-  "projectile_width": 0.35,
+  "projectile_width": 0.3,
   "weapon_scale": [
     0.2,
     0.22,
@@ -48,10 +49,7 @@
     -0.2
   ],
   "spare_magazines": 5,
-  "damage_falloff_start": 10.0,
-  "damage_falloff_end": 25.0,
-  "fusion_shot": true,
-  "comment": "Sbloccabile del Fante del Regno: fucile fusione a colpo singolo. Entro 6 m il danno raddoppia e mezzo e passa quasi ogni corazza; oltre i 25 m si disperde. 5 colpi e 25 di riserva.",
+  "comment": "Sbloccabile del Fante del Regno: raggio continuo di fuoco puro finche' tieni premuto. 60 danni al secondo, entro 6 m x2,5 (150/s) e passa quasi ogni corazza; portata 25 m. 15 cariche (circa 3,7 s di raggio) e 75 di riserva; si surriscalda dopo circa 3,3 s di fuoco continuo.",
   "allowed_units": [
     "kingship_footman"
   ]

@@ -254,6 +254,7 @@ namespace SunEngine {
                 bp.flamer_cone_angle = j.value("flamer_cone_angle", 30.0f);
                 bp.fusion_range = j.value("fusion_range", 3.0f);
                 bp.fusion_multiplier = j.value("fusion_multiplier", 2.0f);
+                bp.beam_ammo_per_sec = j.value("beam_ammo_per_sec", 0.0f);
                 bp.damage_falloff_start = j.value("damage_falloff_start", 0.0f);
                 bp.damage_falloff_end = j.value("damage_falloff_end", 0.0f);
 

@@ -65,7 +65,9 @@ def archetype(wid, style):
     if has('blunderbuss'): return A.blunderbuss, {}
     E, H = arch3.energy3, arch3.pistol3
     if has('impulse_rifle_standard'): return arch3.impulse_standard, {}
+    if has('cadet_high_power_rifle'): return arch3.impulse_standard, {'hotshot': True}
     if has('footman_shotgun'): return arch3.infantry_shotgun, {}
+    if has('footman_fusion_rifle'): return arch3.fusion_infantry, {}
     if has('impulse_cannon'): return E, {'kind': 'cannon'}
     if has('beam'): return E, {'kind': 'beam'}
     if has('discharge'): return E, {'kind': 'discharge'}

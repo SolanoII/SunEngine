@@ -872,12 +872,28 @@ def energy3(B, lay, st, rng, kind='impulse'):
 
 
 # ==================================================================================================== fucile ad impulsi standard del Regno
-def impulse_standard(B, lay, st, rng):
+def smooth_path(pts, n=6):
+    """curva morbida (Catmull-Rom) attraverso i punti dati"""
+    P_ = [np.array(p, float) for p in pts]
+    P_ = [P_[0]] + P_ + [P_[-1]]
+    out = []
+    for i in range(1, len(P_) - 2):
+        p0, p1, p2, p3 = P_[i - 1], P_[i], P_[i + 1], P_[i + 2]
+        for k in range(n):
+            u = k / n
+            out.append(tuple(0.5 * ((2 * p1) + (-p0 + p2) * u + (2 * p0 - 5 * p1 + 4 * p2 - p3) * u * u + (-p0 + 3 * p1 - 3 * p2 + p3) * u ** 3)))
+    out.append(tuple(P_[-2]))
+    return out
+
+
+def impulse_standard(B, lay, st, rng, hotshot=False):
     """Fucile ad Impulsi Standard (Reclute e Fanti del Regno). Disegno proprio da due idee generali: un corpo lungo a
     blocco con le fiancate dritte, il dorso a gradino e la bocca smussata in diagonale col tubetto sotto; e un'ossatura
     a vista: calcio scheletrato con tre fori tondi, lamiera del collo imbullonata in diagonale, cavo scoperto sul dorso,
     asta di focalizzazione sotto la canna retta da una staffa davanti, radiatore a lamelle che fa da guardamano.
-    Vernice verde-oliva del Regno sulle piastre, acciaio fosfatato sotto, cella d'energia a scatola davanti all'impugnatura."""
+    Vernice verde-oliva del Regno sulle piastre, acciaio fosfatato sotto, cella d'energia a scatola davanti all'impugnatura.
+    hotshot=True (Fucile a Impulsi ad Alta Potenza): niente cella sotto il corpo; tre celle cilindriche nei fori del calcio
+    e tre tubi d'alimentazione che scendono sotto l'impugnatura e risalgono in un collettore al posto della cella."""
     B.bore = bore = lay.bore
     gR = lay.gR
     gz, gy = float(gR[2]), float(gR[1])
@@ -958,11 +974,24 @@ def impulse_standard(B, lay, st, rng):
     # ------------------------------------------------------------------ cella d'energia a scatola davanti all'impugnatura
     cz = gz - 0.125
     ch, cw, cl = 0.1, 0.05, 0.07
-    cell = transform(box((0, 0, 0), (cw, ch, cl), 0.004), Matrix.Translation(Vector((0, bot - ch / 2 + 0.01, cz))) @ Matrix.Rotation(math.radians(-8), 4, 'X'))
-    B.add(cell, met)
-    B.add(transform(box((0, 0, 0), (cw + 0.002, 0.012, cl * 1.15), 0.001), Matrix.Translation(Vector((0, bot - ch * 0.55, cz + 0.006))) @ Matrix.Rotation(math.radians(-38), 4, 'X')), 'hazard')
-    B.add(transform(box((0, 0, 0), (0.004, 0.05, 0.008), 0.0006), Matrix.Translation(Vector((-cw / 2 - 0.001, bot - ch * 0.45, cz - 0.02))) @ Matrix.Rotation(math.radians(-8), 4, 'X')), 'glow')
-    B.add(box((0, bot - 0.002, cz - cl / 2 - 0.006), (0.03, 0.012, 0.01), 0.002), 'bare')   # sgancio
+    ports = []
+    if not hotshot:
+        cell = transform(box((0, 0, 0), (cw, ch, cl), 0.004), Matrix.Translation(Vector((0, bot - ch / 2 + 0.01, cz))) @ Matrix.Rotation(math.radians(-8), 4, 'X'))
+        B.add(cell, met)
+        B.add(transform(box((0, 0, 0), (cw + 0.002, 0.012, cl * 1.15), 0.001), Matrix.Translation(Vector((0, bot - ch * 0.55, cz + 0.006))) @ Matrix.Rotation(math.radians(-38), 4, 'X')), 'hazard')
+        B.add(transform(box((0, 0, 0), (0.004, 0.05, 0.008), 0.0006), Matrix.Translation(Vector((-cw / 2 - 0.001, bot - ch * 0.45, cz - 0.02))) @ Matrix.Rotation(math.radians(-8), 4, 'X')), 'glow')
+        B.add(box((0, bot - 0.002, cz - cl / 2 - 0.006), (0.03, 0.012, 0.01), 0.002), 'bare')   # sgancio
+    else:
+        # collettore d'alimentazione al posto della cella: blocco basso con tre attacchi sul fianco sinistro
+        my = bot - 0.02
+        B.add(P([(cz - 0.04, bot + 0.004), (cz + 0.045, bot + 0.004), (cz + 0.045, my - 0.012), (cz - 0.025, my - 0.016), (cz - 0.04, my - 0.004)], 0.044, 0.003, 2), met)
+        B.add(box((0, my - 0.016, cz + 0.008), (0.03, 0.006, 0.05), 0.0012), 'blued')
+        for k in range(3):
+            pz = cz - 0.022 + k * 0.024
+            B.add(cyl((-0.026, my - 0.004, pz), 0.0085, 0.012, 'x', 16, 0.0012), 'bare')
+            B.add(cyl((-0.033, my - 0.004, pz), 0.0065, 0.006, 'x', 16), 'brass')
+            ports.append((-0.036, my - 0.004, pz))
+        B.add(box((0.023, my - 0.002, cz), (0.004, 0.006, 0.05), 0.0), 'glow')                 # spia di carica a destra
     # ------------------------------------------------------------------ impugnatura e ponticello
     grip(B, gz, gy, bot, 1.0, 'rubber', 0.3, None, True)
     trigger_guard(B, gz - 0.045, bot, 1.0, met)
@@ -981,6 +1010,34 @@ def impulse_standard(B, lay, st, rng):
         r_ = min(0.03, (yt0 * (1 - t) + yt1 * t - (yb0 * (1 - t) + yb1 * t)) * 0.37)
         holes.append(cyl((0, yc, zc), r_, 0.06, 'x', 28))
     B.add(boolean_bm(sb, holes), met)
+    if hotshot:
+        # tre celle d'energia nei fori del calcio, ognuna col suo tubo d'alimentazione verso il collettore
+        cells = []
+        for k in range(3):
+            t_ = (k + 0.62) / 3.3
+            zc = s0 + (zb - s0) * t_
+            yc = (yt0 * (1 - t_) + yt1 * t_ + yb0 * (1 - t_) + yb1 * t_) / 2 + 0.002
+            r_ = min(0.03, (yt0 * (1 - t_) + yt1 * t_ - (yb0 * (1 - t_) + yb1 * t_)) * 0.37)
+            cells.append((zc, yc, r_))
+            rc = r_ * 0.9
+            B.add(lathe([(-0.019, rc * 0.82), (-0.017, rc), (0.017, rc), (0.019, rc * 0.82)], 'x', 28, (0, yc, zc)), met)   # corpo della cella
+            B.add(lathe([(-0.006, rc + 0.0008), (0.006, rc + 0.0008)], 'x', 28, (0, yc, zc)), 'glow')                       # fascia accesa
+            for sx in (1, -1):
+                B.add(cyl((sx * 0.02, yc, zc), rc * 0.55, 0.004, 'x', 18, 0.0008), 'blued')                                # tappi
+            B.add(cyl((-0.024, yc, zc), 0.0055, 0.01, 'x', 12), 'bare')                                                    # morsetto
+            B.add(box((0.0205, yc + rc * 0.45, zc), (0.002, 0.004, rc * 0.7), 0.0), 'hazard')
+        # tubi: escono a sinistra, scendono sotto il calcio, passano sotto l'impugnatura e risalgono al collettore
+        gyb = gy - 0.075
+        for k, (zc, yc, r_) in enumerate(cells):
+            if not ports: break
+            px, py, pz = ports[k]
+            x = -0.03 - 0.009 * k
+            lo = gyb - 0.012 * k
+            pts = [(-0.028, yc, zc), (x - 0.004, yc - 0.01, zc - 0.004), (x, yb1 - 0.03 - 0.008 * k, zc - 0.03),
+                   (x, lo, gz + 0.03), (x, lo + 0.004, gz - 0.04), (x + 0.002, py - 0.03, pz + 0.01), (px - 0.004, py - 0.004, pz), (px, py, pz)]
+            B.add(tube(smooth_path(pts, 6), 0.0058, segs=12), 'rubber')
+            for q in (pts[2], pts[4]):
+                B.add(cyl(q, 0.0075, 0.007, 'z', 12), 'bare')                                                          # fascette sui tubi
     B.add(box((0, (yt1 + yb1) / 2, zb + 0.006), (0.03, yt1 - yb1 + 0.01, 0.012), 0.004), 'rubber')          # calciolo
     # lamiera del collo in diagonale, imbullonata: lega il fondo del corpo al calcio sopra l'impugnatura
     wp = [(s0 - 0.03, bot + 0.012), (s0 - 0.01, bot + 0.022), (s0 + 0.06, yb0 - 0.012), (s0 + 0.045, yb0 - 0.026)]
@@ -1117,3 +1174,139 @@ def infantry_shotgun(B, lay, st, rng):
     yb = hy - th + 0.012                            # fondo del calcio vicino al calciolo
     B.add(tube([(0, yb + 0.01, zb - 0.075), (0, yb - 0.004, zb - 0.071), (0, yb - 0.004, zb - 0.057), (0, yb + 0.012, zb - 0.053)], 0.0018, segs=6), 'bare')
     B.add(tube([(0, ty - tr + 0.002, zm + 0.07), (0, ty - tr - 0.01, zm + 0.074), (0, ty - tr - 0.01, zm + 0.086), (0, ty - tr + 0.002, zm + 0.09)], 0.0018, segs=6), 'bare')
+
+
+def _ribbed_hose(B, pts, r, mat, step=0.009):
+    """tubo corrugato: anima liscia e anelli fitti orientati lungo il percorso"""
+    B.add(tube(pts, r * 0.82, segs=10), mat)
+    P_ = [Vector(p) for p in pts]
+    L = [0.0]
+    for a, b in zip(P_, P_[1:]): L.append(L[-1] + (b - a).length)
+    d = step * 0.5
+    i = 0
+    while d < L[-1]:
+        while L[i + 1] < d: i += 1
+        t = (d - L[i]) / max(1e-6, L[i + 1] - L[i])
+        p = P_[i].lerp(P_[i + 1], t)
+        tan = (P_[i + 1] - P_[i]).normalized()
+        rot = Vector((0, 0, 1)).rotation_difference(tan).to_matrix().to_4x4()
+        B.add(transform(cyl((0, 0, 0), r, step * 0.55, 'z', 12, 0.0008), Matrix.Translation(p) @ rot), mat)
+        d += step
+
+
+def fusion_infantry(B, lay, st, rng):
+    """Fucile a Fusione da Fanteria (Fanti del Regno). Arma futura ma d'officina umana, disegno proprio da idee generali:
+    corpo basso a blocco con la guida a costole sotto (dove sta la mano sinistra), guscio superiore a piastre sfaccettate
+    aperto sui fianchi che lascia vedere il nucleo incandescente, grande serbatoio cilindrico di combustibile sul dorso
+    stretto da fascette, due bombole davanti al ponticello da cui parte il tubo corrugato che torna alla canna,
+    manicotto di bocca forato e annerito dal calore, calcio scheletrato a C."""
+    B.bore = bore = lay.bore
+    gR = lay.gR
+    gL = lay.gL if lay.gL is not None else gR + np.array([0, 0.01, -0.27])
+    gz, gy = float(gR[2]), float(gR[1])
+    zl = float(gL[2])
+    zm = float(lay.front)
+    zb = gz + 0.215                                 # calciolo
+    B.muzzle = (0.0, bore, zm)
+    col = lay.emissive_color()
+    B.glow_color = (1.0, 0.5, 0.12)
+    met, paint = 'parkerized', 'paint_k'
+    W = 0.054
+    top, bot = bore + 0.028, bore - 0.058
+    zs = zm + 0.135                                 # dietro del manicotto di bocca
+    zr = gz + 0.055                                 # dietro del corpo
+    # ------------------------------------------------------------------ corpo basso a blocco
+    side = [(zs, bot + 0.02), (zs + 0.02, bot), (zr - 0.01, bot), (zr, bot + 0.012), (zr, top), (zs + 0.01, top), (zs, top - 0.012)]
+    body = P(side, W, 0.003, 2)
+    cuts = []
+    # feritoia passante sui due fianchi: lascia vedere il nucleo
+    cuts.append(P([(zs + 0.07, bore - 0.016), (zr - 0.16, bore - 0.016), (zr - 0.18, bore + 0.018), (zs + 0.09, bore + 0.018)], W + 0.02, 0.0, 1))
+    B.add(boolean_bm(body, cuts), met)
+    # nucleo incandescente dentro la feritoia, con l'asta di guida e i collari
+    B.add(lathe([(zs + 0.06, 0.015), (zr - 0.15, 0.015)], 'z', 20, (0, bore + 0.001, 0)), 'glow')
+    for z in np.linspace(zs + 0.085, zr - 0.19, 4):
+        B.add(lathe([(z - 0.006, 0.0195), (z + 0.006, 0.0195)], 'z', 20, (0, bore + 0.001, 0)), 'blued')
+    B.add(lathe([(zs + 0.1, 0.0045), (zr - 0.12, 0.0045)], 'z', 12, (0.0, bore + 0.02, 0)), 'bare')
+    # strisce accese sui fianchi bassi
+    for s in (1, -1):
+        for z0, z1 in ((zs + 0.03, zs + 0.11), (zs + 0.13, zr - 0.2)):
+            B.add(box((s * (W / 2 + 0.0005), bot + 0.016, (z0 + z1) / 2), (0.002, 0.005, z1 - z0), 0.0), 'glow')
+        screws(B, [(s * W / 2, bot + 0.008, z) for z in (zs + 0.02, zr - 0.14, zr - 0.02)], 0.003, s)
+    # ------------------------------------------------------------------ guscio superiore a piastre sfaccettate
+    sw = W + 0.008
+    for s in (1, -1):
+        pl = P([(zs + 0.005, top - 0.004), (zs + 0.03, top + 0.022), (zr - 0.2, top + 0.022), (zr - 0.17, top - 0.004)], 0.006, 0.0015, 1, s * (sw / 2 - 0.003))
+        B.add(transform(pl, Matrix.Translation((0, 0, 0))), paint)
+        B.add(P([(zs + 0.03, bore + 0.018), (zs + 0.06, top - 0.004), (zs + 0.1, top - 0.004), (zs + 0.075, bore + 0.018)], 0.005, 0.001, 1, s * (sw / 2 - 0.001)), paint)
+    B.add(P([(zs + 0.03, top + 0.022), (zr - 0.2, top + 0.022), (zr - 0.2, top + 0.028), (zs + 0.035, top + 0.028)], sw - 0.012, 0.002, 2), paint)
+    # telaio aperto sul dorso davanti (maniglia e mirino)
+    hz0, hz1 = zs + 0.02, zs + 0.13
+    hf = P([(hz0, top + 0.028), (hz0 + 0.012, top + 0.058), (hz1 - 0.01, top + 0.058), (hz1, top + 0.028)], 0.016, 0.002, 2)
+    hf = boolean_bm(hf, [P([(hz0 + 0.022, top + 0.034), (hz0 + 0.028, top + 0.05), (hz1 - 0.02, top + 0.05), (hz1 - 0.014, top + 0.034)], 0.05, 0.0, 1)])
+    B.add(hf, met)
+    B.add(box((0, top + 0.064, hz0 + 0.02), (0.004, 0.012, 0.006), 0.0006), 'bare')
+    # ------------------------------------------------------------------ serbatoio di combustibile sul dorso, dietro
+    tr = 0.033
+    ty = top + 0.02
+    tz0, tz1 = zr - 0.19, zr + 0.01
+    B.add(lathe([(tz0 - 0.008, tr * 0.6), (tz0, tr * 0.92), (tz0 + 0.006, tr), (tz1 - 0.006, tr), (tz1, tr * 0.92), (tz1 + 0.01, tr * 0.55)], 'z', 32, (0, ty, 0)), 'blued')
+    for z in (tz0 + 0.03, (tz0 + tz1) / 2, tz1 - 0.03):
+        band(B, z, ty, tr + 0.003, tr + 0.003, 0.012, met)
+    B.add(lathe([(tz1 + 0.01, 0.012), (tz1 + 0.022, 0.012)], 'z', 16, (0, ty, 0)), 'bare')                     # valvola dietro
+    B.add(cyl((0, ty, tz1 + 0.024), 0.016, 0.004, 'z', 6, 0.0), met)
+    B.add(box((-tr - 0.002, ty, (tz0 + tz1) / 2 + 0.03), (0.004, 0.016, 0.05), 0.0006), 'brass')               # targhetta
+    B.add(box((tr * 0.6, ty + tr * 0.7, (tz0 + tz1) / 2 - 0.035), (0.008, 0.01, 0.03), 0.0015), 'glow')         # spia del livello
+    # ------------------------------------------------------------------ manicotto di bocca forato e annerito dal calore
+    mr = 0.036
+    sh = lathe([(zm, mr * 0.9), (zm + 0.006, mr), (zs - 0.004, mr), (zs, mr * 0.85)], 'z', 32)
+    cuts = [cyl((0, 0, (zm + zs) / 2), mr - 0.004, 0.4, 'z', 32)]
+    for k in range(3):
+        zc = zm + 0.03 + k * 0.035
+        for a in range(6):
+            ang = a * math.pi / 3 + (k % 2) * math.pi / 6
+            c = transform(cyl((0, 0, 0), 0.0042, 0.03, 'x', 12), Matrix.Diagonal((1, 1, 3.6, 1)))
+            transform(c, Matrix.Rotation(ang, 4, 'Z') @ Matrix.Translation((mr, 0, zc)))
+            cuts.append(c)
+    B.add(translate(boolean_bm(sh, cuts), (0, bore, 0)), 'steel')
+    B.add(lathe([(zm + 0.004, 0.022), (zs, 0.022)], 'z', 24, (0, bore, 0)), 'glow')                             # bobina accesa dentro
+    for z in np.linspace(zm + 0.012, zs - 0.01, 7):
+        B.add(lathe([(z - 0.003, 0.0265), (z + 0.003, 0.0265)], 'z', 24, (0, bore, 0)), 'blued')
+    B.add(lathe([(zm - 0.003, 0.03), (zm + 0.004, 0.034), (zm + 0.004, 0.012), (zm - 0.002, 0.01)], 'z', 32, (0, bore, 0)), 'blued')   # anello di bocca
+    B.add(cyl((0, bore, zm + 0.002), 0.011, 0.004, 'z', 20), 'glow')
+    band(B, zs - 0.006, bore, mr + 0.003, mr + 0.003, 0.012, met, bolt=False)
+    # ------------------------------------------------------------------ guida a costole sotto (mano sinistra)
+    rz0, rz1 = zl - 0.13, zl + 0.08
+    ry = bot - 0.014
+    B.add(box((0, ry, (rz0 + rz1) / 2), (W * 0.8, 0.028, rz1 - rz0), 0.003), met)
+    for z in np.arange(rz0 + 0.008, rz1 - 0.004, 0.011):
+        B.add(box((0, ry - 0.016, z), (W * 0.84, 0.01, 0.005), 0.0012), 'rubber')
+    B.add(P([(rz0 - 0.06, bot + 0.006), (rz0, bot + 0.006), (rz0, bot - 0.01), (rz0 - 0.055, bot - 0.002)], 0.03, 0.002, 2), met)   # becco della guida
+    # ------------------------------------------------------------------ due bombole davanti al ponticello e tubo corrugato
+    cy = bot - 0.028
+    for z in (gz - 0.075, gz - 0.115):
+        B.add(lathe([(-0.034, 0.0), (-0.03, 0.017), (0.024, 0.017), (0.03, 0.012), (0.034, 0.0)], 'y', 24, (0, cy, z)), 'blued')
+        B.add(lathe([(-0.004, 0.0185), (0.004, 0.0185)], 'y', 24, (0, cy + 0.012, z)), met)
+    B.add(box((0, bot - 0.004, gz - 0.095), (0.03, 0.01, 0.07), 0.002), met)
+    hp = []
+    for t in np.linspace(0, 1, 18):
+        a = math.pi * t
+        z = (gz - 0.095) + (rz0 - 0.03 - (gz - 0.095)) * t
+        y = cy - 0.035 - 0.085 * math.sin(a) + 0.03 * t
+        hp.append((0.0, y, z))
+    hp = [(0, cy - 0.034, gz - 0.095)] + hp + [(0, bot - 0.012, rz0 - 0.03)]
+    _ribbed_hose(B, hp, 0.012, 'rubber', step=0.012)
+    B.add(lathe([(-0.008, 0.0), (-0.006, 0.013), (0.006, 0.013), (0.008, 0.0)], 'y', 16, (0, bot - 0.016, rz0 - 0.03)), 'bare')   # raccordo
+    # ------------------------------------------------------------------ impugnatura, ponticello
+    grip(B, gz, gy, bot, 1.0, 'rubber', 0.38, None, True)
+    trigger_guard(B, gz - 0.04, bot, 1.0, met)
+    for k in range(2):
+        B.add(cyl((W / 2, bot + 0.008, gz - 0.03 - k * 0.018), 0.005, 0.006, 'x', 14), 'bare')                    # selettori
+    # ------------------------------------------------------------------ calcio scheletrato a C
+    y0, y1 = top + 0.004, bot - 0.075
+    outer = P([(zr - 0.01, y0), (zb - 0.012, y0 - 0.008), (zb, y0 - 0.02), (zb, y1 + 0.012), (zb - 0.015, y1), (zb - 0.08, y1), (gz + 0.075, bot - 0.012), (zr - 0.01, bot)], 0.03, 0.005, 2)
+    inner = P([(zr + 0.01, y0 - 0.02), (zb - 0.035, y0 - 0.026), (zb - 0.03, y1 + 0.022), (zb - 0.085, y1 + 0.018), (gz + 0.1, bot - 0.02)], 0.06, 0.0, 1)
+    B.add(boolean_bm(outer, [inner]), paint)
+    B.add(box((0, (y0 + y1) / 2 - 0.006, zb + 0.008), (0.034, y0 - y1 - 0.01, 0.016), 0.004), 'rubber')               # calciolo
+    for s in (1, -1):
+        screws(B, [(s * 0.015, y0 - 0.01, zr + 0.03), (s * 0.015, y0 - 0.014, zb - 0.03), (s * 0.015, y1 + 0.01, zb - 0.04)], 0.0028, s)
+    B.add(tube([(0, y1 + 0.003, zb - 0.07), (0, y1 - 0.008, zb - 0.066), (0, y1 - 0.008, zb - 0.052), (0, y1 + 0.003, zb - 0.048)], 0.0018, segs=6), 'bare')

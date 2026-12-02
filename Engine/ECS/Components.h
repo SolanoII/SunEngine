@@ -371,6 +371,7 @@ namespace SunEngine {
         float currentHeat = 0.0f;
         bool isOverheating = false;
         bool isScopeActive = false;
+        float beamAmmoDebt = 0.0f;        // raggio continuo: frazione di carica gia' consumata
 
         // --- Trigger tracking per fire modes ---
         // wasFiringLastFrame: stato del grilletto al frame precedente.

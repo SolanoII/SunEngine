@@ -200,7 +200,7 @@
   "loota_deffgun_shooty": "raider_burst_rifle",
   "loota_slit_wall": "raider_slit_wall",
   "loota_tankbusta": "raider_demolition_bomb",
-  "melta_gun_standard": "fusion_rifle_standard",
+  "melta_gun_standard": "footman_fusion_rifle",
   "ork_ard_boyz": "vr_armored",
   "ork_big_mek": "vr_great_smith",
   "ork_big_mek_boss": "vr_smith_chief",
@@ -380,5 +380,6 @@
   "whiteshield_laspistol": "levy_impulse_pistol",
   "zhelvar_choppa": "zhelvar_cleaver",
   "zhelvar_shoota": "zhelvar_rifle"
- }
+ },
+  "fusion_rifle_standard": "footman_fusion_rifle"
 }

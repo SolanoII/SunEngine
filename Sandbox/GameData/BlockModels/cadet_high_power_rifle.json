@@ -1,6 +1,6 @@
 {
   "id": "cadet_high_power_rifle",
-  "comment": "Ad alta potenza fucile a impulsi a blocchi: fucile a impulsi scura con cella maggiorata, cavo verso lo zaino e lente arancione. Canna verso -Z.",
+  "comment": "Fucile a Impulsi ad Alta Potenza della League Security: stesso corpo del Fucile ad Impulsi Standard, senza cella sotto il corpo; tre celle nei fori del calcio alimentano l'arma con tubi esterni. Canna verso -Z.",
   "anchors": {
     "grip_right": [
       0,
@@ -15,7 +15,7 @@
     "muzzle": [
       0.0,
       0.012,
-      -0.745
+      -0.575
     ]
   },
   "parts": [
@@ -54,13 +54,13 @@
       ],
       "color": [
         1.0,
-        0.55,
-        0.1,
+        0.12,
+        0.08,
         1
       ],
       "roughness": 0.2,
       "metallic": 0.2,
-      "emissive": 1.8
+      "emissive": 1.5
     },
     {
       "name": "vent_1",
@@ -138,8 +138,8 @@
         0.22
       ],
       "color": [
-        0.2,
-        0.21,
+        0.3,
+        0.33,
         0.2,
         1
       ],
@@ -222,8 +222,8 @@
         0.21
       ],
       "color": [
-        0.2,
-        0.21,
+        0.3,
+        0.33,
         0.2,
         1
       ],
@@ -265,13 +265,13 @@
       ],
       "color": [
         1.0,
-        0.55,
-        0.1,
+        0.12,
+        0.08,
         1
       ],
       "roughness": 0.3,
       "metallic": 0.1,
-      "emissive": 1.8
+      "emissive": 1.2
     },
     {
       "name": "pistol_grip",
@@ -382,91 +382,6 @@
       ],
       "roughness": 0.85,
       "metallic": 0.0
-    },
-    {
-      "name": "cella_grande",
-      "offset": [
-        0,
-        -0.09,
-        0.06
-      ],
-      "size": [
-        0.06,
-        0.11,
-        0.09
-      ],
-      "color": [
-        0.25,
-        0.22,
-        0.15,
-        1
-      ],
-      "roughness": 0.4,
-      "metallic": 0.7
-    },
-    {
-      "name": "spia_carica",
-      "offset": [
-        0.031,
-        -0.08,
-        0.06
-      ],
-      "size": [
-        0.004,
-        0.05,
-        0.03
-      ],
-      "color": [
-        1.0,
-        0.55,
-        0.1,
-        1
-      ],
-      "roughness": 0.3,
-      "metallic": 0.0,
-      "emissive": 1.6
-    },
-    {
-      "name": "cavo",
-      "offset": [
-        0,
-        -0.06,
-        0.16
-      ],
-      "size": [
-        0.02,
-        0.02,
-        0.12
-      ],
-      "color": [
-        0.08,
-        0.08,
-        0.08,
-        1
-      ],
-      "roughness": 0.8,
-      "metallic": 0.1
-    },
-    {
-      "name": "bobina",
-      "offset": [
-        0,
-        0.012,
-        -0.08
-      ],
-      "size": [
-        0.05,
-        0.05,
-        0.04
-      ],
-      "color": [
-        0.45,
-        0.35,
-        0.2,
-        1
-      ],
-      "roughness": 0.35,
-      "metallic": 0.8
     }
   ]
 }
