@@ -1,6 +1,6 @@
 {
   "id": "pighcib_blunderbuss",
-  "comment": "Trombone a blocchi: canna lunga con bocca a campana svasata, castello rivettato, calcio di legno. Canna verso -Z. Metri.",
+  "comment": "Trombone a blocchi: canna grossa con la culatta ottagonale e le fasce rivettate, campana d'ottone larghissima, acciarino a pietra, cassa tozza di legno scuro col calcio ferrato. Enorme per il Pighcib che lo porta. Canna verso -Z. Metri. La mesh vera la fa Tools/WeaponForge (arch.blunderbuss).",
   "anchors": {
     "grip_right": [
       0.0,
@@ -9,13 +9,13 @@
     ],
     "grip_left": [
       0.0,
-      -0.02,
+      -0.045,
       -0.12
     ],
     "muzzle": [
       0.0,
       0.03,
-      -0.5
+      -0.56
     ]
   },
   "parts": [
@@ -24,12 +24,12 @@
       "offset": [
         0.0,
         0.03,
-        -0.22
+        -0.2
       ],
       "size": [
-        0.045,
-        0.045,
-        0.48
+        0.088,
+        0.088,
+        0.56
       ],
       "color": [
         0.3,
@@ -45,12 +45,12 @@
       "offset": [
         0.0,
         0.03,
-        -0.44
+        -0.47
       ],
       "size": [
-        0.075,
-        0.075,
-        0.04
+        0.13,
+        0.13,
+        0.06
       ],
       "color": [
         0.7,
@@ -66,11 +66,11 @@
       "offset": [
         0.0,
         0.03,
-        -0.48
+        -0.54
       ],
       "size": [
-        0.1,
-        0.1,
+        0.21,
+        0.21,
         0.04
       ],
       "color": [
@@ -90,9 +90,9 @@
         -0.1
       ],
       "size": [
-        0.055,
-        0.055,
-        0.015
+        0.1,
+        0.1,
+        0.02
       ],
       "color": [
         0.45,
@@ -107,13 +107,13 @@
       "name": "guardamano",
       "offset": [
         0.0,
-        -0.02,
-        -0.12
+        -0.035,
+        -0.14
       ],
       "size": [
-        0.05,
-        0.035,
-        0.16
+        0.064,
+        0.04,
+        0.22
       ],
       "color": [
         0.38,
@@ -132,9 +132,9 @@
         0.06
       ],
       "size": [
-        0.06,
         0.08,
-        0.14
+        0.1,
+        0.15
       ],
       "color": [
         0.45,
@@ -148,14 +148,14 @@
     {
       "name": "piastra",
       "offset": [
-        0.032,
+        0.036,
         0.0,
         0.06
       ],
       "size": [
-        0.006,
+        0.008,
         0.06,
-        0.1
+        0.14
       ],
       "color": [
         0.3,
@@ -170,13 +170,13 @@
       "name": "cane",
       "offset": [
         0.0,
-        0.05,
-        0.11
+        0.065,
+        0.08
       ],
       "size": [
-        0.018,
-        0.03,
-        0.025
+        0.02,
+        0.04,
+        0.03
       ],
       "rotation": [
         25,
@@ -222,13 +222,13 @@
       "name": "calcio",
       "offset": [
         0.0,
-        -0.04,
+        -0.06,
         0.27
       ],
       "size": [
-        0.05,
-        0.09,
-        0.18
+        0.064,
+        0.15,
+        0.2
       ],
       "rotation": [
         -8,

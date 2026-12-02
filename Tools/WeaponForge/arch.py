@@ -7,6 +7,7 @@
 #   'x' Vrepigh: armi di rottami, lamiere rivettate e arrugginite, tubi, filo avvolto, punte saldate
 import math, random
 import numpy as np
+from mathutils import Matrix, Vector
 from kit import *
 
 
@@ -515,24 +516,109 @@ def launcher(B, lay, style, rng, kind='grenade'):
 
 
 def blunderbuss(B, lay, style, rng):
+    """archibugio a canna larga dei Pighcib: un trombone enorme per chi lo porta. Canna grossa con la culatta
+    ottagonale, fasce di ferro rivettate, campana d'ottone larghissima col labbro arrotolato e le staffe di rinforzo;
+    acciarino a pietra con la cartella grande, cane a collo di cigno, martellina e scodellino; cassa di legno scuro
+    tozza con la piastra del calcio, la bandella sul collo, le borchie d'ottone e la bacchetta sotto la canna;
+    cinghia di cuoio. Misure dal modello a blocchi (bocca, mani)."""
     B.bore = lay.bore
     gR = lay.gR; zf, zr = lay.front, lay.rear
-    lock_z = gR[2] - 0.06
-    bell = lathe([(zf, 0.05), (zf + 0.006, 0.052), (zf + 0.02, 0.044), (zf + 0.09, 0.024), (zf + 0.16, 0.019), (lock_z, 0.019)], 'z', 26)
-    bell = boolean_bm(bell, [lathe([(zf - 0.01, 0.046), (zf + 0.02, 0.04), (zf + 0.09, 0.016), (lock_z + 0.01, 0.012)], 'z', 22)])
-    B.add(translate(bell, (0, lay.bore, 0)), 'brass')
-    for z in (zf + 0.2, lock_z - 0.09):
-        B.add(translate(lathe([(z - 0.008, 0.023), (z + 0.008, 0.023)], 'z', 20), (0, lay.bore, 0)), 'scrap')
-    # cassa di legno con la piastra dell'acciarino e il cane
-    pts = [(zf + 0.2, lay.bore - 0.012), (lock_z + 0.03, lay.bore - 0.03), (gR[2] + 0.04, lay.bore - 0.04), (zr - 0.01, lay.bore - 0.13),
-           (zr, lay.bore - 0.12), (zr, lay.bore - 0.04), (gR[2] + 0.05, lay.bore - 0.006), (zf + 0.2, lay.bore + 0.004)]
-    B.add(profile(pts, -0.024, 0.024, 0.009, 3), 'wood_dark')
-    B.add(box((0.026, lay.bore - 0.012, lock_z), (0.004, 0.03, 0.07), 0.0015), 'scrap')
-    B.add(profile([(lock_z + 0.03, lay.bore + 0.0), (lock_z + 0.012, lay.bore + 0.03), (lock_z + 0.002, lay.bore + 0.032), (lock_z + 0.016, lay.bore - 0.002)], 0.024, 0.032, 0.001), 'scrap')
-    pistol_grip(B, gR[2], gR[1], lay.bore - 0.03, 'wood_dark', 0.03, 0.4, 0.09)
-    trigger_group(B, gR[2], gR[1], 'scrap')
-    B.add(box((0, lay.bore - 0.125, zr - 0.004), (0.05, 0.03, 0.008), 0.002), 'scrap')
-    wire_wrap(B, (0, lay.bore, lock_z - 0.05), 0.02, 0.05, 8, 0.0016, 'z', 'steel')
+    yb = lay.bore
+    R = 0.042                                  # raggio della canna
+    zbell = zf + 0.17                          # dove comincia la campana
+    zbr = gR[2] - 0.075                        # culatta
+    # --- campana: svasata, cava, labbro arrotolato
+    outer = [(zf, 0.098), (zf + 0.004, 0.106), (zf + 0.012, 0.104), (zf + 0.02, 0.094), (zf + 0.05, 0.078), (zf + 0.09, 0.062),
+             (zf + 0.13, 0.051), (zbell, R + 0.004), (zbell + 0.02, R + 0.002)]
+    inner = [(zf - 0.01, 0.09), (zf + 0.02, 0.084), (zf + 0.06, 0.066), (zf + 0.11, 0.046), (zbell, 0.032), (zbell + 0.03, 0.031)]
+    bell = boolean_bm(lathe(outer, 'z', 40), [lathe(inner, 'z', 36)])
+    B.add(translate(bell, (0, yb, 0)), 'brass')
+    B.add(translate(lathe([(zf - 0.002, 0.1), (zf + 0.002, 0.108), (zf + 0.008, 0.108), (zf + 0.012, 0.1)], 'z', 40), (0, yb, 0)), 'brass')
+    # staffe di ferro rivettate sulla campana (quattro)
+    for k in range(4):
+        a = math.pi / 4 + k * math.pi / 2
+        c, s_ = math.cos(a), math.sin(a)
+        pts = [(zf + 0.016, 0.098), (zf + 0.06, 0.077), (zf + 0.11, 0.057), (zbell + 0.01, R + 0.006)]
+        strap = tube([(r_ * c, yb + r_ * s_, z) for z, r_ in pts], 0.0065, segs=6)
+        B.add(strap, 'steel')
+        for z, r_ in pts[:3]:
+            B.add(rivet((r_ * c * 1.04, yb + r_ * s_ * 1.04, z), 0.0055, (c, s_, 0)), 'steel')
+    # --- canna grossa, appena rastremata, foro largo
+    barrel = lathe([(zbell, R * 0.97), (zbell + 0.02, R), (zbr - 0.05, R * 1.04), (zbr, R * 1.06)], 'z', 32)
+    B.add(translate(barrel, (0, yb, 0)), 'scrap')
+    # culatta ottagonale con il tappo
+    oct_ = lathe([(zbr - 0.05, R * 1.2), (zbr - 0.045, R * 1.27), (zbr + 0.03, R * 1.27), (zbr + 0.04, R * 1.12)], 'z', 8)
+    B.add(transform(oct_, Matrix.Translation(Vector((0, yb, 0))) @ Matrix.Rotation(math.pi / 8, 4, 'Z')), 'steel')
+    B.add(translate(lathe([(zbr + 0.04, R * 0.9), (zbr + 0.06, R * 0.8), (zbr + 0.07, R * 0.45)], 'z', 18), (0, yb, 0)), 'steel')
+    # fasce di ferro con i rivetti
+    for z in np.linspace(zbell + 0.03, zbr - 0.07, 4):
+        B.add(translate(lathe([(z - 0.012, R + 0.003), (z - 0.009, R + 0.007), (z + 0.009, R + 0.007), (z + 0.012, R + 0.003)], 'z', 32), (0, yb, 0)), 'steel')
+        for k in range(6):
+            a = k * math.pi / 3 + 0.3
+            B.add(rivet((math.cos(a) * (R + 0.008), yb + math.sin(a) * (R + 0.008), z), 0.0045, (math.cos(a), math.sin(a), 0)), 'steel')
+    # toppa saldata sulla canna e mirino a lama
+    B.add(transform(box((0, 0, 0), (0.05, 0.006, 0.07), 0.002), Matrix.Translation(Vector((0.026, yb + 0.034, (zbell + zbr) / 2))) @ Matrix.Rotation(-0.7, 4, 'Z')), 'scrap')
+    B.add(box((0, yb + R + 0.012, zbell + 0.05), (0.005, 0.022, 0.02), 0.001), 'steel')
+    B.add(box((0, yb + R + 0.014, zbr + 0.01), (0.024, 0.02, 0.012), 0.002), 'steel')
+    # --- cassa: tozza, collo spesso, calcio con la piastra di ferro
+    yl = yb - R * 0.75                        # sotto la canna
+    # collo stretto dietro l'acciarino, poi il calcio che si allarga con la pancia curva e il tallone
+    stock = [(zbell + 0.06, yl + 0.004), (zbr - 0.06, yl - 0.012), (zbr, yl - 0.03), (gR[2] - 0.02, yb - 0.07), (gR[2] + 0.03, yb - 0.075),
+             (gR[2] + 0.07, yb - 0.1), (zr - 0.09, yb - 0.145), (zr - 0.045, yb - 0.168), (zr - 0.01, yb - 0.178), (zr + 0.004, yb - 0.172),
+             (zr + 0.006, yb - 0.04), (zr - 0.01, yb - 0.026), (zr - 0.06, yb - 0.022), (gR[2] + 0.05, yb - 0.03), (gR[2] + 0.01, yb - 0.02),
+             (zbr + 0.03, yb + 0.01), (zbell + 0.06, yb - 0.01)]
+    st = profile(stock, -0.032, 0.032, 0.014, 4)
+    for v in st.verts:                         # il collo e' piu' stretto del calcio
+        if v.co.z < gR[2] + 0.06 and v.co.y < yb - 0.02: v.co.x *= 0.82
+    B.add(st, 'wood_dark')
+    # guanciale rialzato a sinistra
+    B.add(profile([(gR[2] + 0.07, yb - 0.04), (zr - 0.03, yb - 0.06), (zr - 0.03, yb - 0.12), (gR[2] + 0.09, yb - 0.075)], -0.038, -0.028, 0.004, 2), 'wood_dark')
+    # piastra del calcio e bandella sul collo
+    B.add(box((0, yb - 0.1, zr + 0.006), (0.068, 0.16, 0.008), 0.003), 'steel')
+    B.add(profile([(zbr + 0.03, yb + 0.014), (gR[2] + 0.06, yb - 0.01), (zr - 0.02, yb - 0.024), (zr - 0.02, yb - 0.032),
+                   (gR[2] + 0.06, yb - 0.018), (zbr + 0.03, yb + 0.006)], -0.012, 0.012, 0.0015, 1), 'steel')
+    # borchie d'ottone sui fianchi del calcio
+    for zz, yy in ((zr - 0.07, yb - 0.06), (zr - 0.07, yb - 0.12), (zr - 0.12, yb - 0.08), (zr - 0.12, yb - 0.135), (zr - 0.04, yb - 0.09), (zr - 0.04, yb - 0.15)):
+        for sx in (1, -1):
+            B.add(rivet((0.033 * sx, yy, zz), 0.006, (sx, 0, 0)), 'brass')
+    # --- acciarino a pietra sul fianco destro
+    zl = zbr + 0.02
+    B.add(profile([(zl - 0.075, yb - 0.006), (zl + 0.06, yb - 0.006), (zl + 0.075, yb - 0.03), (zl + 0.05, yb - 0.048), (zl - 0.06, yb - 0.04)], 0.032, 0.040, 0.002), 'scrap')
+    for zz, yy in ((zl - 0.055, yb - 0.022), (zl + 0.05, yb - 0.026), (zl, yb - 0.04)):
+        B.add(rivet((0.041, yy, zz), 0.005, (1, 0, 0)), 'steel')
+    # cane a collo di cigno con le ganasce e la pietra
+    cock = [(zl + 0.035, yb - 0.02), (zl + 0.03, yb + 0.005), (zl + 0.012, yb + 0.03), (zl - 0.008, yb + 0.042), (zl - 0.022, yb + 0.04),
+            (zl - 0.02, yb + 0.03), (zl - 0.006, yb + 0.03), (zl + 0.014, yb + 0.012), (zl + 0.02, yb - 0.02)]
+    B.add(profile(cock, 0.040, 0.05, 0.0015), 'steel')
+    B.add(box((0.045, yb + 0.044, zl - 0.018), (0.012, 0.014, 0.018), 0.002), 'steel')
+    B.add(box((0.045, yb + 0.034, zl - 0.03), (0.008, 0.01, 0.012), 0.001), 'bone')         # pietra focaia
+    # martellina e scodellino
+    B.add(profile([(zl - 0.035, yb + 0.002), (zl - 0.035, yb + 0.04), (zl - 0.028, yb + 0.045), (zl - 0.028, yb + 0.006)], 0.034, 0.05, 0.001), 'steel')
+    B.add(box((0.042, yb - 0.002, zl - 0.03), (0.016, 0.01, 0.024), 0.002), 'brass')
+    B.add(lathe([(-0.003, 0.009), (0.003, 0.009)], 'x', 14, (0.044, yb - 0.022, zl + 0.03)), 'steel')   # vite della molla
+    # contropiastra a sinistra con le viti
+    B.add(profile([(zl - 0.06, yb - 0.01), (zl + 0.05, yb - 0.01), (zl + 0.06, yb - 0.035), (zl - 0.05, yb - 0.035)], -0.038, -0.032, 0.0015), 'scrap')
+    for zz in (zl - 0.04, zl + 0.04):
+        B.add(rivet((-0.039, yb - 0.022, zz), 0.0055, (-1, 0, 0)), 'steel')
+    # impugnatura, grilletto e ponticello grande
+    pistol_grip(B, gR[2], gR[1], yb - 0.05, 'wood_dark', 0.04, 0.38, 0.1)
+    trigger_group(B, gR[2], gR[1] - 0.008, 'brass')
+    # --- bacchetta sotto la canna nei suoi tubetti
+    yr = yl - 0.02
+    B.add(lathe([(zbell + 0.04, 0.0065), (zbell + 0.05, 0.008), (zbell + 0.06, 0.006), (zbr - 0.04, 0.005)], 'z', 10, (0, yr, 0)), 'steel')
+    for z in (zbell + 0.1, zbr - 0.09):
+        B.add(lathe([(z - 0.012, 0.0095), (z + 0.012, 0.0095)], 'z', 12, (0, yr, 0)), 'brass')
+    # --- cinghia di cuoio dalla fascia davanti al calcio, con le campanelle
+    zs0 = zbell + 0.03
+    sling_swivel(B, zs0, yb - R - 0.008)
+    sling_swivel(B, zr - 0.06, yb - 0.17)
+    sl = []
+    for t in np.linspace(0, 1, 14):              # catenaria corta tra le due campanelle
+        z = zs0 + (zr - 0.06 - zs0) * t
+        y = (yb - R - 0.018) * (1 - t) + (yb - 0.182) * t - 0.07 * math.sin(math.pi * t)
+        sl.append((0.0, y, z))
+    B.add(tube(sl, 0.0055, segs=8), 'leather')
+    wire_wrap(B, (0, yb, zbr - 0.1), R + 0.001, 0.05, 9, 0.0022, 'z', 'steel')
 
 
 # ==================================================================================================== armi bianche

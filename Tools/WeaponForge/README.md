@@ -49,7 +49,7 @@ d'appoggio (mani, bocca della canna) vengono dal modello a blocchi, quindi in gi
   - raggio dei Vrepigh.
 
   Tutte hanno il capacitore col vetro acceso sopra il castello.
-- **Altri archetipi (`arch.py`):** lanciafiamme, lanciagranate, lanciarazzi, archibugio.
+- **Altri archetipi (`arch.py`):** lanciafiamme, lanciagranate, lanciarazzi, archibugio a canna larga (trombone enorme per il Pighcib: canna grossa con la culatta ottagonale e le fasce rivettate, campana d'ottone larghissima con le staffe, acciarino a pietra, cassa tozza col calcio ferrato e le borchie, bacchetta, cinghia).
   - Armi bianche: coltello da trincea, mannaia (anche pesante), spada a denti, chiave.
   - Equipaggiamento: granate, mine, bomba da demolizione, medikit, radio, rilevatore, zaino energetico, mantello,
     casse e zaini di munizioni.
