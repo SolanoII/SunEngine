@@ -1058,6 +1058,8 @@ namespace SunEngine {
         bool m_PropsLoaded = false;
         std::unordered_map<std::string, std::unique_ptr<SkinnedModel>> m_PropMeshes;
         std::unordered_map<std::string, std::unique_ptr<BlockModel>> m_PropModels;
+        float ActionOffsetFor(entt::entity shooter, const BlockModel* model) const;   // pompa arretrata adesso (metri)
+        void SyncWeaponActions();
         void SetWeaponBlockModel(entt::entity weaponEntity, const std::string& weaponId, const std::string& fxWeaponId = "");   // fxWeaponId: arma vera se weaponId e' un aspetto
         void ClearPlayerDeathState();   // FIX #4: toglie ragdoll + CorpseComponent dal player
 

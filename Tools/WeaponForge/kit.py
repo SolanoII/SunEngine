@@ -47,9 +47,12 @@ class Builder:
         self.cutters = []         # (bmesh da sottrarre, filtro sui pezzi)
         self.glow_color = (1.0, 0.3, 0.1)
 
+        self.action = False       # True: i pezzi aggiunti sono la parte mobile (es. la pompa) -> <id>_action.glb
+        self.action_travel = 0.0  # corsa della parte mobile verso il calcio (+Z), metri
+
     def add(self, bm, mat):
         if mat == 'glow': self.glow.append(bm)
-        else: self.parts.append((bm, mat))
+        else: self.parts.append((bm, mat, self.action))
         return bm
 
     def cut(self, bm):

@@ -2777,7 +2777,7 @@ namespace SunEngine {
         // Mani sulle impugnature vere dell'arma (una volta per posa: in pausa la posa resta quella con l'IK)
         if (inst.poseFresh && model && model->hasGripRight) {
             const glm::vec3 gR = wt.Position + glm::vec3(basis * glm::vec4(model->gripRight, 0.0f));
-            const glm::vec3 gL = wt.Position + glm::vec3(basis * glm::vec4(model->gripLeft, 0.0f));
+            const glm::vec3 gL = wt.Position + glm::vec3(basis * glm::vec4(model->gripLeft + model->actionAxis * ActionOffsetFor(bot, model), 0.0f));
             const bool leftOn = model->hasGripLeft && (!held || holdKind == WeaponHoldKind::Rifle);   // a una mano e armi bianche: sinistra libera
             ApplyHandIK(*inst.ctrl, inst.pose, vt, &gR, leftOn ? &gL : nullptr);
         }
@@ -5451,7 +5451,9 @@ namespace SunEngine {
                     // arma invisibile (artigli del Feral Pig, weapon_scale 0): niente mani su un'impugnatura che non c'e'
                     if (placedOnHand && rightModel && rightModel->hasGripRight && glm::length(wBPR->weapon_scale) > 1e-4f) {
                         ikGripR = weaponPoint(wTransR, rightModel->gripRight); ikR = true;
-                        if (rightModel->hasGripLeft && leftWeaponId.empty()) { ikGripL = weaponPoint(wTransR, rightModel->gripLeft); ikL = true; }
+                        if (rightModel->hasGripLeft && leftWeaponId.empty()) {
+                            ikGripL = weaponPoint(wTransR, rightModel->gripLeft + rightModel->actionAxis * ActionOffsetFor(m_PlayerEntity, rightModel)); ikL = true;
+                        }
                     }
                     if (placedOnHand) {
                         glm::vec3 scale = wBPR->weapon_scale;
@@ -6596,6 +6598,7 @@ namespace SunEngine {
             ma_engine_listener_set_world_up(&m_AudioEngine, 0, 0.0f, 1.0f, 0.0f);
         }
 
+        SyncWeaponActions();   // pompe dei fucili (prima delle mani, che la seguono)
         SyncWeaponAttachment();
         UpdateUnitAnimations(m_IsPaused && !m_Net.active ? 0.0f : deltaTime);   // corpi animati di bot, orda e manichini
         SyncCloakVisuals();
@@ -6750,6 +6753,7 @@ namespace SunEngine {
                             const BlockModel& bm = *blockModel->model;
                             const float r = std::max(1.0f, glm::length(bm.boundsMax - bm.boundsMin) * 0.5f * std::max({ t.Scale.x, t.Scale.y, t.Scale.z }));
                             weaponMeshShadows.push_back({ t.GetTransform(), bm.mesh, r });
+                            if (bm.action) weaponMeshShadows.push_back({ glm::translate(t.GetTransform(), bm.actionAxis * blockModel->actionOffset), bm.action, r });
                         }
                         continue;
                     }
@@ -7350,6 +7354,40 @@ namespace SunEngine {
         }
         bm->mesh = wm.get();
         m_WeaponMeshes[id] = std::move(wm);
+        // parte mobile (pompa) accanto: <id>_action.glb
+        const std::string actPath = it->second.substr(0, it->second.size() - 4) + "_action.glb";
+        std::error_code ec;
+        if (bm->actionTravel > 0.0f && std::filesystem::is_regular_file(actPath, ec)) {
+            auto am = std::make_unique<SkinnedModel>();
+            if (LoadAuthoredProp(actPath, *am) && !am->meshes.empty()) {
+                bm->action = am.get();
+                m_WeaponMeshes[id + "#action"] = std::move(am);
+            }
+        }
+    }
+
+    // Pompa che arretra e torna avanti fra un colpo e l'altro: segue l'attesa del colpo successivo (fireCooldown)
+    float GameLayer::ActionOffsetFor(entt::entity shooter, const BlockModel* model) const {
+        if (!model || !model->action || model->actionTravel <= 0.0f) return 0.0f;
+        const auto& reg = m_Scene.GetRegistry();
+        if (shooter == entt::null || !reg.valid(shooter)) return 0.0f;
+        const auto* ws = reg.try_get<WeaponStateComponent>(shooter);
+        if (!ws || ws->fireCooldown <= 0.0f || ws->cycleTime <= 1e-4f) return 0.0f;
+        const float t = std::clamp(1.0f - ws->fireCooldown / ws->cycleTime, 0.0f, 1.0f);
+        // un attimo fermo dopo lo sparo, poi indietro e avanti
+        const float u = std::clamp((t - 0.12f) / 0.8f, 0.0f, 1.0f);
+        return model->actionTravel * std::sin(glm::pi<float>() * u);
+    }
+
+    void GameLayer::SyncWeaponActions() {
+        auto& reg = m_Scene.GetRegistry();
+        auto set = [&](entt::entity weapon, entt::entity shooter) {
+            if (weapon == entt::null || !reg.valid(weapon)) return;
+            if (auto* bmc = reg.try_get<BlockModelComponent>(weapon)) bmc->actionOffset = ActionOffsetFor(shooter, bmc->model);
+        };
+        set(m_WeaponEntity, m_PlayerEntity);
+        for (auto e : reg.view<BotBrainComponent>()) set(reg.get<BotBrainComponent>(e).weaponEntity, e);
+        for (auto e : reg.view<HordeAgentComponent>()) set(reg.get<HordeAgentComponent>(e).weaponEntity, e);
     }
 
     void GameLayer::PreloadWeaponMeshes(const std::vector<std::string>& ids) {

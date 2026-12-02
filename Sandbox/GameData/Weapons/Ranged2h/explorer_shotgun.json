@@ -2,7 +2,7 @@
   "id": "explorer_shotgun",
   "look_type": "shotgun",
   "damage_types": {"pierce": 70, "blunt": 30},
-  "displayName": "Fucile a Pompa Vanguardio",
+  "displayName": "Fucile a Pompa Vanguard",
   "faction": "Vanguard",
   "slot_type": "primary",
   "hand_type": "TwoHanded",
@@ -49,7 +49,7 @@
     -0.2
   ],
   "spare_magazines": 4,
-  "comment": "Dotazione base dello scout (in alternativa al fucile a proiettili pesanti): fucile a pompa per il combattimento ravvicinato, 8 pallettoni per colpo. 8 colpi e 32 di riserva.",
+  "comment": "Dotazione base dello scout (in alternativa al fucile a proiettili pesanti): Fucile a Pompa Vanguard semiautomatico, 8 pallettoni per colpo. A ogni colpo la pompa arretra e torna avanti prima del colpo successivo. 8 colpi e 32 di riserva.",
   "allowed_units": [
     "vanguard_explorer"
   ]

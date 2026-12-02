@@ -29,6 +29,8 @@ def photograph_weapons(wids):
     for wid in wids:
         bpy.ops.wm.read_factory_settings(use_empty=True)
         bpy.ops.import_scene.gltf(filepath=os.path.join(GD, 'Models', 'Weapons', wid + '.glb'))
+        act = os.path.join(GD, 'Models', 'Weapons', wid + '_action.glb')   # parte mobile (pompa) a riposo
+        if os.path.exists(act): bpy.ops.import_scene.gltf(filepath=act)
         objs = [o for o in bpy.context.scene.objects if o.type == 'MESH']
         if not objs: continue
         forge2.preview(objs, tmp, wid, max(max(o.dimensions) for o in objs))

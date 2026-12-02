@@ -1473,10 +1473,10 @@ def heavy_mg(B, lay, st, rng):
     B.top = top
     # ------------------------------------------------------------------ castello
     rec = P([(zr1, bot + 0.006), (zr1, top - 0.006), (zr1 + 0.006, top), (zr0 - 0.01, top), (zr0, top - 0.012), (zr0, bot), (zr1 + 0.008, bot)], W, 0.003, 2)
-    cuts = [box((W / 2, bore + 0.004, zr1 + 0.13), (0.012, 0.016, 0.06), 0.0015),                 # finestra d'espulsione
-            box((W / 2, bore - 0.012, zr1 + 0.07), (0.008, 0.006, 0.12), 0.001)]                  # feritoia della leva
+    cuts = [box((-W / 2, bore + 0.004, zr1 + 0.13), (0.012, 0.016, 0.06), 0.0015),                # finestra d'espulsione (a sinistra)
+            box((-W / 2, bore - 0.012, zr1 + 0.07), (0.008, 0.006, 0.12), 0.001)]                 # feritoia della leva
     B.add(boolean_bm(rec, cuts), met)
-    B.add(box((W / 2 - 0.004, bore + 0.004, zr1 + 0.13), (0.006, 0.013, 0.056), 0.001), 'bare')
+    B.add(box((-W / 2 + 0.004, bore + 0.004, zr1 + 0.13), (0.006, 0.013, 0.056), 0.001), 'bare')
     for s in (1, -1):   # piastre verdi sui fianchi
         B.add(box((s * (W / 2 + 0.0015), bot + 0.016, zr1 + 0.2), (0.003, 0.022, 0.13), 0.001), paint)
         screws(B, [(s * (W / 2 + 0.003), bot + 0.016, z) for z in (zr1 + 0.145, zr1 + 0.255)], 0.0028, s)
@@ -1491,13 +1491,13 @@ def heavy_mg(B, lay, st, rng):
     # tacca di mira a ritto sul dorso dietro il coperchio
     B.add(box((0, top + 0.006, zr0 - 0.03), (0.022, 0.012, 0.02), 0.002), met)
     B.add(P([(zr0 - 0.036, top + 0.012), (zr0 - 0.03, top + 0.04), (zr0 - 0.024, top + 0.04), (zr0 - 0.022, top + 0.012)], 0.012, 0.001, 1), met)
-    # leva d'armamento ad arco sul fianco destro
+    # leva d'armamento ad arco sul fianco sinistro
     arc = []
     for t in np.linspace(0, 1, 12):
         a = math.pi * (0.15 + 0.6 * t)
-        arc.append((W / 2 + 0.008, bore - 0.012 + 0.045 * math.sin(a) - 0.01, zr1 + 0.07 + 0.045 * math.cos(a)))
+        arc.append((-W / 2 - 0.008, bore - 0.012 + 0.045 * math.sin(a) - 0.01, zr1 + 0.07 + 0.045 * math.cos(a)))
     B.add(tube(arc, 0.004, segs=8), met)
-    B.add(lathe([(-0.008, 0.0), (-0.006, 0.007), (0.006, 0.007), (0.008, 0.0)], 'x', 14, (W / 2 + 0.016, arc[-1][1], arc[-1][2])), 'rubber')
+    B.add(lathe([(-0.008, 0.0), (-0.006, 0.007), (0.006, 0.007), (0.008, 0.0)], 'x', 14, (-W / 2 - 0.016, arc[-1][1], arc[-1][2])), 'rubber')
     # ------------------------------------------------------------------ camicia della canna con le feritoie lunghe
     jr = 0.022
     jz0, jz1 = zm + 0.06, zr1 + 0.004
@@ -1547,21 +1547,39 @@ def heavy_mg(B, lay, st, rng):
     B.add(box((0, bore - jr - 0.004, (hg0 + hg1) / 2), (0.04, 0.026, hg1 - hg0), 0.004), paint)
     for z in np.arange(hg0 + 0.008, hg1 - 0.004, 0.012):
         B.add(box((0, bore - jr - 0.018, z), (0.042, 0.006, 0.005), 0.0012), 'rubber')
-    # ------------------------------------------------------------------ tamburo sotto il castello, con la finestrella dei colpi
+    # ------------------------------------------------------------------ cassetta rettangolare sotto il castello e nastro dei colpi
     dz = gz - 0.135
-    dr, dw = 0.052, 0.05
-    dy = bot - dr + 0.004
-    B.add(box((0, bot - 0.006, dz), (0.036, 0.016, 0.06), 0.002), met)                                              # pozzetto
-    B.add(lathe([(-dw / 2, dr * 0.9), (-dw / 2 + 0.004, dr), (dw / 2 - 0.004, dr), (dw / 2, dr * 0.9)], 'x', 40, (0, dy, dz)), met)
-    for sx in (1, -1):
-        B.add(cyl((sx * (dw / 2 + 0.001), dy, dz), dr * 0.82, 0.004, 'x', 40, 0.001), 'blued')
-        B.add(cyl((sx * (dw / 2 + 0.003), dy, dz), 0.012, 0.004, 'x', 20, 0.001), 'bare')                         # mozzo della molla
-        for k in range(4):
-            a = k * math.pi / 2 + math.pi / 4
-            B.add(cyl((sx * (dw / 2 + 0.002), dy + math.sin(a) * dr * 0.62, dz + math.cos(a) * dr * 0.62), 0.004, 0.003, 'x', 10), 'bare')
-    for k in range(3):   # fasce di rinforzo attorno al tamburo
-        B.add(lathe([(-dw / 2 + 0.008 + k * 0.017 - 0.002, dr + 0.0015), (-dw / 2 + 0.008 + k * 0.017 + 0.002, dr + 0.0015)], 'x', 40, (0, dy, dz)), bar)
-    B.add(box((-dw / 2 - 0.002, dy - dr * 0.25, dz + dr * 0.55), (0.003, 0.012, 0.03), 0.0), 'brass')              # finestrella: si vedono i bossoli
+    bw, bh, bl = 0.058, 0.1, 0.11
+    bx = 0.008
+    by = bot - bh / 2 - 0.004
+    B.add(box((0, bot - 0.004, dz), (0.036, 0.012, 0.06), 0.002), met)                                              # attacco
+    bxm = box((bx, by, dz), (bw, bh, bl), 0.004)
+    bxm = boolean_bm(bxm, [box((bx + bw / 2 - 0.012, by + bh / 2, dz), (0.016, 0.03, bl - 0.03), 0.002)])         # bocca del nastro in alto a destra
+    B.add(bxm, met)
+    for s in (1, -1):   # costole sui fianchi e piastra verde
+        for k in range(3):
+            B.add(box((bx + s * (bw / 2 + 0.001), by - bh / 2 + 0.02 + k * 0.03, dz), (0.003, 0.006, bl - 0.016), 0.001), bar)
+    B.add(box((bx - bw / 2 - 0.0025, by + 0.012, dz), (0.002, 0.03, bl * 0.6), 0.0008), paint)
+    B.add(box((bx, by - bh / 2 - 0.003, dz), (bw + 0.004, 0.006, bl + 0.004), 0.002), bar)                          # fondello
+    B.add(box((bx + bw / 2 + 0.002, by - 0.02, dz + bl / 2 - 0.02), (0.003, 0.02, 0.012), 0.0006), 'bare')          # fermo
+    B.add(tube([(bx - 0.01, by + bh / 2, dz + bl / 2 - 0.015), (bx - 0.01, by + bh / 2 + 0.014, dz + bl / 2 - 0.02), (bx + 0.014, by + bh / 2 + 0.014, dz + bl / 2 - 0.02), (bx + 0.014, by + bh / 2, dz + bl / 2 - 0.015)], 0.0022, segs=6), 'bare')   # maniglia
+    # finestra d'alimentazione sul fianco destro del castello
+    B.add(box((W / 2 + 0.006, bore - 0.002, dz), (0.012, 0.022, 0.06), 0.002), met)
+    # nastro: dalla bocca della cassetta sale lungo il fianco destro ed entra nel castello
+    p0 = Vector((bx + bw / 2 - 0.012, by + bh / 2 - 0.012, dz))
+    p1 = Vector((W / 2 + 0.026, bot - 0.004, dz))
+    p2 = Vector((W / 2 + 0.012, bore - 0.002, dz))
+    def bez(t):
+        return p0 * (1 - t) ** 2 + p1 * 2 * t * (1 - t) + p2 * t * t
+    L = sum((bez((k + 1) / 40) - bez(k / 40)).length for k in range(40))
+    nr = int(L / 0.0115) + 1
+    for k in range(nr):
+        q = bez(k / max(1, nr - 1))
+        x, y, z = q
+        B.add(lathe([(z + 0.028, 0.0058), (z - 0.006, 0.0058), (z - 0.01, 0.0048)], 'z', 12, (x, y, 0)), 'brass')    # bossolo
+        B.add(lathe([(z - 0.01, 0.0048), (z - 0.022, 0.0036), (z - 0.03, 0.0)], 'z', 12, (x, y, 0)), 'copper')       # palla verso la bocca
+        B.add(box((x, y, z + 0.012), (0.004, 0.009, 0.012), 0.0006), 'steel')                                          # maglia
+        B.add(box((x, y, z - 0.004), (0.004, 0.009, 0.008), 0.0006), 'steel')
     # ------------------------------------------------------------------ impugnatura e ponticello
     grip(B, gz, gy, bot, 1.0, 'rubber', 0.28, None, True)
     trigger_guard(B, gz - 0.045, bot, 1.0, met)
@@ -1578,3 +1596,93 @@ def heavy_mg(B, lay, st, rng):
     for s in (1, -1):
         screws(B, [(s * 0.021, t0 - 0.016, zr0 + 0.03), (s * 0.021, bot - 0.06, zb - 0.04)], 0.003, s)
     B.add(tube([(0, bot - 0.087, zb - 0.06), (0, bot - 0.099, zb - 0.056), (0, bot - 0.099, zb - 0.042), (0, bot - 0.087, zb - 0.038)], 0.0018, segs=6), 'bare')
+
+
+def vanguard_shotgun(B, lay, st, rng):
+    """Fucile a pompa Vanguard (Esploratori Vanguard). Disegno proprio da idee generali: blocco-canna massiccio a lastra con
+    la bocca tonda grande sul davanti e la fila di finestre sul dorso, pannello incassato sul fianco, serbatoio tubolare
+    sotto la canna, pompa pesante (parte mobile: arretra e torna avanti a ogni colpo) con l'anima di gomma e le guance
+    di bronzo scanalate, castello squadrato con la leva d'espulsione, impugnatura fasciata di cuoio, calcio angolare
+    a telaio. Acciaio canna di fucile e vernice della Vanguardia."""
+    B.bore = bore = lay.bore
+    gR = lay.gR
+    gL = lay.gL if lay.gL is not None else gR + np.array([0, 0.03, -0.32])
+    gz, gy = float(gR[2]), float(gR[1])
+    zl = float(gL[2])
+    zm = float(lay.front)
+    zb = gz + 0.25
+    B.muzzle = (0.0, bore, zm)
+    met, paint = 'gunmetal', 'paint_v'
+    W = 0.064
+    top, bot = bore + 0.036, bore - 0.034
+    zr = gz + 0.05                                    # dietro del castello
+    zc = gz - 0.16                                    # davanti del castello (dietro: castello, davanti: blocco-canna)
+    # ------------------------------------------------------------------ blocco-canna a lastra con la bocca tonda
+    slab = P([(zm, bot + 0.004), (zm, top - 0.01), (zm + 0.01, top), (zc, top), (zc, bot), (zm + 0.006, bot)], W, 0.005, 3)
+    cuts = [cyl((0, bore, zm), 0.0175, 0.1, 'z', 28)]
+    nwin = 5
+    for i in range(nwin):   # finestre sul dorso
+        z = zm + 0.06 + i * (zc - zm - 0.1) / (nwin - 1)
+        cuts.append(box((0, top, z), (W + 0.02, 0.022, 0.034), 0.003))
+    for s in (1, -1):       # pannello incassato sul fianco
+        cuts.append(box((s * W / 2, bore - 0.006, (zm + zc) / 2 + 0.02), (0.008, 0.04, zc - zm - 0.1), 0.002))
+    B.add(boolean_bm(slab, cuts), met)
+    B.add(lathe([(zm + 0.004, 0.015), (zc, 0.015)], 'z', 24, (0, bore, 0)), 'blued')                                  # canna vera dentro
+    B.add(lathe([(zm - 0.004, 0.0185), (zm + 0.006, 0.0215), (zm + 0.012, 0.0215)], 'z', 32, (0, bore, 0)), 'bare')   # anello di bocca
+    for s in (1, -1):
+        B.add(box((s * (W / 2 - 0.0025), bore - 0.006, (zm + zc) / 2 + 0.02), (0.004, 0.034, zc - zm - 0.11), 0.001), paint)
+        screws(B, [(s * W / 2, y, z) for y in (top - 0.008, bot + 0.008) for z in (zm + 0.02, zc - 0.012)], 0.0032, s)
+    B.add(box((W / 2 + 0.001, top - 0.012, zc - 0.07), (0.002, 0.01, 0.05), 0.0006), 'brass')                          # targhetta
+    B.add(box((0, top + 0.006, zm + 0.02), (0.006, 0.012, 0.012), 0.001), met)                                        # mirino
+    # ------------------------------------------------------------------ serbatoio tubolare sotto la canna
+    ty = bot - 0.02
+    tr = 0.017
+    B.add(lathe([(zm + 0.07, tr * 0.8), (zm + 0.075, tr), (zc + 0.01, tr)], 'z', 24, (0, ty, 0)), 'blued')
+    B.add(lathe([(zm + 0.05, tr * 0.6), (zm + 0.055, tr * 1.06), (zm + 0.075, tr * 1.06)], 'z', 24, (0, ty, 0)), met)   # tappo
+    B.add(P([(zm + 0.02, bot + 0.002), (zm + 0.06, bot + 0.002), (zm + 0.06, ty - 0.004), (zm + 0.03, ty)], 0.03, 0.003, 2), met)   # staffa
+    # ------------------------------------------------------------------ pompa pesante: parte mobile
+    B.action = True
+    B.action_travel = 0.085
+    pz0, pz1 = zl - 0.1, zl + 0.1
+    pr = 0.04
+    pmp = P([(pz0, ty + 0.012), (pz0 + 0.012, ty + pr * 0.9), (pz1 - 0.012, ty + pr * 0.9), (pz1, ty + 0.012), (pz1 - 0.01, ty - pr), (pz0 + 0.01, ty - pr)], 0.058, 0.008, 3)
+    pc = [cyl((0, ty, zl), tr * 1.04, 0.4, 'z', 22)]
+    for k in range(4):
+        pc.append(box((0, ty - pr - 0.002, pz0 + 0.04 + k * 0.04), (0.07, 0.014, 0.014), 0.002))
+    B.add(boolean_bm(pmp, pc), 'rubber')
+    for s in (1, -1):   # guance di bronzo scanalate
+        g = box((s * 0.031, ty - 0.004, zl), (0.006, 0.054, pz1 - pz0 - 0.03), 0.002)
+        gc = [box((s * 0.034, ty - 0.014, pz0 + 0.04 + k * 0.03), (0.008, 0.036, 0.011), 0.002) for k in range(5)]
+        B.add(boolean_bm(g, gc), 'brass')
+        screws(B, [(s * 0.034, ty + 0.018, z) for z in (pz0 + 0.024, pz1 - 0.024)], 0.003, s)
+    for s in (1, -1):   # barre d'azione verso il castello
+        B.add(box((s * 0.014, ty + tr * 0.4, (pz1 + zc + 0.04) / 2), (0.003, 0.006, zc + 0.04 - pz1), 0.0006), 'bare')
+    B.action = False
+    # ------------------------------------------------------------------ castello squadrato e leva d'espulsione
+    rb = bot - 0.012
+    rec = P([(zc - 0.004, rb), (zc - 0.004, top - 0.004), (zc + 0.02, top + 0.006), (zr - 0.03, top + 0.006), (zr, top - 0.012), (zr, rb + 0.01), (zr - 0.02, rb)], W - 0.004, 0.005, 3)
+    rec = boolean_bm(rec, [box((W / 2, bore + 0.008, zc + 0.08), (0.014, 0.02, 0.06), 0.002)])
+    B.add(rec, paint)
+    B.add(box((W / 2 - 0.004, bore + 0.008, zc + 0.08), (0.006, 0.017, 0.056), 0.001), 'bare')
+    B.add(box((W / 2 + 0.004, bore - 0.004, zc + 0.115), (0.008, 0.006, 0.014), 0.001), 'bare')                       # leva
+    B.add(cyl((0, bore - 0.012, zr - 0.04), 0.006, W + 0.008, 'x', 16, 0.001), 'bare')                                 # perno passante
+    B.add(box((0, top + 0.012, zr - 0.06), (0.03, 0.012, 0.05), 0.003), met)                                          # alzo
+    B.add(box((0, top + 0.022, zr - 0.04), (0.02, 0.012, 0.006), 0.001), met)
+    for s in (1, -1):
+        screws(B, [(s * (W / 2 - 0.002), y, z) for y in (top - 0.006, rb + 0.008) for z in (zc + 0.012, zr - 0.016)], 0.0032, s)
+    # ------------------------------------------------------------------ impugnatura fasciata di cuoio, ponticello
+    grip(B, gz, gy, rb, 1.15, met, 0.3, None, False)
+    hgt = rb - (gy - 0.055 * 1.15)
+    for k in range(5):
+        y = rb - 0.012 - k * hgt / 5.5
+        z = gz + 0.3 * (rb - y) * 0.98
+        B.add(transform(box((0, 0, 0), (0.036, 0.008, 0.042), 0.003), Matrix.Translation((0, y, z + 0.004)) @ Matrix.Rotation(-0.29, 4, 'X')), 'leather')
+    trigger_guard(B, gz - 0.045, rb, 1.15, met)
+    # ------------------------------------------------------------------ calcio angolare a telaio
+    y0, y1 = top - 0.004, rb - 0.085
+    fr = boolean_bm(P([(zr - 0.004, y0), (zb - 0.02, y0 - 0.008), (zb, y0 - 0.016), (zb, y1), (zb - 0.03, y1 - 0.004), (gz + 0.075, rb - 0.016), (zr - 0.004, rb)], 0.036, 0.006, 2),
+                    [P([(zr + 0.02, y0 - 0.016), (zb - 0.032, y0 - 0.022), (zb - 0.032, y1 + 0.02), (gz + 0.1, rb - 0.022)], 0.06, 0.0, 1)])
+    B.add(fr, paint)
+    B.add(box((0, (y0 - 0.016 + y1) / 2, zb + 0.008), (0.042, y0 - y1 - 0.01, 0.016), 0.005), 'rubber')
+    for s in (1, -1):
+        screws(B, [(s * 0.018, y0 - 0.012, zr + 0.03), (s * 0.018, y1 + 0.01, zb - 0.04)], 0.003, s)

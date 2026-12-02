@@ -372,6 +372,7 @@ namespace SunEngine {
         bool isOverheating = false;
         bool isScopeActive = false;
         float beamAmmoDebt = 0.0f;        // raggio continuo: frazione di carica gia' consumata
+        float cycleTime = 0.0f;           // durata dell'ultimo ciclo di sparo (per la pompa che arretra e torna)
 
         // --- Trigger tracking per fire modes ---
         // wasFiringLastFrame: stato del grilletto al frame precedente.

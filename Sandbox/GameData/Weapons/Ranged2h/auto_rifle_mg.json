@@ -33,7 +33,7 @@
   "weapon_scale": [ 0.1, 0.1, 0.75 ],
   "hold_offset": [ 0.35, -0.15, -0.2 ],
   "spare_magazines": 3,
-  "comment": "Sbloccabile del Fante del Regno: mitragliatrice Heavy MG-84 a proiettili, tamburo da 75 colpi e 225 di riserva. Fuoco di soppressione pesante: lenta da ricaricare, imprecisa dal fianco, si scalda dopo circa 70 colpi di fila.",
+  "comment": "Sbloccabile del Fante del Regno: mitragliatrice Heavy MG-84 a proiettili, cassetta a nastro da 75 colpi e 225 di riserva. Fuoco di soppressione pesante: lenta da ricaricare, imprecisa dal fianco, si scalda dopo circa 70 colpi di fila.",
   "allowed_units": [
     "kingship_footman"
   ]

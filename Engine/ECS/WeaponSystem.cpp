@@ -547,6 +547,7 @@ namespace SunEngine {
         wState.fireCooldown = (wpBP.rate_of_fire > 0.0f) ? (60.0f / wpBP.rate_of_fire) : 0.15f;
         const auto* orderBuff = scene.GetRegistry().try_get<FactionBuffComponent>(shooter);   // es. "Take AIM!"
         if (orderBuff && orderBuff->fireRateMult > 0.0f) wState.fireCooldown /= orderBuff->fireRateMult;
+        wState.cycleTime = wState.fireCooldown;
 
         wState.currentHeat += 12.0f;
         if (wState.currentHeat >= wpBP.heat_capacity) {

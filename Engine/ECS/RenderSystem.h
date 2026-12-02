@@ -203,6 +203,16 @@ namespace SunEngine {
                             deferred.DrawSkinnedMesh(submesh, entityMat, s_NoBones, glm::vec4(1.0f), 0.6f, 0.0f, 0.0f,
                                 nullptr, 1.0f, 0.0f, 0, 1.0f, &ex);
                         }
+                        if (const SunEngine::SkinnedModel* am = blockModel->model->action) {   // pompa: arretrata di actionOffset
+                            const glm::mat4 actMat = glm::translate(entityMat, blockModel->model->actionAxis * blockModel->actionOffset);
+                            for (const auto& submesh : am->meshes) {
+                                DeferredRenderer::SkinnedDrawExtra ex;
+                                ex.material = (submesh.materialIndex >= 0 && submesh.materialIndex < static_cast<int>(am->materials.size()))
+                                    ? &am->materials[submesh.materialIndex] : &s_Plain;
+                                deferred.DrawSkinnedMesh(submesh, actMat, s_NoBones, glm::vec4(1.0f), 0.6f, 0.0f, 0.0f,
+                                    nullptr, 1.0f, 0.0f, 0, 1.0f, &ex);
+                            }
+                        }
                     }
                     else if (blockModel && blockModel->model) {
                         const glm::mat4 entityMat = transform.GetTransform();

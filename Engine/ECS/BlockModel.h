@@ -47,6 +47,11 @@ namespace SunEngine {
         // Mesh vera dell'oggetto (Models/Weapons/<id>.glb, Tools/WeaponForge): se c'e' si disegna lei al posto dei
         // blocchi, che restano per l'ingombro, gli appoggi delle mani e la bocca della canna.
         const SkinnedModel* mesh = nullptr;
+        // Parte mobile (pompa): Models/Weapons/<id>_action.glb, scorre di actionTravel metri lungo actionAxis (verso
+        // il calcio) a ogni colpo e torna avanti; la mano sinistra la segue ("action" nel JSON, scritto dalla forgia)
+        const SkinnedModel* action = nullptr;
+        glm::vec3 actionAxis{ 0.0f, 0.0f, 1.0f };
+        float actionTravel = 0.0f;
         // Ingombro dei blocchi (spazio del modello), calcolato al caricamento
         glm::vec3 boundsMin{ 0.0f }, boundsMax{ 0.0f };
     };
@@ -55,6 +60,7 @@ namespace SunEngine {
     // La Scale dell'entity moltiplica tutto il modello (1 = misure reali, 0 = nascosto).
     struct BlockModelComponent {
         const BlockModel* model = nullptr;
+        float actionOffset = 0.0f;   // quanto e' arretrata adesso la parte mobile (0 = a riposo), metri
     };
 
     // Matrice mondo di un blocco: entityMatrix * T(offset) * R(Y,X,Z) * S(size)
@@ -142,6 +148,11 @@ namespace SunEngine {
                     if (a.contains("blade_base") && a.contains("blade_tip")) {
                         out.bladeBase = vec3(a["blade_base"], glm::vec3(0.0f)); out.bladeTip = vec3(a["blade_tip"], glm::vec3(0.0f)); out.hasBlade = true;
                     }
+                }
+                if (j.contains("action") && j["action"].is_object()) {
+                    out.actionTravel = j["action"].value("travel", 0.0f);
+                    if (j["action"].contains("axis")) out.actionAxis = vec3(j["action"]["axis"], glm::vec3(0.0f, 0.0f, 1.0f));
+                    if (glm::length(out.actionAxis) > 1e-4f) out.actionAxis = glm::normalize(out.actionAxis);
                 }
                 out.boundsMin = glm::vec3(1e9f); out.boundsMax = glm::vec3(-1e9f);
                 for (const auto& p : out.parts) {

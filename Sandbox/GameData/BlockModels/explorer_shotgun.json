@@ -1,6 +1,6 @@
 {
   "id": "explorer_shotgun",
-  "comment": "Fucile a pompa Vanguard Armors: tutto metallo, castello squadrato come un fucile a proiettili pesanti, canna corta e spessa con camicia forata, serbatoio tubolare e pompa in acciaio, caricatore a scatola, nucleo dorata. Canna verso -Z.",
+  "comment": "Fucile a Pompa Vanguard: blocco-canna a lastra con la bocca tonda e le finestre sul dorso, serbatoio tubolare, pompa pesante con guance di bronzo (parte mobile: Models/Weapons/explorer_shotgun_action.glb, \"action\"), calcio angolare a telaio. Canna verso -Z.",
   "anchors": {
     "grip_right": [
       0,
@@ -538,5 +538,13 @@
       "roughness": 0.5,
       "metallic": 0.6
     }
-  ]
+  ],
+  "action": {
+    "travel": 0.085,
+    "axis": [
+      0,
+      0,
+      1
+    ]
+  }
 }

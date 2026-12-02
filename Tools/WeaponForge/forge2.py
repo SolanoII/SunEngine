@@ -70,6 +70,7 @@ def archetype(wid, style):
     if has('footman_fusion_rifle'): return arch3.fusion_infantry, {}
     if has('footman_discharge_rifle'): return arch3.plasma_infantry, {}
     if has('auto_rifle_mg'): return arch3.heavy_mg, {}
+    if has('explorer_shotgun'): return arch3.vanguard_shotgun, {}
     if has('impulse_cannon'): return E, {'kind': 'cannon'}
     if has('beam'): return E, {'kind': 'beam'}
     if has('discharge'): return E, {'kind': 'discharge'}
@@ -244,13 +245,14 @@ def build_mesh(B, wid):
     me_all = bpy.data.meshes.new(wid)
     out = bmesh.new()
     base_l = rm_l = fx_l = None
-    for bm, mat in B.parts:
+    for bm, mat, act in B.parts:
         col, rough, metal, bare, bump, rust = MATS[mat]
         tmp = bpy.data.meshes.new('t'); bm.to_mesh(tmp)
         n = len(tmp.vertices)
         tmp.attributes.new('base', 'FLOAT_COLOR', 'POINT').data.foreach_set('color', np.tile([*col, 1.0], n))
         tmp.attributes.new('rm', 'FLOAT_VECTOR', 'POINT').data.foreach_set('vector', np.tile([rough, metal, bare], n))
         tmp.attributes.new('fx', 'FLOAT_VECTOR', 'POINT').data.foreach_set('vector', np.tile([bump, rust, float(PHOTO_OF.get(mat, 0))], n))
+        tmp.attributes.new('act', 'FLOAT', 'POINT').data.foreach_set('value', np.full(n, 1.0 if act else 0.0))
         out.from_mesh(tmp); bpy.data.meshes.remove(tmp)
     # spazio del gioco -> Blender
     kit.transform(out, Matrix(((1, 0, 0, 0), (0, 0, -1, 0), (0, 1, 0, 0), (0, 0, 0, 1))))
@@ -294,6 +296,11 @@ def forge_one(path, size_px, preview_dir):
     fn(B, lay, style, rng, **kw)
     if getattr(B, 'muzzle', None) is not None:   # la canna vera e' lunga quanto deve: il gioco spara dalla bocca nuova
         j.setdefault('anchors', {})['muzzle'] = [round(float(v), 4) for v in B.muzzle]
+        with open(path, 'w', encoding='utf-8') as f: json.dump(j, f, indent=2, ensure_ascii=False)
+    has_action = any(a_ for _, _, a_ in B.parts)
+    if has_action or 'action' in j:   # parte mobile (pompa): corsa verso il calcio, letta dal gioco
+        if has_action: j['action'] = {'travel': round(float(B.action_travel), 4), 'axis': [0, 0, 1]}
+        else: j.pop('action', None)
         with open(path, 'w', encoding='utf-8') as f: json.dump(j, f, indent=2, ensure_ascii=False)
     ob = build_mesh(B, wid)
     me = ob.data
@@ -340,6 +347,17 @@ def forge_one(path, size_px, preview_dir):
     me.materials.append(wm)
     for nmn in ('base', 'rm', 'fx'):
         if nmn in me.attributes: me.attributes.remove(me.attributes[nmn])
+    act_ob = None
+    if has_action:   # separa la parte mobile: stessa texture, oggetto a parte
+        act_ob = ob.copy(); act_ob.data = me.copy(); act_ob.name = wid + '_action'
+        bpy.context.scene.collection.objects.link(act_ob)
+        for o_, keep in ((ob, 0.0), (act_ob, 1.0)):
+            bmx = bmesh.new(); bmx.from_mesh(o_.data)
+            lay_ = bmx.verts.layers.float.get('act')
+            bmesh.ops.delete(bmx, geom=[v for v in bmx.verts if abs(v[lay_] - keep) > 0.5], context='VERTS')
+            bmx.to_mesh(o_.data); bmx.free()
+            o_.data.attributes.remove(o_.data.attributes['act'])
+    elif 'act' in me.attributes: me.attributes.remove(me.attributes['act'])
     objs = [ob]
     g = build_glow(B, wid)
     if g: objs.append(g)
@@ -348,6 +366,13 @@ def forge_one(path, size_px, preview_dir):
     outp = os.path.join(OUT, wid + '.glb')
     bpy.ops.export_scene.gltf(filepath=outp, export_format='GLB', use_selection=True, export_yup=True, export_apply=True,
                               export_image_format='JPEG', export_jpeg_quality=90, export_tangents=True)
+    act_path = os.path.join(OUT, wid + '_action.glb')
+    if act_ob:
+        for o in bpy.context.view_layer.objects: o.select_set(o is act_ob)
+        bpy.ops.export_scene.gltf(filepath=act_path, export_format='GLB', use_selection=True, export_yup=True, export_apply=True,
+                                  export_image_format='JPEG', export_jpeg_quality=90, export_tangents=True)
+        objs.append(act_ob)
+    elif os.path.exists(act_path): os.remove(act_path)
     if preview_dir: preview(objs, preview_dir, wid, size)
     return outp, len(me.polygons)
 
