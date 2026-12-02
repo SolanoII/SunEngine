@@ -69,6 +69,7 @@ def archetype(wid, style):
     if has('footman_shotgun'): return arch3.infantry_shotgun, {}
     if has('footman_fusion_rifle'): return arch3.fusion_infantry, {}
     if has('footman_discharge_rifle'): return arch3.plasma_infantry, {}
+    if has('auto_rifle_mg'): return arch3.heavy_mg, {}
     if has('impulse_cannon'): return E, {'kind': 'cannon'}
     if has('beam'): return E, {'kind': 'beam'}
     if has('discharge'): return E, {'kind': 'discharge'}

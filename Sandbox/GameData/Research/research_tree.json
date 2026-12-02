@@ -439,6 +439,17 @@
           "purchase_cost": 60000
         },
         {
+          "id": "kg_footman_item_heavy_mg",
+          "item": "auto_rifle_mg",
+          "name": "Heavy MG-84",
+          "tier": 3,
+          "col": 3,
+          "row": 18,
+          "parent": "kg_footman",
+          "research_cost": 40000,
+          "purchase_cost": 70000
+        },
+        {
           "id": "kg_league_security_item_high_power_rifle",
           "item": "cadet_high_power_rifle",
           "name": "Fucile a Impulsi ad Alta Potenza",

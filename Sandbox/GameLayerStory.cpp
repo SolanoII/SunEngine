@@ -279,7 +279,7 @@ namespace SunEngine {
             if (chapter == 0) {
                 u = TrainedUnit{ "Martus Kell", "kingship_recruit", glm::vec4(0.80f, 0.62f, 0.52f, 1.0f) };
                 u.ApplyDefaultLoadout();
-                u.primaryWeaponId = "auto_rifle_standard";   // il fucile automatico assegnato alle milizie planetarie
+                u.primaryWeaponId = "footman_auto_rifle";   // il Fucile Automatico Standard delle milizie planetarie
             }
             else if (chapter == 1) {
                 u = TrainedUnit{ "Sergente Ordan", "kingship_footman", glm::vec4(0.66f, 0.50f, 0.40f, 1.0f) };

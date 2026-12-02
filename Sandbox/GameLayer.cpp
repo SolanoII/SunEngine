@@ -10209,7 +10209,7 @@ namespace SunEngine {
         }
         else if (u.blueprintId == "kingship_recruit") {   // la Recluta (unita' alla vecchia Recluta di Leva)
             tryUpgrade(0.25f, u.equipmentSlots[1], "recruit_medkit");
-            tryUpgrade(0.5f, u.primaryWeaponId, "levy_auto_rifle");     // alternativa base alla impulse_rifle
+            tryUpgrade(0.5f, u.primaryWeaponId, "footman_auto_rifle");  // alternativa base al fucile a impulsi
             tryUpgrade(0.30f, u.meleeWeaponId, "levy_toothsword");
             if (Random::Chance(0.30f)) { tryUpgrade(1.0f, u.armorLeftArmId, "arm_l_levy_guard"); tryUpgrade(1.0f, u.armorRightArmId, "arm_r_levy_guard"); }
             if (Random::Chance(0.30f)) { tryUpgrade(1.0f, u.armorLeftLegId, "leg_l_levy_guard"); tryUpgrade(1.0f, u.armorRightLegId, "leg_r_levy_guard"); }
@@ -10225,6 +10225,7 @@ namespace SunEngine {
             else if (r < 0.36f) tryUpgrade(1.0f, u.primaryWeaponId, "footman_fusion_rifle");
             else if (r < 0.44f) tryUpgrade(1.0f, u.primaryWeaponId, "footman_precision_rifle");
             else if (r < 0.52f) tryUpgrade(1.0f, u.primaryWeaponId, "footman_grenade_launcher");
+            else if (r < 0.60f) tryUpgrade(1.0f, u.primaryWeaponId, "auto_rifle_mg");            // Heavy MG-84
             tryUpgrade(0.25f, u.meleeWeaponId, "footman_toothsword");
             tryUpgrade(0.25f, u.equipmentSlots[1], "footman_field_radio");
         }

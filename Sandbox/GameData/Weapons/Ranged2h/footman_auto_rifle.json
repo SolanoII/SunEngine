@@ -2,7 +2,7 @@
   "id": "footman_auto_rifle",
   "look_type": "auto_rifle",
   "damage_types": {"pierce": 100},
-  "displayName": "Fucile Automatico del Presidio",
+  "displayName": "Fucile Automatico Standard",
   "faction": "Kingship",
   "slot_type": "primary",
   "hand_type": "TwoHanded",
@@ -66,8 +66,9 @@
   ],
   "heat_recoil_multiplier": 1.0,
   "spare_magazines": 4,
-  "comment": "Dotazione base del Fante del Regno (in alternativa al fucile a impulsi): 30 colpi nel caricatore e 120 di riserva.",
+  "comment": "Fucile Automatico Standard del Regno, dotazione base di Reclute e Fanti (in alternativa al Fucile ad Impulsi Standard) e della Courier's League Security: 30 colpi nel caricatore e 120 di riserva.",
   "allowed_units": [
+    "kingship_recruit",
     "kingship_footman",
     "league_security"
   ]

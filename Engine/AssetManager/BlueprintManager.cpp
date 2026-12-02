@@ -31,7 +31,8 @@ namespace SunEngine {
         case ProjectileType::Gravity: return DamageSplit::Pure(T::Blunt);
         case ProjectileType::Psychic: return DamageSplit::Pure(T::Arcane);
         case ProjectileType::HeavyRound: return DamageSplit::Two(T::Pierce, 0.6f, T::Explosive);
-        case ProjectileType::Laser: case ProjectileType::ContinuousBeam: return DamageSplit::Pure(T::Energy);
+        case ProjectileType::Laser: return DamageSplit::Pure(T::Energy);
+        case ProjectileType::ContinuousBeam: return DamageSplit::Pure(T::Fire);   // fusione: fuoco puro
         default: return DamageSplit::Pure(T::Pierce);
         }
     }

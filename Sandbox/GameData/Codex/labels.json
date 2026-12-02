@@ -984,7 +984,7 @@
     "boost": "Celle sovralimentate",
     "armor_new": "Rivestimento riflettente",
     "armor_boost": "Specchi rinforzati",
-    "desc": "Laser, plasma e fusione",
+    "desc": "Laser e plasma",
     "fx": "bagliore del colore del colpo alla bocca"
    },
    {
@@ -1048,7 +1048,7 @@
     "boost": "Combustione viva",
     "armor_new": "Ignifuga",
     "armor_boost": "Ignifuga rinforzata",
-    "desc": "Lanciafiamme e magia del fuoco",
+    "desc": "Lanciafiamme, armi a fusione e magia del fuoco",
     "fx": "fiammelle e braci che salgono"
    },
    {

@@ -33,7 +33,7 @@
   "aspirant_laspistol": "candidate_impulse_pistol",
   "aspirant_lasrifle": "candidate_impulse_rifle",
   "aspirant_shotgun": "candidate_shotgun",
-  "autogun_standard": "auto_rifle_standard",
+  "autogun_standard": "footman_auto_rifle",
   "autopistol_standard": "auto_pistol_standard",
   "boy_big_choppa": "tusker_heavy_cleaver",
   "boy_big_shoota": "tusker_heavy_crude_gun",
@@ -159,7 +159,7 @@
   "kingship_levy": "kingship_recruit",
   "konrad_auto_bolt_rifle": "konrad_auto_heavy_round_rifle",
   "kragh_slugga": "kragh_pistol",
-  "lasgun_m-g": "impulse_rifle_aurel",
+  "lasgun_m-g": "impulse_rifle_standard",
   "lasgun_standard": "auto_rifle_mg",
   "laspistol_m-g": "impulse_pistol_mg",
   "laspistol_standard": "impulse_pistol_standard",
@@ -267,7 +267,7 @@
   "orks_warboss": "vrepighs_great_chief",
   "orks_yoof": "vrepighs_feral_pig",
   "orks_zhelvar": "vrepighs_zhelvar",
-  "plasma_gun_standard": "plasma_rifle_standard",
+  "plasma_gun_standard": "footman_discharge_rifle",
   "psycannon": "psionic_cannon",
   "recruit_frag": "levy_frag",
   "schola_ammo_crate": "cadet_ammo_crate",
@@ -370,7 +370,7 @@
   "torso_shoota_plate": "torso_gunner_plate",
   "torso_whiteshield_flak": "torso_levy_flak",
   "torso_yoof_scrap": "torso_feral_pig_scrap",
-  "whiteshield_autogun": "levy_auto_rifle",
+  "whiteshield_autogun": "footman_auto_rifle",
   "whiteshield_chainsword": "levy_toothsword",
   "whiteshield_frag": "levy_frag",
   "whiteshield_knife": "levy_knife",
@@ -381,5 +381,9 @@
   "zhelvar_choppa": "zhelvar_cleaver",
   "zhelvar_shoota": "zhelvar_rifle"
  },
-  "fusion_rifle_standard": "footman_fusion_rifle"
+  "fusion_rifle_standard": "footman_fusion_rifle",
+  "auto_rifle_standard": "footman_auto_rifle",
+  "impulse_rifle_aurel": "impulse_rifle_standard",
+  "plasma_rifle_standard": "footman_discharge_rifle",
+  "levy_auto_rifle": "footman_auto_rifle"
 }
