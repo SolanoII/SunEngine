@@ -1,6 +1,6 @@
 {
-  "id": "recruit_impulse_rifle",
-  "comment": "Fucile a impulsi del coscritto (stesso modello del fucile a impulsi del Kingship). Fucile a impulsi del Kingship a blocchi. Spazio modello: origine al centro dell'ingombro, canna verso -Z, +Y alto, +X destra. Metri. 'anchors' servono a far combaciare l'arma con le mani del personaggio animato.",
+  "id": "impulse_rifle_standard",
+  "comment": "Fucile ad Impulsi Standard (Reclute e Fanti) a blocchi: ingombro, mani e bocca della canna. La mesh vera la fa Tools/WeaponForge (arch3.impulse_standard): corpo lungo a blocco col dorso a gradino, bocca smussata, cavo scoperto, asta sotto la canna, cella a scatola, calcio scheletrato.",
   "anchors": {
     "grip_right": [
       0,

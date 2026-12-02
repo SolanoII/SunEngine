@@ -22,7 +22,7 @@
   "base_speed": 2.9,
   "health": 110.0,
   "default_loadout": {
-    "primary": "footman_impulse_rifle",
+    "primary": "footman_auto_rifle",
     "secondary": "footman_impulse_pistol",
     "melee": "footman_knife",
     "equipment": [
@@ -40,5 +40,5 @@
     }
   },
   "strict_loadout": true,
-  "loadout_version": 4
+  "loadout_version": 5
 }

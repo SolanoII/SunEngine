@@ -21,7 +21,7 @@
   "weight_capacity": 70.0,
   "comment": "Fante del Regno del Presidio. Dotazione base: armatura completa, fucile a impulsi (20+80) o auto_rifle (30+120), pistola a impulsi (10+50) o pistola automatica (12+60), coltello, 1 granata frag. Sbloccabili: fucile a pompa, spada a denti meccanici, lanciagranate, lanciafiamme, plasma, fusione, fucile di precisione a impulsi e Comunicatore da Campo (chiama un coscritto che ti segue).",
   "default_loadout": {
-    "primary": "footman_impulse_rifle",
+    "primary": "impulse_rifle_standard",
     "secondary": "footman_impulse_pistol",
     "melee": "footman_knife",
     "equipment": [
@@ -39,5 +39,5 @@
     }
   },
   "strict_loadout": true,
-  "loadout_version": 3
+  "loadout_version": 4
 }

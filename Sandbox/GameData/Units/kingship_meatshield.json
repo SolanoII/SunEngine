@@ -23,7 +23,7 @@
   "base_speed": 2.7,
   "health": 65.0,
   "default_loadout": {
-    "primary": "recruit_impulse_rifle",
+    "primary": "",
     "secondary": "",
     "melee": "meatshield_pike",
     "equipment": [
@@ -41,5 +41,5 @@
     }
   },
   "strict_loadout": true,
-  "loadout_version": 1
+  "loadout_version": 2
 }

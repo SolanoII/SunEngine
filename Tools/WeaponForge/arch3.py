@@ -869,3 +869,124 @@ def energy3(B, lay, st, rng, kind='impulse'):
         return B
     stock(B, st, 'auto', zr0, zb, rtop, rbot, gz, S, wood, met, rng)
     return B
+
+
+# ==================================================================================================== fucile ad impulsi standard del Regno
+def impulse_standard(B, lay, st, rng):
+    """Fucile ad Impulsi Standard (Reclute e Fanti del Regno). Disegno proprio da due idee generali: un corpo lungo a
+    blocco con le fiancate dritte, il dorso a gradino e la bocca smussata in diagonale col tubetto sotto; e un'ossatura
+    a vista: calcio scheletrato con tre fori tondi, lamiera del collo imbullonata in diagonale, cavo scoperto sul dorso,
+    asta di focalizzazione sotto la canna retta da una staffa davanti, radiatore a lamelle che fa da guardamano.
+    Vernice verde-oliva del Regno sulle piastre, acciaio fosfatato sotto, cella d'energia a scatola davanti all'impugnatura."""
+    B.bore = bore = lay.bore
+    gR = lay.gR
+    gz, gy = float(gR[2]), float(gR[1])
+    zm = float(lay.front); zb = float(lay.rear)
+    B.muzzle = (0.0, bore, zm)
+    col = lay.emissive_color()
+    B.glow_color = tuple(min(1.0, c * 1.4) for c in col) if col else (0.3, 0.7, 1.0)
+    met, paint = 'parkerized', 'paint_k'
+    W = 0.056                                     # larghezza del corpo
+    top, bot = bore + 0.04, bore - 0.047          # dorso e fondo del corpo
+    zf = zm + 0.125                               # davanti del corpo (dietro la bocca)
+    zr = gz - 0.035                               # dietro del corpo
+    # ------------------------------------------------------------------ corpo lungo a blocco, dorso a gradino
+    side = [(zf, bot + 0.012), (zf + 0.012, bot), (zr - 0.02, bot), (zr, bot + 0.02), (zr, top + 0.016), (zr - 0.12, top + 0.016),
+            (zr - 0.135, top), (zf + 0.03, top), (zf, top - 0.014)]
+    body = P(side, W, 0.004, 2)
+    cuts = []
+    for s in (1, -1):   # pannelli incassati sui fianchi
+        cuts.append(box((s * W / 2, (top + bot) / 2 + 0.004, (zf + zr - 0.14) / 2 - 0.02), (0.006, (top - bot) * 0.55, (zr - zf) * 0.45), 0.002))
+        cuts.append(box((s * W / 2, top - 0.006, zr - 0.06), (0.006, 0.014, 0.07), 0.002))
+    for i in range(6): cuts.append(box((0, top + 0.016, zr - 0.105 + i * 0.016), (W * 0.55, 0.008, 0.006)))   # sfoghi sul gradino
+    B.add(boolean_bm(body, cuts), paint)
+    zp = (zf + zr - 0.14) / 2 - 0.02
+    for s in (1, -1):
+        B.add(box((s * (W / 2 - 0.0025), (top + bot) / 2 + 0.004, zp), (0.004, (top - bot) * 0.5, (zr - zf) * 0.42), 0.0012), met)
+        screws(B, [(s * W / 2, y, z) for y in (bot + 0.01, top - 0.008) for z in (zf + 0.02, zr - 0.15, zr - 0.012)], 0.003, s)
+    # finestra della camera d'impulso (vetro acceso) sul fianco sinistro
+    B.add(box((-W / 2 - 0.001, bore + 0.006, zp + 0.02), (0.004, 0.012, 0.09), 0.001), 'glow')
+    for z in np.linspace(zp - 0.02, zp + 0.06, 5):
+        B.add(box((-W / 2 - 0.003, bore + 0.006, z), (0.003, 0.016, 0.004), 0.0005), met)
+    # targhetta d'ottone sul fianco destro (niente stemmi: solo la matricola punzonata)
+    B.add(box((W / 2 + 0.0015, top - 0.014, zr - 0.07), (0.002, 0.014, 0.045), 0.0006), 'brass')
+    # ------------------------------------------------------------------ bocca smussata in diagonale e tubetto sotto
+    mz0, mz1 = zm, zf + 0.004
+    mh, mw = 0.05, 0.044
+    mside = [(mz0 + 0.02, bore + mh / 2), (mz1, bore + mh / 2), (mz1, bore - mh / 2), (mz0 + 0.06, bore - mh / 2), (mz0, bore - 0.004)]
+    mz = P(mside, mw, 0.003, 2)
+    mz = boolean_bm(mz, [cyl((0, bore, zm), 0.014, 0.05, 'z', 24)])
+    B.add(mz, met)
+    B.add(cyl((0, bore, zm + 0.012), 0.0125, 0.004, 'z', 24), 'glow')                        # lente dell'emettitore
+    B.add(lathe([(zm + 0.03, 0.009), (zm + 0.034, 0.0105), (zf + 0.04, 0.0105)], 'z', 16, (0, bore - mh / 2 - 0.011, 0)), met)
+    B.add(cyl((0, bore - mh / 2 - 0.011, zm + 0.03), 0.006, 0.004, 'z', 14), 'blued')
+    for z in (mz0 + 0.07, mz1 - 0.015):
+        band(B, z, bore, mw / 2 + 0.003, mh / 2 + 0.003, 0.008, met, bolt=False)
+    # ------------------------------------------------------------------ tubo sul dorso e cavo scoperto
+    ty = top + 0.009
+    B.add(lathe([(zf + 0.03, 0.0075), (zr - 0.15, 0.0075)], 'z', 16, (0, ty, 0)), 'bare')
+    for z in (zf + 0.04, zr - 0.16):
+        B.add(box((0, ty - 0.005, z), (0.014, 0.012, 0.012), 0.002), met)
+    cab = []
+    for t in np.linspace(0, 1, 16):
+        z = (zr - 0.02) * (1 - t) + (zf + 0.012) * t
+        y = top + 0.026 + 0.012 * math.sin(math.pi * t) - 0.004 * t
+        cab.append((0.012, y, z))
+    B.add(tube(cab, 0.0042, segs=8), 'copper')
+    B.add(box((0.012, top + 0.022, zr - 0.02), (0.016, 0.014, 0.014), 0.002), met)     # attacco del cavo dietro
+    B.add(box((0.012, top + 0.006, zf + 0.012), (0.016, 0.026, 0.012), 0.002), met)    # e davanti
+    # tacca di mira sul gradino e mirino sulla bocca
+    B.add(box((0, top + 0.03, zr - 0.03), (0.026, 0.012, 0.012), 0.002), met)
+    B.add(box((0, top + 0.038, zr - 0.03), (0.016, 0.006, 0.008), 0.0), met)
+    B.add(box((0, bore + mh / 2 + 0.008, mz0 + 0.035), (0.004, 0.016, 0.008), 0.0008), met)
+    # ------------------------------------------------------------------ staffa davanti e asta di focalizzazione sotto
+    yr = bot - 0.034                              # quota dell'asta
+    zst = zf - 0.004
+    B.add(P([(zst - 0.008, bot + 0.01), (zst + 0.014, bot + 0.01), (zst + 0.014, yr - 0.008), (zst - 0.008, yr - 0.008)], 0.018, 0.002), met)
+    zrr = zf + 0.33                               # l'asta torna verso il corpo sotto il radiatore
+    B.add(lathe([(zst, 0.0062), (zrr - 0.03, 0.0062)], 'z', 14, (0, yr, 0)), 'bare')
+    for z in (zst + 0.05, zrr - 0.09):
+        B.add(lathe([(z - 0.008, 0.009), (z + 0.008, 0.009)], 'z', 14, (0, yr, 0)), met)
+    B.add(P([(zrr - 0.04, yr + 0.006), (zrr - 0.025, yr - 0.006), (zrr + 0.02, bot + 0.004), (zrr + 0.0, bot + 0.004)], 0.014, 0.002), met)   # puntone
+    B.add(lathe([(zst - 0.012, 0.004), (zst - 0.004, 0.008)], 'z', 14, (0, yr, 0)), 'brass')
+    # radiatore a lamelle sotto il corpo (la mano sinistra lo impugna)
+    hz0, hz1 = zf + 0.07, zrr - 0.045
+    B.add(box((0, bot - 0.012, (hz0 + hz1) / 2), (W * 0.82, 0.024, hz1 - hz0), 0.003), met)
+    n = int((hz1 - hz0) / 0.012)
+    for i in range(n):
+        B.add(box((0, bot - 0.026, hz0 + 0.006 + i * 0.012), (W * 0.86, 0.012, 0.004), 0.001), 'blued')
+    # ------------------------------------------------------------------ cella d'energia a scatola davanti all'impugnatura
+    cz = gz - 0.125
+    ch, cw, cl = 0.1, 0.05, 0.07
+    cell = transform(box((0, 0, 0), (cw, ch, cl), 0.004), Matrix.Translation(Vector((0, bot - ch / 2 + 0.01, cz))) @ Matrix.Rotation(math.radians(-8), 4, 'X'))
+    B.add(cell, met)
+    B.add(transform(box((0, 0, 0), (cw + 0.002, 0.012, cl * 1.15), 0.001), Matrix.Translation(Vector((0, bot - ch * 0.55, cz + 0.006))) @ Matrix.Rotation(math.radians(-38), 4, 'X')), 'hazard')
+    B.add(transform(box((0, 0, 0), (0.004, 0.05, 0.008), 0.0006), Matrix.Translation(Vector((-cw / 2 - 0.001, bot - ch * 0.45, cz - 0.02))) @ Matrix.Rotation(math.radians(-8), 4, 'X')), 'glow')
+    B.add(box((0, bot - 0.002, cz - cl / 2 - 0.006), (0.03, 0.012, 0.01), 0.002), 'bare')   # sgancio
+    # ------------------------------------------------------------------ impugnatura e ponticello
+    grip(B, gz, gy, bot, 1.0, 'rubber', 0.3, None, True)
+    trigger_guard(B, gz - 0.045, bot, 1.0, met)
+    # ------------------------------------------------------------------ calcio scheletrato con i tre fori tondi
+    s0 = zr - 0.01
+    yt0, yt1 = top + 0.006, top - 0.004            # filo di sopra: continua il dorso
+    yb0, yb1 = bot + 0.004, bot - 0.03             # filo di sotto: scende appena verso il calciolo
+    stk = [(s0, yt0), (zb - 0.02, yt1), (zb, yt1 - 0.004), (zb, yb1 + 0.004), (zb - 0.02, yb1),
+           (s0 + 0.075, yb0 - 0.03), (s0 + 0.04, yb0 - 0.012), (s0, yb0)]
+    sb = P(stk, 0.022, 0.005, 3)
+    holes = []
+    for k in range(3):
+        t = (k + 0.62) / 3.3
+        zc = s0 + (zb - s0) * t
+        yc = (yt0 * (1 - t) + yt1 * t + yb0 * (1 - t) + yb1 * t) / 2 + 0.002
+        r_ = min(0.03, (yt0 * (1 - t) + yt1 * t - (yb0 * (1 - t) + yb1 * t)) * 0.37)
+        holes.append(cyl((0, yc, zc), r_, 0.06, 'x', 28))
+    B.add(boolean_bm(sb, holes), met)
+    B.add(box((0, (yt1 + yb1) / 2, zb + 0.006), (0.03, yt1 - yb1 + 0.01, 0.012), 0.004), 'rubber')          # calciolo
+    # lamiera del collo in diagonale, imbullonata: lega il fondo del corpo al calcio sopra l'impugnatura
+    wp = [(s0 - 0.03, bot + 0.012), (s0 - 0.01, bot + 0.022), (s0 + 0.06, yb0 - 0.012), (s0 + 0.045, yb0 - 0.026)]
+    for sx in (1, -1):
+        B.add(P(wp, 0.004, 0.0015, 2, sx * 0.0145), met)
+        screws(B, [(sx * 0.017, bot + 0.012 - 0.013 * k, s0 - 0.018 + 0.026 * k) for k in range(3)], 0.0032, sx)
+    # campanelle della cinghia
+    B.add(tube([(0, bot - 0.002, zf + 0.06), (0, bot - 0.012, zf + 0.064), (0, bot - 0.012, zf + 0.076), (0, bot - 0.002, zf + 0.08)], 0.0018, segs=6), 'bare')
+    B.add(tube([(0, yb1 + 0.004, zb - 0.04), (0, yb1 - 0.006, zb - 0.036), (0, yb1 - 0.006, zb - 0.024), (0, yb1 + 0.004, zb - 0.02)], 0.0018, segs=6), 'bare')

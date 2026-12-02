@@ -1,13 +1,13 @@
 {
-  "id": "levy_impulse_rifle",
+  "id": "impulse_rifle_standard",
   "look_type": "impulse_rifle",
   "damage_types": {"energy": 100},
-  "displayName": "Fucile a Impulsi da Scudo",
+  "displayName": "Fucile ad Impulsi Standard",
   "faction": "Kingship",
   "slot_type": "primary",
   "hand_type": "TwoHanded",
   "weight_kg": 3.2,
-  "point_cost": 2,
+  "point_cost": 3,
   "has_scope": false,
   "has_underbarrel": false,
   "is_melee": false,
@@ -19,7 +19,7 @@
     "semi"
   ],
   "rate_of_fire": 450.0,
-  "base_damage": 28.0,
+  "base_damage": 30.0,
   "armor_penetration": 5,
   "range_effective": 80.0,
   "damage_falloff_start": 40.0,
@@ -46,9 +46,10 @@
     -0.15,
     -0.2
   ],
-  "spare_magazines": 2,
-  "comment": "Dotazione base del Recluta di Leva (in alternativa all'auto_rifle): 20 colpi nel caricatore e 40 di riserva.",
+  "spare_magazines": 4,
+  "comment": "Fucile ad impulsi standard del Regno, lo stesso per Reclute e Fanti (prima Fucile a Impulsi da Scudo e Fucile a Impulsi del Presidio): dotazione base in alternativa all'auto_rifle, 20 colpi nel caricatore e 4 di scorta.",
   "allowed_units": [
-    "kingship_recruit"
+    "kingship_recruit",
+    "kingship_footman"
   ]
 }
