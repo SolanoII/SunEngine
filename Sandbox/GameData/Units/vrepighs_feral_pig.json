@@ -2,7 +2,7 @@
   "id": "vrepighs_feral_pig",
   "race": "vrepigh",
   "displayName": "Feral Pig",
-  "comment": "Feral Pig: Vrepigh giovane e senza pietra, piu' bestia che soldato. Niente armi: artigli in mischia. Corre: andando dritto prende slancio (fino a +75% di velocita'), si butta a quattro zampe e sopra la soglia carica con le zanne chi trova davanti. Si sblocca solo l'armatura, pezzo per pezzo.",
+  "comment": "Feral Pig: Vrepigh giovane e senza pietra, piu' bestia che soldato: gobbo, artigli lunghi a falce, vestiti ridotti a stracci. Niente armi: artigli in mischia. Animazioni proprie (Animations/Vrepighs/vrepighs_feral_pig): si muove curvo e ogni tanto si aiuta con le mani. Corre: andando dritto prende slancio (fino a +75% di velocita'), si butta a quattro zampe e sopra la soglia carica con le zanne chi trova davanti. Si sblocca solo l'armatura, pezzo per pezzo.",
   "ai_role": "melee",
   "skeleton": "vrepighs_tusker",
   "skeleton_scale": 0.85,

@@ -994,7 +994,7 @@ namespace SunEngine {
         void ApplyQuadrupedIK(entt::entity unit, RifleAnimationController& ctrl, ProceduralPose& pose, const TransformComponent& visualT);
         static float QuadrupedAmount(entt::registry& reg, entt::entity unit);   // 0 in piedi, 1 a quattro zampe
         // Animazioni separate per razza (animset.json): stile con i ritocchi del file, azioni con la loro clip
-        const RaceMotionProfile& RaceProfileFor(AnimatedBodyKind kind);
+        const RaceMotionProfile& RaceProfileFor(AnimatedBodyKind kind, const std::string& unitId = std::string());
         std::unordered_map<int, RaceMotionProfile> m_RaceProfiles;
         void SetActionClip(entt::entity e, const RifleAnimationController& c, RifleAnimInput& in);
         // Leggi dell'impugnatura (WeaponHold.h) sul corpo animato: posa l'arma rispetto alle spalle. basis = rotazione.
@@ -1033,6 +1033,12 @@ namespace SunEngine {
         SkinnedModel& UnitBodyModel(AnimatedBodyKind kind, const std::string& unitId);
         void LoadBodyVariants(const SkinnedModel& base, const std::string& folder, const std::string& label);
         std::unordered_map<std::string, std::unique_ptr<SkinnedModel>> m_BodyVariants;   // id unita' -> variante
+        // Animazioni proprie di un'unita' (Animations/<razza>/<id unita'>/animset.json): es. il Feral Pig, che non
+        // si muove come gli altri Vrepigh. Le clip che mancano vengono da quelle della razza.
+        std::unordered_map<std::string, std::unique_ptr<RifleAnimationController>> m_UnitControllers;
+        std::unordered_map<std::string, RaceMotionProfile> m_UnitRaceProfiles;
+        void LoadUnitAnimations(const SkinnedModel& base, const std::string& modelPath, const std::string& unitId);
+        RifleAnimationController& UnitAnimController(AnimatedBodyKind kind, const std::string& unitId);
         const SkinnedModel* m_AnimatedModelInUse = nullptr;   // modello assegnato ora al giocatore animato
         void RegisterGearBody(const SkinnedModel& model, const std::string& folder, const SkinnedPartSet* aux);   // forgia (GearMesh.h)
         // Hitbox misurate sul corpo + scheletro a cubi + parti rigide indossate (BoneHitboxes.h), in cache

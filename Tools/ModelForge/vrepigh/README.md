@@ -70,7 +70,7 @@ quella del `model_scale` nel JSON dell'unità.
 | `vrepighs_tusker` (Vrepigh) | base, `model.glb` | il soldato tipo |
 | `vrepighs_raider` (Razziatore) | `variants/vrepighs_raider.glb` | asciutto e nervoso, cresta di setole alta, cuoio rossiccio |
 | `vrepighs_gunner` (Sparammazza) | `variants/vrepighs_gunner.glb` | tarchiato, avambracci grossi, una zanna scheggiata, un orecchio mozzato |
-| `vrepighs_feral_pig` (Feral Pig) | `variants/vrepighs_feral_pig.glb` | giovane e magro, testa grande, criniera arruffata, zanne appena spuntate, striature da cucciolo |
+| `vrepighs_feral_pig` (Feral Pig) | `variants/vrepighs_feral_pig.glb` | giovane e magro, testa grande, criniera arruffata, zanne appena spuntate, striature da cucciolo; artigli lunghi a falce e vestiti ridotti a stracci (gonnellino a brandelli legato con la corda, fascia strappata sul petto, fasce lacere sugli avambracci, materiale `Cloth_Rag`) |
 | `vrepighs_kragh` (Kragh) | `variants/vrepighs_kragh.glb` | un muro di muscoli, gobba enorme, zanne grosse, cicatrici |
 | `vrepighs_gorvakh` (Gorvakh) | `variants/vrepighs_gorvakh.glb` | enorme e quasi nero, zanne da ariete arrotolate, giogaie pesanti, cicatrici ovunque |
 | `vrepighs_zhelvar` (Zhelvar, il Vecchio) | `variants/vrepighs_zhelvar.glb` | pancia che cade, zanne lunghissime (una spezzata), criniera e grugno grigi, orecchie che ricadono |
@@ -102,3 +102,20 @@ Dopo ogni modifica al corpo bisogna rifare le vesti e le armature:
 1. esporta i corpi dal gioco con `SUN_GEAR_DUMP`;
 2. lancia `Tools/GearForge/forge.py --only vrepigh,vrepighs_raider,...` (le varianti si chiamano come l'unità; vedi il
    README della forgia).
+
+## Animazioni del Feral Pig
+
+Il Feral Pig non si muove come gli altri Vrepigh: niente posa da fucile, e' una bestia gobba con le braccia lunghe e
+gli artigli. Le sue clip sono in `GameData/Animations/Vrepighs/vrepighs_feral_pig/` (una cartella col nome dell'unita'
+dentro quella della razza vale solo per quell'unita'; le clip che mancano si prendono dalla razza).
+
+```
+python3 feral_anims.py [clip ...]                      # tutte, o solo quelle nominate (idle walk run ...)
+DISPLAY=:99 python3 feral_preview.py walk anteprima.png 6 90   # fila di fotogrammi (nome dell'azione, quanti, angolo)
+```
+
+Le pose si costruiscono fotogramma per fotogramma sullo scheletro del Vrepigh: anche basse sulle gambe piegate, schiena
+a gobba, testa che torna su a guardare avanti, piedi e mani messi con l'IK a due ossa, dita piegate a uncino verso il
+palmo. Clip: ferma (respiro, sguardo, artigli che si stringono), passo (al terzo passo la sinistra tocca terra),
+indietro, di lato, accovacciato, corsa (due falcate e un balzo con le due mani piantate davanti), carica a quattro zampe
+(galoppo), salti, zampata, rastrellata a due mani, balzo con calata, parata con gli artigli incrociati, stordito, urlo.

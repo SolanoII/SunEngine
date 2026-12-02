@@ -74,7 +74,7 @@ namespace SunEngine {
         a.kind = BodyKindForUnit(id);
         if (!AnimatedBodyReady(a.kind)) a.kind = AnimatedBodyKind::Human;
         a.ctrl = std::make_unique<RifleAnimationController>();
-        a.ctrl->ShareClipsFrom(AnimatedBodyController(a.kind));
+        a.ctrl->ShareClipsFrom(UnitAnimController(a.kind, id));   // clip dell'unita' (o della razza)
         a.scale = (bp && bp->model_scale > 0.05f) ? bp->model_scale : 1.0f;
         a.pos = pos;
         a.facing = facing;

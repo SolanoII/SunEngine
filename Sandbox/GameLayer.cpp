@@ -2547,7 +2547,7 @@ namespace SunEngine {
                 inst.model = &unitModel;
                 inst.bindPose = reg.all_of<TrainingDummyComponent>(e);
                 inst.ctrl = std::make_unique<RifleAnimationController>();
-                inst.ctrl->ShareClipsFrom(AnimatedBodyController(kind));
+                inst.ctrl->ShareClipsFrom(UnitAnimController(kind, unitId));   // clip dell'unita' (o della razza)
                 inst.poseTime = Random::Range(0.0f, 3.0f);
                 inst.visual = m_Scene.CreateEntity();
                 reg.emplace<TransformComponent>(inst.visual);
@@ -2713,6 +2713,12 @@ namespace SunEngine {
         auto& reg = m_Scene.GetRegistry();
         if (it == m_UnitAnims.end() || it->second.bindPose || !reg.valid(it->second.visual)) return false;
         auto& inst = it->second;
+        // arma invisibile (artigli del Feral Pig, weapon_scale 0): le mani restano quelle della clip, niente arma fantasma
+        if (model) {
+            const WeaponBlueprint* wb = BlueprintManager::Get().GetWeapon(model->id);
+            if (const auto* wid = reg.try_get<WeaponBlueprintId>(bot); wid && !wid->id.empty()) wb = BlueprintManager::Get().GetWeapon(wid->id);
+            if (wb && glm::length(wb->weapon_scale) < 1e-4f) model = nullptr;
+        }
         glm::mat4 boneR(1.0f), boneL(1.0f);
         if (!inst.ctrl->GetBoneModelTransform("mixamorig1:RightHand", boneR)) return false;
         const auto& vt = reg.get<TransformComponent>(inst.visual);
@@ -4092,12 +4098,21 @@ namespace SunEngine {
             (melee->currentPhase == MeleePhase::Windup || melee->currentPhase == MeleePhase::Active);
         in.roar = heavy || (buff && buff->moveSpeedMult > 1.01f) || (in.sprinting && kind != AnimatedBodyKind::Human);
         if (reg.all_of<WarCryShoutComponent>(e)) in.roar = true;   // Gruuk: fauci spalancate
-        const float rate = ApplyRaceMotion(pose, RaceProfileFor(kind), slot.state, in);
+        const float rate = ApplyRaceMotion(pose, RaceProfileFor(kind, unitId), slot.state, in);
         controller.SetStyleRate(rate);
     }
 
     // Stile della razza: quello del codice (RaceMotion.h) con i ritocchi dell'animset.json della sua cartella
-    const RaceMotionProfile& GameLayer::RaceProfileFor(AnimatedBodyKind kind) {
+    const RaceMotionProfile& GameLayer::RaceProfileFor(AnimatedBodyKind kind, const std::string& unitId) {
+        // unita' con le sue animazioni: lo stile del suo animset.json sopra quello della razza
+        if (!unitId.empty() && m_UnitControllers.count(unitId) && BodyKindForUnit(unitId) == kind) {
+            auto u = m_UnitRaceProfiles.find(unitId);
+            if (u != m_UnitRaceProfiles.end()) return u->second;
+            RaceMotionProfile p = GetRaceMotionProfile(RaceMotionOf(kind));
+            ApplyRaceStyleJson(p, AnimatedBodyController(kind).StyleOverrides());
+            ApplyRaceStyleJson(p, m_UnitControllers[unitId]->StyleOverrides());
+            return m_UnitRaceProfiles.emplace(unitId, p).first->second;
+        }
         auto it = m_RaceProfiles.find(static_cast<int>(kind));
         if (it != m_RaceProfiles.end()) return it->second;
         RaceMotionProfile p = GetRaceMotionProfile(RaceMotionOf(kind));
@@ -4990,7 +5005,36 @@ namespace SunEngine {
                           missing ? ", " + std::to_string(missing) + " ossa sconosciute" : std::string());
             RegisterGearBody(*m, unitId, nullptr);   // vesti della forgia: GameData/Gear/<id unita'>/
             m_BodyVariants[unitId] = std::move(m);
+            LoadUnitAnimations(base, info.modelPath, unitId);
         }
+    }
+
+    // Animazioni di una sola unita': Animations/<razza>/<id unita'>/ con il suo animset.json. Le clip sono sullo
+    // scheletro del corpo (la variante usa le sue ossa); quelle che mancano si prendono dalla cartella della razza.
+    void GameLayer::LoadUnitAnimations(const SkinnedModel& base, const std::string& modelPath, const std::string& unitId) {
+        namespace fs = std::filesystem;
+        std::error_code ec;
+        const std::string animsDir = FindValidDir("Animations");
+        if (animsDir.empty() || !fs::is_directory(animsDir, ec)) return;
+        for (const auto& race : fs::directory_iterator(animsDir, ec)) {
+            if (!race.is_directory(ec)) continue;
+            const fs::path own = race.path() / unitId;
+            if (!fs::is_regular_file(own / "animset.json", ec)) continue;
+            auto ctrl = std::make_unique<RifleAnimationController>();
+            const bool ok = ctrl->LoadClips(own.string() + "/", modelPath, const_cast<SkinnedModel*>(&base), race.path().string() + "/");
+            SUN_CORE_INFO("Animazioni proprie di {0}: {1}{2}", unitId, own.string(), ok ? "" : " (alcune clip mancano)");
+            m_UnitControllers[unitId] = std::move(ctrl);
+            m_UnitRaceProfiles.erase(unitId);
+            return;
+        }
+    }
+
+    RifleAnimationController& GameLayer::UnitAnimController(AnimatedBodyKind kind, const std::string& unitId) {
+        if (!unitId.empty() && BodyKindForUnit(unitId) == kind) {
+            auto it = m_UnitControllers.find(unitId);
+            if (it != m_UnitControllers.end() && it->second) return *it->second;
+        }
+        return AnimatedBodyController(kind);
     }
 
     RifleAnimationController& GameLayer::AnimatedBodyController(AnimatedBodyKind kind) {
@@ -4999,7 +5043,8 @@ namespace SunEngine {
     }
 
     RifleAnimationController& GameLayer::ActiveAnimController() {
-        return AnimatedBodyController(CurrentAnimatedBodyKind());
+        const auto* uid = m_Scene.GetRegistry().try_get<UnitBlueprintId>(m_PlayerEntity);
+        return UnitAnimController(CurrentAnimatedBodyKind(), uid ? uid->id : std::string());
     }
 
     bool GameLayer::IsAnimatedPlayerActive() {
@@ -5017,7 +5062,7 @@ namespace SunEngine {
         // Corpo dell'unita' corrente: footman, vrepigh (tusker/capozanna) oppure ogre
         const AnimatedBodyKind kind = CurrentAnimatedBodyKind();
         const bool modelReady = AnimatedBodyReady(kind);
-        RifleAnimationController& controller = AnimatedBodyController(kind);
+        RifleAnimationController& controller = ActiveAnimController();   // clip dell'unita' (o della razza)
         m_HoldInput = input;   // leggi dell'impugnatura: mira, corsa, colpo e velocita' di questo fotogramma
         m_HoldDt = deltaTime;
         if (modelReady) {
@@ -5402,7 +5447,8 @@ namespace SunEngine {
                             wTransR.Position = tmp.Position; wTransR.Rotation = tmp.Rotation;
                         }
                     }
-                    if (placedOnHand && rightModel && rightModel->hasGripRight) {
+                    // arma invisibile (artigli del Feral Pig, weapon_scale 0): niente mani su un'impugnatura che non c'e'
+                    if (placedOnHand && rightModel && rightModel->hasGripRight && glm::length(wBPR->weapon_scale) > 1e-4f) {
                         ikGripR = weaponPoint(wTransR, rightModel->gripRight); ikR = true;
                         if (rightModel->hasGripLeft && leftWeaponId.empty()) { ikGripL = weaponPoint(wTransR, rightModel->gripLeft); ikL = true; }
                     }

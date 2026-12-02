@@ -268,14 +268,124 @@ def claws():
             loc, nrm = surf(tip + dirv * 0.03)
             p0 = loc - dirv * 0.012
             down = np.array([0, 0, -1.0])
-            L_ = 0.042 * cf('claw', 1.0)
-            pts = [p0, p0 + dirv * L_ * 0.45 + down * L_ * 0.05, p0 + dirv * L_ * 0.8 + down * L_ * 0.25, p0 + dirv * L_ * 0.95 + down * L_ * 0.55]
-            objs.append(tube('Claw', pts, 0.0105, 0.0008, 8, 3, flat=0.75))
+            L_ = 0.042 * cf('claw', 1.0) * (0.75 if f == 'Thumb' else 1.0)
+            hook = cf('claw_hook', 1.0)
+            pts = [p0, p0 + dirv * L_ * 0.45 + down * L_ * 0.05 * hook, p0 + dirv * L_ * 0.8 + down * L_ * 0.25 * hook,
+                   p0 + dirv * L_ * (0.95 - 0.1 * (hook - 1)) + down * L_ * 0.55 * hook]
+            objs.append(tube('Claw', pts, 0.0105 * cf('claw_r', 1.0), 0.0008, 8, 3 + int(cf('claw', 1.0) > 1.5), flat=0.75))
     return objs
 
 
 for o in claws():
     parts.append((o, 'near'))
+
+
+# stracci: quel che resta dei vestiti (Feral Pig). Brandelli di un gonnellino di tela legato con la corda, una fascia
+# strappata di traverso sul petto, fasce lacere attorno agli avambracci. Seguono la pelle (pesi dal corpo vicino).
+def onskin(q, off):
+    loc, nrm = surf(q)
+    d = q - loc
+    if d @ nrm < off: q = loc + nrm * off
+    return q
+
+
+def hit_in(c, dirv):
+    """punto della pelle colpito arrivando da fuori lungo dirv (orizzontale) verso c"""
+    loc, nrm, _, _ = BVH.ray_cast(Vector(c + dirv * 0.6), Vector(-dirv))
+    if loc is None: return surf(c + dirv * 0.2)[0]
+    return np.array(loc)
+
+
+def rag_band(name, C, Sd, Wd, rng, holes=0.0, jag=0.02):
+    """striscia di tela: centri C, direzione della larghezza Sd, larghezze Wd; tre colonne (l'orlo in fondo si strappa
+    a V), qualche buco. UV: u attraverso, v lungo"""
+    n = len(C); V, F, UV = [], [], []
+    for i in range(n):
+        for k, f in enumerate((-0.5, 0.0, 0.5)):
+            p = C[i] + Sd[i] * Wd[i] * f * (1 + rng.uniform(-0.12, 0.12) * (k != 1))
+            if i == n - 1: p = p + np.array([0, 0, 1.0]) * rng.uniform(-jag, jag) * (2.2 if k == 1 else 1.0)
+            V.append(p); UV.append((0.5 + f, i / max(1, n - 1)))
+    for i in range(n - 1):
+        for k in range(2):
+            if 0 < i < n - 2 and rng.rand() < holes: continue
+            a = i * 3 + k
+            F.append((a, a + 1, a + 4, a + 3))
+    ob = link(name, V, F)
+    uvl = ob.data.uv_layers.new(name='UVMap')
+    for poly in ob.data.polygons:
+        for li in poly.loop_indices: uvl.data[li].uv = UV[ob.data.loops[li].vertex_index]
+    apply_mod(ob, 'SOLIDIFY', thickness=0.004, offset=0.0)
+    return ob
+
+
+def norm3(v):
+    v = np.asarray(v, float); return v / max(np.linalg.norm(v), 1e-9)
+
+
+def rags():
+    out = []
+    rng = np.random.RandomState(CFG.get('seed', 7) + 77)
+    # corda in vita
+    zc = J['Hips'][2] + 0.04; cy = J['Hips'][1] + 0.01
+    ring = []
+    for k in range(37):
+        a = 2 * math.pi * k / 36
+        dirv = np.array([math.sin(a), -math.cos(a), 0.0])
+        loc = hit_in(np.array([0, cy, zc]), dirv)
+        ring.append(loc + dirv * 0.012)
+    out.append(tube('Rag_Rope', ring, 0.011, 0.011, 8, 2))
+    # gonnellino a brandelli: strisce appese alla corda, lunghezze diverse, qualche buco, orli strappati
+    nstr = 15
+    for k in range(nstr):
+        a = 2 * math.pi * (k + rng.uniform(-0.18, 0.18)) / nstr
+        side = abs(math.sin(a))
+        L = rng.uniform(0.16, 0.34) * (1.0 - 0.35 * side)
+        if rng.rand() < 0.2: continue                   # strappata via
+        dirv = np.array([math.sin(a), -math.cos(a), 0.0])
+        loc = hit_in(np.array([0, cy, zc - 0.01]), dirv)
+        p = loc + dirv * 0.016
+        tang = np.array([math.cos(a), math.sin(a), 0.0])
+        C, Sd, Wd = [], [], []
+        w0 = 0.16 * 1.15 * rng.uniform(0.75, 1.05)
+        steps = 7
+        for i in range(steps):
+            C.append(p.copy()); Sd.append(tang); Wd.append(w0 * (1 - 0.25 * i / steps) * rng.uniform(0.85, 1.05))
+            p = onskin(p + np.array([0, 0, -L / (steps - 1)]) + dirv * 0.004, 0.016)
+        out.append(rag_band('Rag_Skirt', C, Sd, Wd, rng, holes=0.18, jag=0.03))
+    # fascia di traverso sul petto: dalla spalla sinistra al fianco destro, con il lembo che pende
+    A = J['LeftShoulder'] + np.array([0.04, 0.0, 0.1]); B = np.array([-0.17, J['Hips'][1] - 0.06, zc + 0.05])
+    C, Sd, Wd = [], [], []
+    for i in range(10):
+        t = i / 9
+        q = A * (1 - t) + B * t + np.array([0, -0.25, 0])
+        loc, nrm = surf(q); c = loc + nrm * 0.02
+        C.append(c)
+        d = norm3(B - A); sd = np.cross(nrm, d); Sd.append(sd / max(np.linalg.norm(sd), 1e-6)); Wd.append(0.10 * rng.uniform(0.8, 1.1))
+    for i in range(4):   # lembo che pende dal fianco
+        c = C[-1] + np.array([0, -0.004 * i, -0.05])
+        C.append(onskin(c, 0.02)); Sd.append(Sd[-1]); Wd.append(0.08 * (1 - 0.2 * i))
+    out.append(rag_band('Rag_Sash', C, Sd, Wd, rng, holes=0.12, jag=0.03))
+    # fasce lacere sugli avambracci, con la coda che pende dal polso
+    for pre in ('Left', 'Right'):
+        E = J[pre + 'ForeArm']; Hn = J[pre + 'Hand']; ax = norm3(Hn - E)
+        up = np.array([0, 0, 1.0]); s1 = norm3(np.cross(ax, up)); s2 = np.cross(s1, ax)
+        C, Sd, Wd = [], [], []
+        turns = rng.uniform(2.2, 3.0); n = 30
+        for i in range(n):
+            t = 0.25 + 0.6 * i / (n - 1); a = 2 * math.pi * turns * i / (n - 1)
+            dirv = s1 * math.cos(a) + s2 * math.sin(a)
+            loc, nrm = surf(E + ax * t * np.linalg.norm(Hn - E) + dirv * 0.3)
+            C.append(loc + nrm * 0.008); Sd.append(ax); Wd.append(0.04)
+        out.append(rag_band('Rag_Wrap', C, Sd, Wd, rng, holes=0.06, jag=0.0))
+        c0 = C[-1]
+        tail = [c0 + np.array([0, 0, -0.028 * i]) + ax * 0.006 * i for i in range(5)]
+        out.append(rag_band('Rag_Wrap', tail, [ax] * 5, [0.032 * (1 - 0.12 * i) for i in range(5)], rng, jag=0.02))
+    return out
+
+
+if CFG.get('rags'):
+    for o in rags():
+        parts.append((o, 'near'))
 
 
 def spike(V, F, UV, base, dirv, L, r, uu, sides=5):
@@ -824,6 +934,20 @@ cl = cl * (0.85 + 0.15 * np.sin(u * 6.28 * 5))
 cb = np.clip((v - 0.4) / 0.4, 0, 1) * cf('blood', 1.0) * (0.6 + 0.4 * rs.rand(512, 256, 1))
 cl = cl * (1 - cb * 0.6) + lin((0.06, 0.006, 0.005)) * cb * 0.6
 img_cl = np_image('Claw_BaseColor', np.clip(cl, 0, 1)[::-1].copy())
+# stracci: tela grezza ingiallita a trama larga, fango in basso, sangue rappreso a chiazze
+if CFG.get('rags'):
+    ru = np.linspace(0, 1, 512)[None, :, None]; rv = np.linspace(0, 1, 512)[:, None, None]
+    weave = 0.5 + 0.25 * np.sin(ru * 6.28 * 90) + 0.25 * np.sin(rv * 6.28 * 90)
+    blot = np.zeros((512, 512, 1))
+    for _ in range(9):
+        cx, cy_, r_ = rs.uniform(0, 1), rs.uniform(0, 1), rs.uniform(0.05, 0.16)
+        blot += np.clip(1 - np.sqrt((ru - cx) ** 2 + (rv - cy_) ** 2) / r_, 0, 1) ** 1.5
+    blot = np.clip(blot * (0.6 + 0.6 * rs.rand(512, 512, 1)), 0, 1)
+    linen = lin((0.2, 0.17, 0.12)) * (0.82 + 0.18 * weave) * (0.85 + 0.15 * rs.rand(512, 512, 1))
+    mud = np.clip((rv - 0.45) / 0.5, 0, 1) * (0.7 + 0.3 * rs.rand(512, 512, 1))
+    ra = linen * (1 - 0.65 * mud) + lin((0.05, 0.038, 0.026)) * 0.65 * mud
+    ra = ra * (1 - 0.8 * blot * cf('blood', 1.0) * 0.7) + lin((0.06, 0.007, 0.005)) * 0.8 * blot * cf('blood', 1.0) * 0.7
+    img_rag = np_image('Rag_BaseColor', np.clip(ra, 0, 1)[::-1].copy())
 
 
 def tex_mat(name, img_col, img_orm=None, img_nrm=None, rough=0.6):
@@ -852,6 +976,7 @@ def mat(name, color, rough, metal=0.0):
 
 M_IVORY = tex_mat('Tusk_Ivory', img_iv, img_ivo, img_ivn)
 M_CLAW = tex_mat('Claw_Horn', img_cl, rough=0.35)
+M_RAG = tex_mat('Cloth_Rag', img_rag, rough=0.9) if CFG.get('rags') else None
 # setole a tinta unita: col materiale "capelli" (ritaglio con l'alfa) una texture costa al gioco centinaia di MB per modello
 M_FUR = mat('Fur_Bristle', tuple(lin(CFG.get('mane_col', (0.02, 0.016, 0.014))) * 1.4), 0.75)
 M_EYE = mat('Eye', tuple(CFG.get('eye', (0.11, 0.02, 0.004))), 0.1)
@@ -868,11 +993,12 @@ for ob, rule in alive:
     if n.startswith('Tusk') or n.startswith('Tooth'): ob.data.materials.append(M_IVORY)
     elif n.startswith('Eye'): ob.data.materials.append(M_EYE)
     elif n.startswith('Claw'): ob.data.materials.append(M_CLAW)
+    elif n.startswith('Rag'): ob.data.materials.append(M_RAG)
     elif n in ('Mane', 'TailTuft'): ob.data.materials.append(M_FUR)
     elif n == 'Tail': ob.data.materials.append(M_TAIL)
 
 # zanne e denti in un solo oggetto, artigli in un solo oggetto
-for prefix, newname in (('Claw', 'Claws'), ('Tooth', 'Teeth')):
+for prefix, newname in (('Claw', 'Claws'), ('Tooth', 'Teeth'), ('Rag', 'Rags')):
     group = [ob for ob, r in parts if _alive(ob) and ob.name.startswith(prefix)]
     if not group: continue
     activate(group[0])
@@ -895,7 +1021,7 @@ print('orecchie', len(earo.data.vertices), flush=True)
 # texture anche a parte (per ritoccarle o metterle in un altro programma)
 if TEXDIR:
     td = os.path.join(TEXDIR, 'vrepighs_' + VAR); os.makedirs(td, exist_ok=True)
-    for im in (img_c, img_o, img_n, img_iv, img_ivo, img_ivn, img_cl):
+    for im in (img_c, img_o, img_n, img_iv, img_ivo, img_ivn, img_cl) + ((img_rag,) if CFG.get('rags') else ()):
         im.filepath_raw = os.path.join(td, im.name + '.png'); im.file_format = 'PNG'; im.save()
 
 # ------------------------------------------------------------------ esporta

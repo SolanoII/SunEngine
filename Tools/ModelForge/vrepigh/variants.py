@@ -23,11 +23,13 @@ V = {
                    base=(0.05, 0.044, 0.04), dark=(0.023, 0.021, 0.019)),
 
     # Feral Pig: giovane, magro e storto, testa grande sul collo, criniera arruffata, zanne appena spuntate,
-    # ancora le striature da cucciolo
+    # ancora le striature da cucciolo; artigli lunghi a falce e vestiti ridotti a stracci
     'feral_pig': dict(seed=17, lean=1.6, snarl=1.2, paint=0.0, blood=1.4, head=1.08, belly=0.78, chest=0.85, hips=0.9, hump=1.05, neck=0.85, arm=0.82, forearm=0.85,
                       hand=0.92, leg=0.86, jowl=0.85, brow=0.85, snout=0.95, tusk=0.55, tusk_up=0.4, tusk_r=0.75,
                       mane=1.5, mane_n=1.35, mane_spread=1.6, cheek=1.5, cheek_len=1.3, ear=1.15, stripes=1.0,
-                      base=(0.08, 0.055, 0.04), belly_col=(0.12, 0.085, 0.062), mane_col=(0.05, 0.034, 0.024)),
+                      base=(0.08, 0.055, 0.04), belly_col=(0.12, 0.085, 0.062), mane_col=(0.05, 0.034, 0.024),
+                      # piu' bestia: artigli lunghi a falce, uncinati, e quel che resta dei vestiti
+                      claw=2.7, claw_r=1.3, claw_hook=1.35, rags=True),
 
     # Kragh: capo di un vargh, un muro di muscoli, gobba enorme, zanne grosse e scure, cicatrici
     'kragh': dict(seed=19, lean=0.6, snarl=1.1, paint=1.1, blood=1.2, paint_col=(0.3, 0.28, 0.24), head=1.04, chest=1.14, belly=1.02, hump=1.25, neck=1.18, arm=1.17, forearm=1.18, hand=1.1,
