@@ -1947,7 +1947,7 @@ def flamer_heavy(B, lay, st, rng):
     gL = lay.gL if lay.gL is not None else gR + np.array([0, 0.0, -0.27])
     gz, gy = float(gR[2]), float(gR[1])
     zl = float(gL[2])
-    zm = float(lay.front) - 0.06
+    zm = gz - 0.68                            # fisso: la forgia riscrive la bocca nel modello a blocchi
     zb = gz + 0.2
     B.muzzle = (0.0, bore, zm)
     B.glow_color = (1.0, 0.55, 0.15)
@@ -2192,14 +2192,14 @@ def gl_heavy(B, lay, st, rng):
     gL = lay.gL if lay.gL is not None else gR + np.array([0, 0.0, -0.3])
     gz, gy = float(gR[2]), float(gR[1])
     zl = float(gL[2])
-    zm = float(lay.front) - 0.22
+    zm = gz - 0.8                             # fisso: la forgia riscrive la bocca nel modello a blocchi
     zb = gz + 0.26
     B.muzzle = (0.0, bore, zm)
     met, paint, bar = 'parkerized', 'paint_k', 'blued'
-    r = 0.024
-    W = 0.07
-    top, bot = bore + 0.05, bore - 0.045
-    zr1, zr0 = gz - 0.27, gz + 0.06
+    r = 0.034
+    W = 0.11
+    top, bot = bore + 0.085, bore - 0.07
+    zr1, zr0 = gz - 0.34, gz + 0.07
     # castello lungo
     rec = P([(zr1, bot + 0.01), (zr1, top - 0.012), (zr1 + 0.014, top), (zr0 - 0.014, top), (zr0, top - 0.016), (zr0, bot + 0.01), (zr0 - 0.016, bot), (zr1 + 0.012, bot)], W, 0.004, 2)
     rec = boolean_bm(rec, [box((-W / 2, bore + 0.01, zr1 + 0.16), (0.014, 0.03, 0.08), 0.002)])        # finestra d'espulsione
@@ -2208,6 +2208,12 @@ def gl_heavy(B, lay, st, rng):
     for s in (1, -1):
         B.add(box((s * (W / 2 + 0.002), bot + 0.02, (zr1 + zr0) / 2), (0.004, 0.012, zr0 - zr1 - 0.04), 0.001), met)
         screws(B, [(s * W / 2, y, z) for y in (top - 0.01, bot + 0.01) for z in (zr1 + 0.02, zr1 + 0.12, zr0 - 0.02)], 0.0034, s)
+    for s_ in (1, -1):   # piastre di rinforzo e costole sui fianchi: corpo massiccio
+        B.add(box((s_ * (W / 2 + 0.004), (top + bot) / 2, zr0 - 0.08), (0.008, top - bot - 0.03, 0.1), 0.002), met)
+        for z in np.arange(zr1 + 0.24, zr0 - 0.14, 0.018):
+            B.add(box((s_ * (W / 2 + 0.003), bore + 0.03, z), (0.006, 0.03, 0.008), 0.001), met)
+        screws(B, [(s_ * (W / 2 + 0.008), y, z) for y in (top - 0.025, bot + 0.025) for z in (zr0 - 0.12, zr0 - 0.04)], 0.0038, s_)
+    B.add(box((0, bot - 0.006, (zr1 + zr0) / 2 + 0.03), (W - 0.02, 0.012, zr0 - zr1 - 0.12), 0.003), met)   # chiglia sotto
     # coperchio d'alimentazione a costole e cerniera
     cz0, cz1 = zr1 + 0.06, zr1 + 0.22
     B.add(P([(cz0, top), (cz0 + 0.012, top + 0.02), (cz1 - 0.01, top + 0.02), (cz1, top + 0.01), (cz1, top)], W - 0.006, 0.003, 2), met)
@@ -2226,7 +2232,7 @@ def gl_heavy(B, lay, st, rng):
     B.add(lathe([(hz0 + 0.04, 0.011), (hz1 - 0.04, 0.011)], 'z', 16, (0, top + 0.075, 0)), 'rubber')
     # canna lunga, manicotto di raffreddamento, spegnifiamma
     B.add(lathe([(zm + 0.05, r), (zr1 + 0.004, r)], 'z', 28, (0, bore, 0)), bar)
-    jz0, jz1 = zr1 - 0.24, zr1 + 0.002
+    jz0, jz1 = zr1 - 0.2, zr1 + 0.002
     B.add(lathe([(jz0 - 0.01, r * 1.2), (jz0, r * 1.45), (jz1, r * 1.45)], 'z', 28, (0, bore, 0)), paint)
     for z in np.arange(jz0 + 0.015, jz1 - 0.008, 0.02):
         B.add(lathe([(z - 0.004, r * 1.52), (z + 0.004, r * 1.52)], 'z', 28, (0, bore, 0)), met)
@@ -2237,10 +2243,10 @@ def gl_heavy(B, lay, st, rng):
     B.add(translate(boolean_bm(fh, fc), (0, bore, 0)), bar)
     B.add(box((0, bore + r * 1.45 + 0.012, jz0 + 0.02), (0.006, 0.022, 0.008), 0.0008), met)                       # mirino
     # caricatore rettangolare da 12 sul fianco destro, sotto la canna: piastra verde con le asole
-    bz0, bz1 = zr1 - 0.06, zr1 + 0.13
-    bx = W / 2 + 0.035
-    by0, by1 = bore - 0.028, bot - 0.17
-    bw = 0.06
+    bz0, bz1 = zr1 - 0.05, zr1 + 0.17
+    bx = W / 2 + 0.044
+    by0, by1 = bore - 0.03, bot - 0.19
+    bw = 0.075
     box_ = box((bx, (by0 + by1) / 2, (bz0 + bz1) / 2), (bw, by0 - by1, bz1 - bz0), 0.004)
     cuts = [box((bx, by0, (bz0 + bz1) / 2), (bw - 0.012, 0.04, bz1 - bz0 - 0.03), 0.002)]          # bocca in alto
     for k, z in enumerate((bz0 + 0.04, (bz0 + bz1) / 2, bz1 - 0.04)):                            # asole a buco di serratura
