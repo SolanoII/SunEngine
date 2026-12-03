@@ -1108,8 +1108,8 @@ def impulse_standard(B, lay, st, rng, hotshot=False, precision=False):
 def infantry_shotgun(B, lay, st, rng):
     """Fucile a Pompa da Fanteria (Fanti del Regno). Disegno proprio da idee generali del fucile a pompa militare:
     canna lunga con bindella ventilata, scudo termico con finestre ovali sopra la camera, tubo sotto la canna legato
-    alla bocca da un blocco col mirino a palo, pompa di legno a scanalature, caricatore a scatola davanti al ponticello,
-    castello d'acciaio con la piastra imbullonata e la guida dentellata sul dorso, calcio di legno col calciolo di gomma."""
+    alla bocca da un blocco col mirino a palo, pompa di legno a scanalature, serbatoio tubolare sotto la canna con la finestra di caricamento,
+    castello d'acciaio con la piastra imbullonata e la guida dentellata sul dorso, calcio verde oliva col calciolo di gomma."""
     B.bore = bore = lay.bore
     gR = lay.gR
     gL = lay.gL if lay.gL is not None else gR + np.array([0, 0.04, -0.32])
@@ -1118,7 +1118,7 @@ def infantry_shotgun(B, lay, st, rng):
     zb = gz + 0.31                                  # calciolo
     zm = zb - 1.08                                  # bocca
     B.muzzle = (0.0, bore, zm)
-    met, bar, wood = 'parkerized', 'blued', 'wood'
+    met, bar, wood = 'parkerized', 'blued', 'paint_k'   # verde oliva del Regno al posto del legno, come le altre armi
     rb = 0.0118                                     # raggio della canna
     rw = 0.038                                      # larghezza del castello
     rtop, rbot = bore + 0.026, bore - 0.04
@@ -1188,7 +1188,9 @@ def infantry_shotgun(B, lay, st, rng):
     for s in (1, -1):
         B.add(P([(bz0 + 0.008, sy), (bz1 - 0.004, sy), (bz1 - 0.012, sy + 0.03), (bz0 + 0.012, sy + 0.03)], 0.0035, 0.0008, 1, s * 0.011), met)
     B.add(box((0, sy + 0.012, (bz0 + bz1) / 2), (0.004, 0.024, 0.005), 0.0006), 'bare')
-    # ------------------------------------------------------------------ pompa di legno scanalata (la mano sinistra)
+    # ------------------------------------------------------------------ pompa scanalata (la mano sinistra): parte mobile
+    B.action = True
+    B.action_travel = 0.08
     pz0, pz1 = zl - 0.11, zl + 0.1
     pw, py0, py1 = 0.044, ty - tr - 0.012, bore - 0.002
     pmp = P([(pz0, py0 + 0.008), (pz0 + 0.008, py1), (pz1 - 0.008, py1), (pz1, py0 + 0.008), (pz1 - 0.01, py0), (pz0 + 0.01, py0)], pw, 0.006, 3)
@@ -1203,20 +1205,16 @@ def infantry_shotgun(B, lay, st, rng):
         B.add(box((0, (py0 + py1) / 2, z), (pw + 0.003, py1 - py0 + 0.002, 0.006), 0.0015), met)            # ghiere d'acciaio
     for s in (1, -1):                                                                                          # barre d'azione
         B.add(box((s * 0.012, ty + tr * 0.3, (pz1 + zr1) / 2), (0.003, 0.005, zr1 - pz1 + 0.02), 0.0006), 'bare')
-    # ------------------------------------------------------------------ caricatore a scatola davanti al ponticello
-    mz = gz - 0.105
-    mh, mw, ml = 0.115, 0.03, 0.062
-    mag = transform(box((0, 0, 0), (mw, mh, ml), 0.003), Matrix.Translation(Vector((0, rbot - mh / 2 + 0.012, mz))) @ Matrix.Rotation(math.radians(-6), 4, 'X'))
-    B.add(mag, met)
-    for s in (1, -1):
-        for dz in (-0.018, 0.018):
-            B.add(transform(box((0, 0, 0), (0.004, mh * 0.82, 0.006), 0.001), Matrix.Translation(Vector((s * mw / 2, rbot - mh / 2 + 0.006, mz + dz))) @ Matrix.Rotation(math.radians(-6), 4, 'X')), 'blued')
-        B.add(transform(box((0, 0, 0), (0.002, 0.012, ml * 0.7), 0.0006), Matrix.Translation(Vector((s * (mw / 2 + 0.002), rbot - mh * 0.72, mz + 0.006))) @ Matrix.Rotation(math.radians(-6), 4, 'X')), 'paint_k')
-    B.add(transform(box((0, 0, 0), (mw + 0.006, 0.01, ml + 0.006), 0.002), Matrix.Translation(Vector((0, rbot - mh + 0.012, mz + 0.012))) @ Matrix.Rotation(math.radians(-6), 4, 'X')), 'blued')   # fondello
-    B.add(box((0, rbot - 0.004, mz + ml / 2 + 0.006), (0.016, 0.01, 0.008), 0.0015), 'bare')                  # sgancio
-    B.add(box((0, rbot - 0.004, mz), (mw + 0.008, 0.012, ml + 0.012), 0.002), met)                           # pozzetto
+    B.action = False
+    # ------------------------------------------------------------------ finestra di caricamento sotto il castello (serbatoio tubolare)
+    lz0, lz1 = zr1 + 0.03, gz - 0.06
+    B.add(box((0, rbot - 0.002, (lz0 + lz1) / 2), (rw - 0.012, 0.006, lz1 - lz0), 0.0015), 'blued')            # bocca scura
+    B.add(box((0, rbot - 0.0035, (lz0 + lz1) / 2 + 0.004), (rw - 0.02, 0.004, lz1 - lz0 - 0.02), 0.001), 'bare')   # elevatore
+    B.add(lathe([(lz0 + 0.006, 0.009), (lz0 + 0.02, 0.009)], 'z', 16, (0, rbot - 0.006, 0)), 'brass')             # fondello della cartuccia pronta
+    for s_ in (1, -1):
+        B.add(box((s_ * (rw / 2 - 0.004), rbot - 0.004, (lz0 + lz1) / 2), (0.004, 0.006, lz1 - lz0 + 0.008), 0.001), met)
     # ------------------------------------------------------------------ impugnatura, ponticello, calcio
-    grip(B, gz, gy, rbot, 1.0, wood, 0.32, 'wood_dark', False)
+    grip(B, gz, gy, rbot, 1.0, wood, 0.32, 'rubber', False)
     trigger_guard(B, gz - 0.04, rbot, 1.0, met)
     top0 = rtop - 0.006
     th = 0.12
@@ -1226,7 +1224,7 @@ def infantry_shotgun(B, lay, st, rng):
     B.add(P(stk, 0.042, 0.014, 4), wood)
     B.add(P([(zb, hy + 0.002), (zb + 0.02, hy), (zb + 0.02, hy - th - 0.002), (zb, hy - th)], 0.045, 0.005, 3), 'rubber')   # calciolo di gomma
     for s in (1, -1):   # zigrinatura sul collo, sopra l'impugnatura
-        B.add(P([(gz + 0.06, rbot + 0.008), (gz + 0.11, rbot + 0.012), (gz + 0.125, rbot - 0.006), (gz + 0.08, rbot + 0.0)], 0.002, 0.0005, 1, s * 0.0205), 'wood_dark')
+        B.add(P([(gz + 0.06, rbot + 0.008), (gz + 0.11, rbot + 0.012), (gz + 0.125, rbot - 0.006), (gz + 0.08, rbot + 0.0)], 0.002, 0.0005, 1, s * 0.0205), 'rubber')
     yb = hy - th + 0.012                            # fondo del calcio vicino al calciolo
     B.add(tube([(0, yb + 0.01, zb - 0.075), (0, yb - 0.004, zb - 0.071), (0, yb - 0.004, zb - 0.057), (0, yb + 0.012, zb - 0.053)], 0.0018, segs=6), 'bare')
     B.add(tube([(0, ty - tr + 0.002, zm + 0.07), (0, ty - tr - 0.01, zm + 0.074), (0, ty - tr - 0.01, zm + 0.086), (0, ty - tr + 0.002, zm + 0.09)], 0.0018, segs=6), 'bare')

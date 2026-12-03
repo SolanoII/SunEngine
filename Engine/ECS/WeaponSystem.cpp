@@ -313,6 +313,33 @@ namespace SunEngine {
                 }
             }
 
+            // Ricarica colpo per colpo (fucile a pompa): premere il grilletto la interrompe e si spara con i colpi gia' messi
+            if (wState.isReloading && wpBP->reload_single && wantsToFire && !wState.wasFiringLastFrame
+                && wState.currentAmmo >= std::max(1, wpBP->ammo_per_shot)) {
+                wState.isReloading = false;
+                wState.reloadTimer = 0.0f;
+                if (isPlayer) SUN_CORE_INFO("Ricarica interrotta: {0} colpi", wState.currentAmmo);
+                wState.wasFiringLastFrame = false;   // questo stesso click spara
+            }
+
+            if (wState.isReloading && wpBP->reload_single) {
+                const auto* buff = scene.GetRegistry().try_get<FactionBuffComponent>(entity);
+                wState.reloadTimer -= deltaTime * (buff ? buff->reloadSpeedMult : 1.0f);
+                if (wState.reloadTimer <= 0.0f) {
+                    bool loaded = ammo ? Ammo::LoadOne(*ammo, wState, *wpBP)
+                                       : (wState.currentAmmo < wpBP->magazine_size ? (++wState.currentAmmo, true) : false);
+                    const bool more = loaded && wState.currentAmmo < wpBP->magazine_size && (!ammo || Ammo::CanReload(*ammo));
+                    if (more) wState.reloadTimer += wpBP->reload_time_sec;
+                    else {
+                        wState.isReloading = false;
+                        wState.reloadTimer = 0.0f;
+                        if (isPlayer) SUN_CORE_INFO("Arma ricaricata! Munizioni: {0}", wState.currentAmmo);
+                    }
+                }
+                wState.wasFiringLastFrame = wantsToFire;
+                continue;
+            }
+
             if (wState.isReloading) {
                 // Buff di fazione (HUNGRY!): ricarica piu' veloce
                 const auto* buff = scene.GetRegistry().try_get<FactionBuffComponent>(entity);

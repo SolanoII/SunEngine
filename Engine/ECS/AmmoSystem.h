@@ -207,6 +207,16 @@ namespace SunEngine {
             ws.currentAmmo += take;
         }
 
+        // Ricarica colpo per colpo: un colpo dalla riserva al serbatoio; false se pieno o riserva vuota
+        inline bool LoadOne(AmmoComponent& a, WeaponStateComponent& ws, const WeaponBlueprint& w) {
+            if (ws.currentAmmo >= w.magazine_size) return false;
+            if (a.activeIndex < 0 || a.infinite) { ws.currentAmmo++; return true; }
+            if (a.reserve[a.activeIndex] <= 0) return false;
+            a.reserve[a.activeIndex]--;
+            ws.currentAmmo++;
+            return true;
+        }
+
         inline bool CanReload(const AmmoComponent& a) {
             return a.infinite || a.activeIndex < 0 || a.reserve[a.activeIndex] > 0;
         }

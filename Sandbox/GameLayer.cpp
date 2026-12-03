@@ -8040,7 +8040,7 @@ namespace SunEngine {
                         else tile("DANNO", 100.0f, "%.0f", itemBp->base_damage);
                         tile("CARICATORE", 110.0f, "%d", itemBp->magazine_size);
                         tile("DI RISERVA", 110.0f, "%d", itemBp->spare_magazines);
-                        tile("RICARICA", 100.0f, "%.1f s", itemBp->reload_time_sec);
+                        tile("RICARICA", 100.0f, itemBp->reload_single ? "%.1f s/colpo" : "%.1f s", itemBp->reload_time_sec);
                     }
                     ImGui::NewLine();
                     if (!itemBp->allowed_units.empty()) {

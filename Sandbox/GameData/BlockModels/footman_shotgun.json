@@ -1,6 +1,6 @@
 {
   "id": "footman_shotgun",
-  "comment": "Fucile a Pompa da Fanteria del Fante del Regno: canna lunga con bindella, scudo termico, tubo sotto la canna, pompa di legno scanalata, caricatore a scatola, calcio di legno. Canna verso -Z.",
+  "comment": "Fucile a Pompa da Fanteria del Fante del Regno: canna lunga con bindella, scudo termico, serbatoio tubolare sotto la canna con la finestra di caricamento, pompa di legno scanalata (parte mobile: footman_shotgun_action.glb), calcio di legno. Canna verso -Z.",
   "anchors": {
     "grip_right": [
       0,
@@ -255,5 +255,13 @@
       "roughness": 0.85,
       "metallic": 0.0
     }
-  ]
+  ],
+  "action": {
+    "travel": 0.08,
+    "axis": [
+      0,
+      0,
+      1
+    ]
+  }
 }
