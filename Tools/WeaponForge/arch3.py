@@ -1742,3 +1742,128 @@ def vanguard_shotgun(B, lay, st, rng):
     B.add(box((0, (y0 - 0.016 + y1) / 2, zb + 0.008), (0.042, y0 - y1 - 0.01, 0.016), 0.005), 'rubber')
     for s in (1, -1):
         screws(B, [(s * 0.018, y0 - 0.012, zr + 0.03), (s * 0.018, y1 + 0.01, zb - 0.04)], 0.003, s)
+
+
+def auto_standard(B, lay, st, rng):
+    """Fucile Automatico Standard (Reclute, Fanti, League Security). Disegno proprio da idee generali dei fucili d'assalto:
+    castello squadrato con la guida sul dorso e la finestra d'espulsione, carenatura superiore angolare che copre la canna
+    con le feritoie sul fianco, guardamano verde con le scanalature per le dita e le guide a costole sui fianchi, canna
+    e tubo del gas che escono davanti uniti dal blocco del mirino triangolare, spegnifiamma a feritoie, caricatore curvo
+    a costole, impugnatura zigrinata, calcio su tubo con le scanalature e l'appoggio guancia, diottra a tamburo."""
+    B.bore = bore = lay.bore
+    gR = lay.gR
+    gL = lay.gL if lay.gL is not None else gR + np.array([0, 0.06, -0.28])
+    gz, gy = float(gR[2]), float(gR[1])
+    zl = float(gL[2])
+    zm = float(lay.front)
+    zb = gz + 0.29
+    B.muzzle = (0.0, bore, zm)
+    met, paint, bar = 'parkerized', 'paint_k', 'blued'
+    W = 0.044
+    top, bot = bore + 0.026, bore - 0.04
+    zr1, zr0 = gz - 0.21, gz + 0.055                 # davanti / dietro del castello
+    B.top = top + 0.008
+    # ------------------------------------------------------------------ castello
+    rec = P([(zr1, bot + 0.004), (zr1, top), (zr0 - 0.01, top), (zr0, top - 0.01), (zr0, bot + 0.012), (zr0 - 0.02, bot), (zr1 + 0.01, bot)], W, 0.003, 2)
+    cuts = [box((W / 2, bore + 0.006, gz - 0.07), (0.012, 0.014, 0.05), 0.0015)]                 # finestra d'espulsione
+    for z in (gz - 0.16, gz - 0.14):                                                            # tacche sul fianco
+        cuts.append(box((W / 2, bot + 0.012, z), (0.006, 0.014, 0.006), 0.001))
+    B.add(boolean_bm(rec, cuts), met)
+    B.add(box((W / 2 - 0.004, bore + 0.006, gz - 0.07), (0.006, 0.011, 0.046), 0.001), 'bare')
+    B.add(box((W / 2 + 0.004, bore + 0.006, gz - 0.035), (0.008, 0.006, 0.012), 0.001), 'bare')                  # leva d'armamento
+    for s in (1, -1):
+        B.add(box((s * (W / 2 + 0.0012), bore - 0.006, gz - 0.115), (0.0025, 0.01, 0.05), 0.0008), met)          # costola di rinforzo
+        screws(B, [(s * W / 2, y, z) for y in (top - 0.008, bot + 0.008) for z in (zr1 + 0.012, zr0 - 0.016)], 0.0028, s)
+        B.add(cyl((s * W / 2, bot + 0.012, gz - 0.02), 0.0045, 0.004, 'x', 14, 0.0008), 'bare')                  # selettore
+    # guida a costole sul dorso e diottra a tamburo
+    B.add(box((0, top + 0.004, (zr1 + zr0) / 2), (0.022, 0.008, zr0 - zr1 - 0.01), 0.0015), met)
+    for z in np.arange(zr1 + 0.008, zr0 - 0.008, 0.0095):
+        B.add(box((0, top + 0.0085, z), (0.024, 0.004, 0.0045), 0.0006), met)
+    rz = zr0 - 0.03
+    B.add(box((0, top + 0.016, rz), (0.022, 0.016, 0.024), 0.002), met)
+    B.add(cyl((0, top + 0.03, rz), 0.009, 0.014, 'x', 18, 0.0015), met)
+    B.add(cyl((0, top + 0.03, rz), 0.0035, 0.016, 'z', 10), 'blued')
+    # ------------------------------------------------------------------ carenatura superiore angolare sopra la canna
+    zs1 = zm + 0.11                                   # davanti della carenatura
+    sh = P([(zs1, bore - 0.004), (zs1 + 0.01, top + 0.002), (zs1 + 0.06, top + 0.012), (zr1 + 0.004, top + 0.012), (zr1 + 0.004, bore - 0.004)], W + 0.004, 0.004, 3)
+    sc = [cyl((0, bore, zs1), 0.012, 0.2, 'z', 18)]
+    for s in (1, -1):   # feritoie lunghe sul fianco
+        for z0, z1 in ((zs1 + 0.04, zs1 + 0.15), (zs1 + 0.17, zr1 - 0.02)):
+            sc.append(box((s * (W / 2 + 0.002), top - 0.006, (z0 + z1) / 2), (0.006, 0.006, z1 - z0), 0.002))
+    B.add(boolean_bm(sh, sc), paint)
+    B.add(box((0, top + 0.016, (zs1 + 0.06 + zr1) / 2), (0.014, 0.006, zr1 - zs1 - 0.07), 0.0015), met)           # dorso piatto
+    # ------------------------------------------------------------------ guardamano verde con le scanalature e le guide laterali
+    hz0, hz1 = zs1 + 0.03, zr1 + 0.002
+    hy0 = bot - 0.008
+    hg = P([(hz0, bore - 0.004), (hz1, bore - 0.004), (hz1, hy0), (hz0 + 0.04, hy0), (hz0, hy0 + 0.014)], W + 0.002, 0.005, 3)
+    gc = []
+    for k in range(5):   # scanalature per le dita sotto
+        z = zl - 0.09 + k * 0.036
+        gc.append(cyl((0, hy0 - 0.002, z), 0.011, W + 0.02, 'x', 18))
+    B.add(boolean_bm(hg, gc), paint)
+    for s in (1, -1):   # guide laterali a costole
+        rz0, rz1 = zl - 0.08, min(zl + 0.09, hz1 - 0.01)
+        B.add(box((s * (W / 2 + 0.004), bore - 0.02, (rz0 + rz1) / 2), (0.006, 0.014, rz1 - rz0), 0.001), met)
+        for z in np.arange(rz0 + 0.005, rz1 - 0.003, 0.009):
+            B.add(box((s * (W / 2 + 0.0075), bore - 0.02, z), (0.004, 0.016, 0.0045), 0.0006), 'rubber')
+    # torcia sotto la punta del guardamano
+    B.add(lathe([(hz0 - 0.03, 0.009), (hz0 - 0.026, 0.0115), (hz0 + 0.03, 0.0115)], 'z', 18, (0, hy0 + 0.004, 0)), met)
+    B.add(cyl((0, hy0 + 0.004, hz0 - 0.031), 0.0085, 0.002, 'z', 18), 'glass')
+    # ------------------------------------------------------------------ canna, tubo del gas, blocco del mirino, spegnifiamma
+    B.add(lathe([(zm + 0.03, 0.0085), (zs1 + 0.01, 0.0085)], 'z', 20, (0, bore, 0)), bar)
+    gy_ = bore + 0.017
+    B.add(lathe([(zm + 0.08, 0.0045), (zs1 + 0.01, 0.0045)], 'z', 14, (0, gy_, 0)), bar)
+    fz = zm + 0.075
+    B.add(box((0, (bore + gy_) / 2, fz), (0.022, gy_ - bore + 0.022, 0.022), 0.002), met)
+    B.add(P([(fz - 0.012, gy_ + 0.006), (fz + 0.012, gy_ + 0.006), (fz + 0.004, gy_ + 0.05), (fz - 0.004, gy_ + 0.05)], 0.008, 0.001, 1, 0.0), met)   # mirino triangolare
+    fsa = P([(fz - 0.01, gy_ + 0.006), (fz + 0.01, gy_ + 0.006), (fz + 0.004, gy_ + 0.045), (fz - 0.004, gy_ + 0.045)], 0.022, 0.0015, 1)
+    fsa = boolean_bm(fsa, [box((0, gy_ + 0.03, fz), (0.012, 0.022, 0.05), 0.0)])
+    B.add(fsa, met)                                                                                                  # orecchie del mirino
+    B.add(tube([(0, bore - 0.012, fz - 0.006), (0, bore - 0.026, fz - 0.004), (0, bore - 0.026, fz + 0.01), (0, bore - 0.012, fz + 0.012)], 0.0018, segs=6), 'bare')   # anello della cinghia
+    fh = lathe([(zm, 0.0105), (zm + 0.004, 0.0115), (zm + 0.04, 0.0115), (zm + 0.044, 0.0095)], 'z', 24)
+    fc = [cyl((0, 0, zm), 0.006, 0.2, 'z', 14)]
+    for a in range(5):
+        c = transform(box((0, 0, 0), (0.004, 0.03, 0.022)), Matrix.Rotation(a * 2 * math.pi / 5, 4, 'Z') @ Matrix.Translation((0, 0.012, zm + 0.016)))
+        fc.append(c)
+    B.add(translate(boolean_bm(fh, fc), (0, bore, 0)), bar)
+    # ------------------------------------------------------------------ caricatore curvo a costole
+    mz = gz - 0.105
+    mw, ml = 0.026, 0.05
+    B.add(box((0, bot - 0.006, mz), (W - 0.004, 0.014, ml + 0.016), 0.002), met)                                     # pozzetto
+    n = 7
+    for k in range(n):
+        t = k / (n - 1)
+        a = math.radians(4 + 22 * t)
+        y = bot - 0.016 - k * 0.0185
+        z = mz - 0.0 - (k * 0.0185) * math.tan(math.radians(4 + 11 * t))
+        seg = transform(box((0, 0, 0), (mw, 0.0195, ml), 0.0015), Matrix.Translation((0, y, z)) @ Matrix.Rotation(a, 4, 'X'))
+        B.add(seg, met)
+        for s in (1, -1):
+            B.add(transform(box((0, 0, 0), (0.0025, 0.015, ml * 0.7), 0.0005), Matrix.Translation((s * (mw / 2 + 0.001), y, z)) @ Matrix.Rotation(a, 4, 'X')), bar)
+    yl = bot - 0.016 - (n - 1) * 0.0185 - 0.01
+    zlast = mz - (n - 1) * 0.0185 * math.tan(math.radians(15))
+    B.add(transform(box((0, 0, 0), (mw + 0.006, 0.008, ml + 0.006), 0.002), Matrix.Translation((0, yl, zlast)) @ Matrix.Rotation(math.radians(26), 4, 'X')), bar)   # fondello
+    B.add(box((W / 2 + 0.001, bot - 0.004, mz + ml / 2 + 0.004), (0.004, 0.008, 0.01), 0.0008), 'bare')              # sgancio
+    # ------------------------------------------------------------------ impugnatura e ponticello
+    grip(B, gz, gy, bot, 1.0, 'rubber', 0.3, None, True)
+    trigger_guard(B, gz - 0.045, bot, 1.0, met)
+    # ------------------------------------------------------------------ calcio su tubo con le scanalature e l'appoggio guancia
+    ty = bore - 0.004
+    B.add(lathe([(zr0 - 0.004, 0.014), (zb - 0.06, 0.014)], 'z', 22, (0, ty, 0)), met)                              # tubo
+    for z in np.arange(zr0 + 0.02, zb - 0.1, 0.014):
+        B.add(lathe([(z - 0.0015, 0.0148), (z + 0.0015, 0.0148)], 'z', 22, (0, ty, 0)), met)
+    B.add(lathe([(zr0 - 0.004, 0.018), (zr0 + 0.012, 0.018)], 'z', 22, (0, ty, 0)), met)                             # ghiera
+    s0 = zb - 0.12
+    st_ = P([(s0, top - 0.002), (zb - 0.012, top - 0.004), (zb, top - 0.012), (zb, bot - 0.06), (zb - 0.02, bot - 0.066), (s0 + 0.035, bot - 0.022),
+             (s0, bot - 0.004), (s0 - 0.01, ty - 0.012), (s0 - 0.01, top - 0.01)], 0.04, 0.006, 3)
+    stc = [box((s * 0.02, (top + bot - 0.06) / 2 - 0.004, zb - 0.045 + k * 0.0), (0.004, 0.005, 0.05), 0.001) for s in (1, -1) for k in (0,)]
+    for s in (1, -1):
+        for k in range(4):
+            stc.append(box((s * 0.02, bot - 0.012 - k * 0.011, zb - 0.04), (0.006, 0.005, 0.05), 0.001))
+    B.add(boolean_bm(st_, stc), paint)
+    B.add(box((0, (top + bot - 0.066) / 2 - 0.006, zb + 0.006), (0.042, top - bot + 0.05, 0.012), 0.004), 'rubber')   # calciolo
+    for y in np.arange(bot - 0.056, top - 0.016, 0.01):
+        B.add(box((0, y, zb + 0.0125), (0.04, 0.0035, 0.003), 0.0008), 'rubber')
+    B.add(P([(s0 + 0.01, top + 0.002), (zb - 0.02, top + 0.0), (zb - 0.02, top + 0.012), (s0 + 0.02, top + 0.012)], 0.03, 0.004, 2), 'rubber')   # appoggio guancia
+    B.add(box((0, ty - 0.022, s0 - 0.004), (0.014, 0.012, 0.016), 0.002), met)                                         # leva di regolazione
+    B.add(tube([(0, bot - 0.06, zb - 0.075), (0, bot - 0.072, zb - 0.07), (0, bot - 0.072, zb - 0.056), (0, bot - 0.058, zb - 0.052)], 0.0018, segs=6), 'bare')

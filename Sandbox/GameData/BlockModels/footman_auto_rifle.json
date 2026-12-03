@@ -1,6 +1,6 @@
 {
   "id": "footman_auto_rifle",
-  "comment": "AutoRifle del Fante del Regno. AutoRifle a blocchi (stile Solemnace): castello d'acciaio, canna lunga con freno di bocca, calcio e guardamano in legno, caricatore curvo. Spazio modello: canna verso -Z, +Y alto. Metri.",
+  "comment": "Fucile Automatico Standard del Regno: castello squadrato, carenatura superiore sopra la canna, guardamano verde scanalato con le guide laterali, caricatore curvo, calcio su tubo. Canna verso -Z.",
   "anchors": {
     "grip_right": [
       0,
