@@ -66,6 +66,7 @@ def archetype(wid, style):
     E, H = arch3.energy3, arch3.pistol3
     if has('impulse_rifle_standard'): return arch3.impulse_standard, {}
     if has('cadet_high_power_rifle'): return arch3.impulse_standard, {'hotshot': True}
+    if has('footman_precision_rifle'): return arch3.impulse_standard, {'precision': True}
     if has('footman_shotgun'): return arch3.infantry_shotgun, {}
     if has('footman_fusion_rifle'): return arch3.fusion_infantry, {}
     if has('footman_discharge_rifle'): return arch3.plasma_infantry, {}
@@ -388,7 +389,7 @@ def preview(objs, d, wid, big):
     cam = bpy.data.objects.new('c', bpy.data.cameras.new('c')); sc.collection.objects.link(cam); sc.camera = cam
     bb = np.array([o.matrix_world @ Vector(c) for o in objs for c in o.bound_box])
     ext = np.ptp(bb, 0); elong = ext.max() / max(np.sort(ext)[1], 1e-3)
-    cam.data.type = 'ORTHO'; cam.data.ortho_scale = big * (1.15 if elong > 2.5 else 1.9)
+    cam.data.type = 'ORTHO'; cam.data.ortho_scale = big * ((1.15 if big < 1.0 else 1.32) if elong > 2.5 else 1.9)   # armi oltre il metro: un po' di margine
     ctr = Vector(bb.mean(0))
     cam.location = ctr + Vector((big * 2, big * 0.35, big * 0.45))
     cam.rotation_euler = (ctr - cam.location).to_track_quat('-Z', 'Y').to_euler()

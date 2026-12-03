@@ -1,35 +1,35 @@
 {
   "id": "footman_precision_rifle",
-  "comment": "Fucile di precisione a impulsi del Fante del Regno a blocchi: canna laser molto lunga, ottica sopra, calcio lungo con poggiaguancia, bipiede chiuso. Canna verso -Z.",
+  "comment": "Fucile ad Impulsi di Precisione del Fante del Regno: corpo del Fucile ad Impulsi Standard con la prolunga di canna a focalizzatori e il cannocchiale sul dorso. Canna verso -Z.",
   "anchors": {
     "grip_right": [
       0,
       -0.085,
-      0.12
+      0.105
     ],
     "grip_left": [
       0,
-      -0.04,
-      -0.26
+      -0.045,
+      -0.23
     ],
     "muzzle": [
       0.0,
       0.012,
-      -0.73
+      -0.883
     ]
   },
   "parts": [
     {
-      "name": "canna",
+      "name": "barrel_shroud",
       "offset": [
         0,
         0.012,
-        -0.36
+        -0.185
       ],
       "size": [
-        0.034,
-        0.034,
-        0.5
+        0.04,
+        0.04,
+        0.32
       ],
       "color": [
         0.16,
@@ -41,21 +41,21 @@
       "metallic": 0.8
     },
     {
-      "name": "lente",
+      "name": "emitter_lens",
       "offset": [
         0,
         0.012,
-        -0.61
+        -0.362
       ],
       "size": [
-        0.026,
-        0.026,
-        0.02
+        0.028,
+        0.028,
+        0.026
       ],
       "color": [
         1.0,
-        0.15,
-        0.1,
+        0.12,
+        0.08,
         1
       ],
       "roughness": 0.2,
@@ -63,58 +63,79 @@
       "emissive": 1.5
     },
     {
-      "name": "dissipatore_1",
+      "name": "vent_1",
       "offset": [
         0,
         0.012,
-        -0.5
+        -0.3
       ],
       "size": [
-        0.05,
-        0.05,
+        0.054,
+        0.054,
         0.012
       ],
       "color": [
+        0.09,
+        0.09,
         0.1,
-        0.1,
-        0.11,
         1
       ],
       "roughness": 0.5,
       "metallic": 0.7
     },
     {
-      "name": "dissipatore_2",
+      "name": "vent_2",
       "offset": [
         0,
         0.012,
-        -0.42
+        -0.24
       ],
       "size": [
-        0.05,
-        0.05,
+        0.054,
+        0.054,
         0.012
       ],
       "color": [
+        0.09,
+        0.09,
         0.1,
-        0.1,
-        0.11,
         1
       ],
       "roughness": 0.5,
       "metallic": 0.7
     },
     {
-      "name": "castello",
+      "name": "vent_3",
+      "offset": [
+        0,
+        0.012,
+        -0.18
+      ],
+      "size": [
+        0.054,
+        0.054,
+        0.012
+      ],
+      "color": [
+        0.09,
+        0.09,
+        0.1,
+        1
+      ],
+      "roughness": 0.5,
+      "metallic": 0.7
+    },
+    {
+      "name": "receiver",
       "offset": [
         0,
         0.004,
         0.04
       ],
       "size": [
-        0.06,
-        0.08,
-        0.24
+        0.062,
+        0.082,
+        0.22
       ],
       "color": [
         0.3,
@@ -126,16 +147,79 @@
       "metallic": 0.3
     },
     {
-      "name": "guardamano",
+      "name": "top_rail",
+      "offset": [
+        0,
+        0.05,
+        0.045
+      ],
+      "size": [
+        0.024,
+        0.016,
+        0.15
+      ],
+      "color": [
+        0.09,
+        0.09,
+        0.1,
+        1
+      ],
+      "roughness": 0.5,
+      "metallic": 0.6
+    },
+    {
+      "name": "front_sight",
+      "offset": [
+        0,
+        0.04,
+        -0.32
+      ],
+      "size": [
+        0.01,
+        0.03,
+        0.012
+      ],
+      "color": [
+        0.09,
+        0.09,
+        0.1,
+        1
+      ],
+      "roughness": 0.5,
+      "metallic": 0.6
+    },
+    {
+      "name": "rear_sight",
+      "offset": [
+        0,
+        0.05,
+        0.115
+      ],
+      "size": [
+        0.026,
+        0.018,
+        0.012
+      ],
+      "color": [
+        0.09,
+        0.09,
+        0.1,
+        1
+      ],
+      "roughness": 0.5,
+      "metallic": 0.6
+    },
+    {
+      "name": "handguard",
       "offset": [
         0,
         -0.03,
-        -0.24
+        -0.21
       ],
       "size": [
         0.048,
         0.04,
-        0.2
+        0.21
       ],
       "color": [
         0.3,
@@ -147,75 +231,11 @@
       "metallic": 0.25
     },
     {
-      "name": "ottica",
-      "offset": [
-        0,
-        0.075,
-        0.02
-      ],
-      "size": [
-        0.036,
-        0.036,
-        0.22
-      ],
-      "color": [
-        0.1,
-        0.1,
-        0.11,
-        1
-      ],
-      "roughness": 0.35,
-      "metallic": 0.6
-    },
-    {
-      "name": "lente_ottica",
-      "offset": [
-        0,
-        0.075,
-        -0.092
-      ],
-      "size": [
-        0.03,
-        0.03,
-        0.006
-      ],
-      "color": [
-        0.3,
-        0.6,
-        0.9,
-        1
-      ],
-      "roughness": 0.1,
-      "metallic": 0.3,
-      "emissive": 0.5
-    },
-    {
-      "name": "attacco_ottica",
-      "offset": [
-        0,
-        0.05,
-        0.02
-      ],
-      "size": [
-        0.02,
-        0.02,
-        0.08
-      ],
-      "color": [
-        0.1,
-        0.1,
-        0.11,
-        1
-      ],
-      "roughness": 0.5,
-      "metallic": 0.6
-    },
-    {
-      "name": "cella",
+      "name": "power_cell",
       "offset": [
         0,
         -0.088,
-        0.0
+        -0.02
       ],
       "size": [
         0.052,
@@ -232,32 +252,33 @@
       "metallic": 0.7
     },
     {
-      "name": "bipiede",
+      "name": "cell_indicator",
       "offset": [
         0,
-        -0.035,
-        -0.4
+        -0.094,
+        -0.06
       ],
       "size": [
         0.03,
-        0.02,
-        0.16
+        0.06,
+        0.006
       ],
       "color": [
-        0.1,
-        0.1,
-        0.11,
+        1.0,
+        0.12,
+        0.08,
         1
       ],
-      "roughness": 0.5,
-      "metallic": 0.6
+      "roughness": 0.3,
+      "metallic": 0.1,
+      "emissive": 1.2
     },
     {
-      "name": "impugnatura",
+      "name": "pistol_grip",
       "offset": [
         0,
         -0.085,
-        0.12
+        0.105
       ],
       "size": [
         0.034,
@@ -265,9 +286,9 @@
         0.04
       ],
       "color": [
+        0.09,
+        0.09,
         0.1,
-        0.1,
-        0.11,
         1
       ],
       "roughness": 0.7,
@@ -279,53 +300,74 @@
       ]
     },
     {
-      "name": "calcio",
+      "name": "trigger_guard",
+      "offset": [
+        0,
+        -0.048,
+        0.07
+      ],
+      "size": [
+        0.01,
+        0.016,
+        0.06
+      ],
+      "color": [
+        0.09,
+        0.09,
+        0.1,
+        1
+      ],
+      "roughness": 0.5,
+      "metallic": 0.6
+    },
+    {
+      "name": "stock",
       "offset": [
         0,
         -0.02,
-        0.3
+        0.265
       ],
       "size": [
         0.044,
-        0.09,
-        0.28
+        0.088,
+        0.22
       ],
       "color": [
-        0.42,
-        0.26,
-        0.14,
+        0.16,
+        0.11,
+        0.08,
         1
       ],
       "roughness": 0.75,
       "metallic": 0.0
     },
     {
-      "name": "poggiaguancia",
+      "name": "cheek_rest",
       "offset": [
         0,
-        0.035,
-        0.28
+        0.03,
+        0.25
       ],
       "size": [
         0.038,
-        0.025,
-        0.14
+        0.02,
+        0.11
       ],
       "color": [
-        0.42,
-        0.26,
-        0.14,
+        0.16,
+        0.11,
+        0.08,
         1
       ],
       "roughness": 0.75,
       "metallic": 0.0
     },
     {
-      "name": "calciolo",
+      "name": "butt_pad",
       "offset": [
         0,
         -0.02,
-        0.445
+        0.368
       ],
       "size": [
         0.048,
@@ -333,9 +375,9 @@
         0.014
       ],
       "color": [
-        0.1,
-        0.1,
-        0.11,
+        0.06,
+        0.06,
+        0.06,
         1
       ],
       "roughness": 0.85,

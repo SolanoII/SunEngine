@@ -1,8 +1,8 @@
 {
   "id": "footman_precision_rifle",
-  "look_type": "precision_rifle",
+  "look_type": "impulse_rifle",
   "damage_types": {"energy": 100},
-  "displayName": "Fucile di Precisione del Presidio",
+  "displayName": "Fucile ad Impulsi di Precisione",
   "faction": "Kingship",
   "slot_type": "primary",
   "hand_type": "TwoHanded",
@@ -47,7 +47,7 @@
     -0.2
   ],
   "spare_magazines": 10,
-  "comment": "Sbloccabile del Fante del Regno: fucile laser di precisione con ottica (rotella del mouse mirando). Un colpo alla volta, 10 di riserva.",
+  "comment": "Sbloccabile del Fante del Regno: Fucile ad Impulsi Standard con la prolunga di canna a focalizzatori (portata 200 m) e il cannocchiale (rotella del mouse mirando). Un colpo alla volta, 10 di riserva.",
   "allowed_units": [
     "kingship_footman"
   ],

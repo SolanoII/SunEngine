@@ -886,18 +886,21 @@ def smooth_path(pts, n=6):
     return out
 
 
-def impulse_standard(B, lay, st, rng, hotshot=False):
+def impulse_standard(B, lay, st, rng, hotshot=False, precision=False):
     """Fucile ad Impulsi Standard (Reclute e Fanti del Regno). Disegno proprio da due idee generali: un corpo lungo a
     blocco con le fiancate dritte, il dorso a gradino e la bocca smussata in diagonale col tubetto sotto; e un'ossatura
     a vista: calcio scheletrato con tre fori tondi, lamiera del collo imbullonata in diagonale, cavo scoperto sul dorso,
     asta di focalizzazione sotto la canna retta da una staffa davanti, radiatore a lamelle che fa da guardamano.
     Vernice verde-oliva del Regno sulle piastre, acciaio fosfatato sotto, cella d'energia a scatola davanti all'impugnatura.
     hotshot=True (Fucile a Impulsi ad Alta Potenza): niente cella sotto il corpo; tre celle cilindriche nei fori del calcio
-    e tre tubi d'alimentazione che scendono sotto l'impugnatura e risalgono in un collettore al posto della cella."""
+    e tre tubi d'alimentazione che scendono sotto l'impugnatura e risalgono in un collettore al posto della cella.
+    precision=True (Fucile ad Impulsi di Precisione): prolunga di canna a focalizzatori davanti alla bocca (piu' portata)
+    e cannocchiale sul dorso, montato sopra il cavo di rame."""
     B.bore = bore = lay.bore
     gR = lay.gR
     gz, gy = float(gR[2]), float(gR[1])
     zm = float(lay.front); zb = float(lay.rear)
+    if precision: zm = gz - 0.68               # corpo dello Standard; la bocca vera e' in fondo alla prolunga
     B.muzzle = (0.0, bore, zm)
     col = lay.emissive_color()
     B.glow_color = tuple(min(1.0, c * 1.4) for c in col) if col else (0.3, 0.7, 1.0)
@@ -1047,6 +1050,37 @@ def impulse_standard(B, lay, st, rng, hotshot=False):
     # campanelle della cinghia
     B.add(tube([(0, bot - 0.002, zf + 0.06), (0, bot - 0.012, zf + 0.064), (0, bot - 0.012, zf + 0.076), (0, bot - 0.002, zf + 0.08)], 0.0018, segs=6), 'bare')
     B.add(tube([(0, yb1 + 0.004, zb - 0.04), (0, yb1 - 0.006, zb - 0.036), (0, yb1 - 0.006, zb - 0.024), (0, yb1 + 0.004, zb - 0.02)], 0.0018, segs=6), 'bare')
+    if precision:
+        # ------------------------------------------------------------------ prolunga di canna larga a focalizzatori
+        L = 0.3
+        ze = zm - L
+        tr = 0.016
+        B.add(lathe([(ze + 0.004, tr), (zm + 0.014, tr)], 'z', 24, (0, bore, 0)), 'blued')                       # tubo
+        n = 7
+        for k in range(n):   # anelli focalizzatori, un po' piu' piccoli verso la punta
+            z = zm - 0.03 - k * (L - 0.07) / (n - 1)
+            r = 0.026 - k * 0.0008
+            B.add(lathe([(z - 0.008, r * 0.85), (z - 0.005, r), (z + 0.005, r), (z + 0.008, r * 0.85)], 'z', 28, (0, bore, 0)), 'parkerized')
+            B.add(lathe([(z - 0.0018, r + 0.0007), (z + 0.0018, r + 0.0007)], 'z', 28, (0, bore, 0)), 'glow')
+        for s_ in (1, -1):   # costole lungo la prolunga
+            B.add(box((s_ * (tr + 0.002), bore, (ze + zm) / 2 + 0.01), (0.004, 0.006, L - 0.04), 0.001), 'parkerized')
+        B.add(box((0, bore + tr + 0.002, (ze + zm) / 2 + 0.01), (0.006, 0.004, L - 0.04), 0.001), 'parkerized')
+        B.add(lathe([(zm - 0.004, 0.019), (zm + 0.024, 0.019)], 'z', 24, (0, bore, 0)), 'parkerized')            # manicotto d'attacco
+        band(B, zm + 0.01, bore, 0.022, 0.022, 0.012, 'parkerized')
+        B.add(lathe([(ze - 0.008, 0.013), (ze, 0.022), (ze + 0.026, 0.022), (ze + 0.032, 0.017)], 'z', 28, (0, bore, 0)), 'parkerized')   # testa
+        B.add(cyl((0, bore, ze - 0.006), 0.011, 0.004, 'z', 20), 'glow')                                        # lente
+        B.add(box((0, bore + 0.028, ze + 0.016), (0.004, 0.016, 0.006), 0.0006), 'parkerized')                 # mirino in punta
+        B.muzzle = (0.0, bore, ze - 0.008)
+        # ------------------------------------------------------------------ cannocchiale sopra il cavo
+        sy = top + 0.062
+        B.top = top + 0.018
+        z0, z1 = zf + 0.14, zr + 0.02
+        for z in (z0 + 0.075, z1 - 0.085):   # montanti alti dal dorso sopra il cavo
+            B.add(box((0, (top + 0.016 + sy) / 2 - 0.006, z), (0.016, sy - top - 0.03, 0.014), 0.002), 'parkerized')
+            B.add(box((0, top + 0.008, z), (0.03, 0.01, 0.024), 0.002), 'parkerized')
+        B.top = sy - 0.026
+        scope(B, z0, z1, sy, 1.05, 'blued')
+        B.add(lathe([(z0 - 0.05, 0.022), (z0 + 0.002, 0.022)], 'z', 28, (0, sy, 0)), 'parkerized')               # paraluce
 
 
 def infantry_shotgun(B, lay, st, rng):
