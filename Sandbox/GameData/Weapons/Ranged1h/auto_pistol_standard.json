@@ -4,6 +4,7 @@
   "damage_types": {"pierce": 100},
   "displayName": "Pistola Automatica Modello Vespera",
   "faction": "Kingship",
+  "manufacturer": "zeughaus",
   "slot_type": "secondary",
   "hand_type": "OneHanded",
   "weight_kg": 1.4,

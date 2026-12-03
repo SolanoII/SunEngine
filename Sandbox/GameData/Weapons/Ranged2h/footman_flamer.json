@@ -5,6 +5,7 @@
   "damage_pure": true,
   "displayName": "Lanciafiamme del Presidio",
   "faction": "Kingship",
+  "manufacturer": "zeughaus",
   "slot_type": "primary",
   "hand_type": "TwoHanded",
   "weight_kg": 6.0,

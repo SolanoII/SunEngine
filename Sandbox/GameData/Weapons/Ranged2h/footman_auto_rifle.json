@@ -4,6 +4,7 @@
   "damage_types": {"pierce": 100},
   "displayName": "Fucile Automatico Standard",
   "faction": "Kingship",
+  "manufacturer": "zeughaus",
   "slot_type": "primary",
   "hand_type": "TwoHanded",
   "weight_kg": 3.8,

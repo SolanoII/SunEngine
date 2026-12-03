@@ -4,6 +4,7 @@
   "damage_types": {"slash": 100},
   "displayName": "Spada a Denti Meccanici Standard",
   "faction": "Kingship",
+  "manufacturer": "zeughaus",
   "unit_restriction": "",
   "is_melee": true,
   "hand_type": "OneHanded",

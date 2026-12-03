@@ -4,6 +4,7 @@
   "damage_types": {"energy": 100},
   "displayName": "Fucile ad Impulsi Standard",
   "faction": "Kingship",
+  "manufacturer": "zeughaus",
   "slot_type": "primary",
   "hand_type": "TwoHanded",
   "weight_kg": 3.2,

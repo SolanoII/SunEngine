@@ -1170,5 +1170,42 @@
    "Armi e armature \"pure\" (lanciafiamme, lanciarazzi, granate, armi elementali e arcane; l'armatura consacrata dell'Ordo) possono solo rinforzare quello che hanno.",
    "I tipi non fisici si vedono sul modello dell'arma: alla bocca della canna, lungo la lama o nel nucleo (es. una pistola benedetta manda luce dorata dalla canna)."
   ]
- }
+ },
+ "manufacturers": [
+  {
+   "id": "zeughaus",
+   "name": "Zeughaus",
+   "people": "Umani",
+   "tier": "Ordinanza (medio)",
+   "desc": "L'arsenale di stato del Regno. Armi d'ordinanza prodotte in grande serie per la fanteria: economiche, robuste, facili da riparare. Verde oliva e acciaio fosfatato, nomi semplici e da registro."
+  },
+  {
+   "id": "eisenbart",
+   "name": "Haus Eisenbart",
+   "people": "Nani",
+   "tier": "Ricercato",
+   "desc": "Le officine dei nani. Armi pesanti e sovradimensionate, meccaniche a proiettili e a fuoco: acciaio brunito, ottone e rame a vista, rivetti e calibri enormi. Costano e pesano tanto, ma non si rompono mai e picchiano piu' forte di tutte."
+  },
+  {
+   "id": "sylvaren",
+   "name": "Sylvaren",
+   "people": "Elfi",
+   "tier": "Ricercato",
+   "desc": "I laboratori degli elfi. Armi d'energia di precisione: linee lunghe e affusolate, finiture chiare, lenti e cristalli focalizzatori, ottiche integrate. Le piu' precise e letali, ma delicate e con poche munizioni."
+  },
+  {
+   "id": "lichtenau",
+   "name": "Lichtenau",
+   "people": "Umani ed elfi",
+   "tier": "Ricercato",
+   "desc": "Officina mista che porta la tecnologia d'energia elfica su telai militari umani: forme affusolate ma protette, ottiche elfiche su armi da campo. Piu' robuste di una Sylvaren, piu' precise di una Zeughaus: fucili a impulsi e al plasma d'elite per ufficiali e tiratori."
+  },
+  {
+   "id": "hammerwerk",
+   "name": "Hammerwerk",
+   "people": "Umani e nani",
+   "tier": "Ricercato",
+   "desc": "Officina mista che adatta la forza della forgia nanica alle mani e alle catene di montaggio umane: acciaio pesante e ottone, ma ergonomico e prodotto in quantita'. Piu' potenti delle Zeughaus, piu' maneggevoli delle Eisenbart: mitragliatrici, fucili a pompa e d'assalto per truppe d'assalto e veterani."
+  }
+ ]
 }

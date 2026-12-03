@@ -4,6 +4,7 @@
   "damage_types": {"pierce": 100},
   "displayName": "Picca del Condannato",
   "faction": "Kingship",
+  "manufacturer": "zeughaus",
   "is_melee": true,
   "hand_type": "TwoHanded",
   "slot_type": "Melee",

@@ -406,6 +406,18 @@ namespace SunEngine {
                                              "secondo i punti fatti) e si possono assicurare per qualche partita. %d tratti possibili.", [] {
                                                  std::set<std::string> u; for (const auto& t : ItemTraits()) u.insert(t.code); return static_cast<int>(u.size()); }());
             ImGui::PopTextWrapPos();
+            // produttori d'armi (labels.json -> manufacturers)
+            if (cd.labels.contains("manufacturers") && cd.labels["manufacturers"].is_array()) {
+                ImGui::Spacing(); Ui::Heading("PRODUTTORI D'ARMI");
+                for (const auto& m : cd.labels["manufacturers"]) {
+                    const std::string mid = m.value("id", std::string());
+                    int count = 0;
+                    for (const auto& x : cd.entries) if (x.kind == "weapon" && x.j.value("manufacturer", std::string()) == mid) ++count;
+                    ImGui::TextColored(Ui::Col::Gold, "%s", m.value("name", mid).c_str()); ImGui::SameLine();
+                    ImGui::TextColored(Ui::Col::Ash, "- %s, %s, %d armi", m.value("people", std::string()).c_str(), m.value("tier", std::string()).c_str(), count);
+                    ImGui::PushTextWrapPos(0.0f); ImGui::TextWrapped("%s", m.value("desc", std::string()).c_str()); ImGui::PopTextWrapPos();
+                }
+            }
             // tipi di danno (DamageTypes.h)
             ImGui::Spacing(); Ui::Heading("TIPI DI DANNO");
             ImGui::PushTextWrapPos(0.0f);
@@ -553,6 +565,12 @@ namespace SunEngine {
             if (j.contains("point_cost")) Row("Costo in punti", Trim(j["point_cost"].get<double>()));
             if (j.contains("weight_kg")) Row("Peso", Trim(j["weight_kg"].get<double>()) + " kg");
             if (j.contains("hand_type")) Row("Mani", j["hand_type"] == "TwoHanded" ? "due" : "una");
+            if (e.kind == "weapon" && j.contains("manufacturer") && cd.labels.contains("manufacturers")) {
+                std::string mn = j["manufacturer"].get<std::string>();
+                for (const auto& m : cd.labels["manufacturers"]) if (m.value("id", std::string()) == mn) { mn = m.value("name", mn) + " (" + m.value("people", std::string()) + ")"; break; }
+                Row("Produttore", mn, Ui::Col::Gold);
+                used.insert("manufacturer");
+            }
             if (e.kind == "weapon" && !j.value("is_melee", false) && j.contains("rate_of_fire") && j.contains("base_damage")) {
                 const double dps = j["base_damage"].get<double>() * j.value("pellet_count", 1) * j["rate_of_fire"].get<double>() / 60.0;
                 if (dps > 0.0) Row("Danno al secondo (calcolato)", Trim(std::round(dps)), Ui::Col::Gold);

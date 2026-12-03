@@ -4,6 +4,7 @@
   "damage_types": {"pierce": 100},
   "displayName": "Mitragliatore Pesante Portatile",
   "faction": "Kingship",
+  "manufacturer": "zeughaus",
   "slot_type": "primary",
   "hand_type": "TwoHanded",
   "weight_kg": 8.5,

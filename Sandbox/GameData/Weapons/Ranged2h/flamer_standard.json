@@ -5,6 +5,7 @@
 	"damage_pure": true,
 	"displayName": "Lanciafiamme Modello Purificatore",
 	"faction": "Kingship",
+	"manufacturer": "zeughaus",
 	"slot_type": "primary",
 	"hand_type": "TwoHanded",
 	"weight_kg": 4.5,

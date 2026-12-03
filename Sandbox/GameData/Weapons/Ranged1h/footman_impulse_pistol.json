@@ -4,6 +4,7 @@
   "damage_types": {"energy": 100},
   "displayName": "Pistola a Impulsi del Presidio",
   "faction": "Kingship",
+  "manufacturer": "zeughaus",
   "slot_type": "secondary",
   "hand_type": "OneHanded",
   "weight_kg": 1.2,

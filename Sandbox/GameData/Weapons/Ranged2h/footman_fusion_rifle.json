@@ -4,6 +4,7 @@
   "damage_types": {"fire": 100},
   "displayName": "Fucile a Fusione da Fanteria",
   "faction": "Kingship",
+  "manufacturer": "zeughaus",
   "slot_type": "primary",
   "hand_type": "TwoHanded",
   "weight_kg": 6.0,

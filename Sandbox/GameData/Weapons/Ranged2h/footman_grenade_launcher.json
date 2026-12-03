@@ -6,6 +6,7 @@
   "displayName": "Lanciagranate del Presidio",
   "comment": "Sbloccabile del Fante del Regno: lanciagranate. Ogni colpo e' una granata a impatto che vola in parabola (alza la mira per tirare lontano): 95 danni su 3,5 m. 3 granate nel tamburo e 12 di riserva.",
   "faction": "Kingship",
+  "manufacturer": "zeughaus",
   "allowed_units": [
     "kingship_footman"
   ],

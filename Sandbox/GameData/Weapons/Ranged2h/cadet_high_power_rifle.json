@@ -4,6 +4,7 @@
   "damage_types": {"energy": 100},
   "displayName": "Fucile a Impulsi ad Alta Potenza",
   "faction": "Kingship",
+  "manufacturer": "zeughaus",
   "slot_type": "primary",
   "hand_type": "TwoHanded",
   "weight_kg": 3.6,

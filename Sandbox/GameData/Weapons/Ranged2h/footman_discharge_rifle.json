@@ -4,6 +4,7 @@
   "damage_types": {"energy": 60, "fire": 40},
   "displayName": "Fucile al Plasma da Fanteria",
   "faction": "Kingship",
+  "manufacturer": "zeughaus",
   "slot_type": "primary",
   "hand_type": "TwoHanded",
   "weight_kg": 5.5,

@@ -4,6 +4,7 @@
 	"damage_types": {"pierce": 70, "slash": 30},
 	"displayName": "Coltello da Combattimento 1H",
 	"faction": "Kingship",
+	"manufacturer": "zeughaus",
 	"unit_restriction": "kingship_footman",
 	"is_melee": true,
 	"hand_type": "OneHanded",

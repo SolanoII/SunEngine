@@ -232,7 +232,10 @@ function metaHTML(e) {
     m.push(`<span>${esc(fmt('ai_role', e.ai_role))}</span>`, `<span>${e.point_cost} pt</span>`);
   } else {
     if (e._kind === 'armor') m.push(`<span>${esc(fmt('location', e.location))}</span>`, `<span>${num(e.weight)} kg</span>`);
-    else m.push(`<span>${HAND[e.hand_type] || ''}</span>`, `<span>${num(e.weight_kg)} kg</span>`);
+    else {
+      if (e.manufacturer) m.push(`<span class="t">${esc(mfName(e.manufacturer))}</span>`);
+      m.push(`<span>${HAND[e.hand_type] || ''}</span>`, `<span>${num(e.weight_kg)} kg</span>`);
+    }
     m.push(`<span>${e.point_cost} pt</span>`);
     if (r) m.push(`<span class="t">Grado ${ROMAN[r.tier]}</span>`);
   }
@@ -281,7 +284,7 @@ function renderList() {
   const q = $('#q').value.trim().toLowerCase();
   const s = $('#sort').value;
   let list = E.filter(e => e._cat === cat && (fac === 'all' || (e.faction || '') === fac) &&
-    (!q || (e.displayName + ' ' + e.id + ' ' + (e._who || []).map(u => u.name).join(' ')).toLowerCase().includes(q)));
+    (!q || (e.displayName + ' ' + e.id + ' ' + (e.manufacturer ? mfName(e.manufacturer) : '') + ' ' + (e._who || []).map(u => u.name).join(' ')).toLowerCase().includes(q)));
   const key = KEYS[s];
   list.sort(key ? (a, b) => key(b) - key(a) || a.displayName.localeCompare(b.displayName, 'it') : (a, b) => a.displayName.localeCompare(b.displayName, 'it'));
   $('#grid').className = 'grid' + (cat === 'armor' || cat === 'idea' ? ' compact' : '');
@@ -334,6 +337,14 @@ function damageOverviewHTML() {
     ${D.races ? `<h3 style="margin-top:18px">Difese di razza</h3><p class="comment" style="margin:0 0 6px">Su tutto il corpo, anche dove l'armatura non copre, e in più a quella dei pezzi (+ difesa, − debolezza).</p>
     <div class="tbl"><table class="dtype"><tbody>${Object.values(D.races).map(r => `<tr><td>${esc(r.name)}</td><td>${resHTML(r, r.resistances)}</td></tr>`).join('')}</tbody></table></div>` : ''}</div>`;
 }
+function mf(id) { return (LBL.manufacturers || []).find(m => m.id === id); }
+function mfName(id) { const m = mf(id); return m ? m.name : id; }
+function makersHTML() {
+  const M = LBL.manufacturers; if (!M || !M.length) return '';
+  return `<div class="box" style="margin-top:22px"><h2 class="sec">Produttori d'armi</h2>
+    <div class="tiles">${M.map(m => { const n = E.filter(e => e._kind === 'weapon' && e.manufacturer === m.id).length;
+      return `<div class="tile" style="cursor:default"><b style="font-size:22px">${esc(m.name)}</b><span>${esc(m.people)} · ${esc(m.tier)} · ${n} ${n === 1 ? 'arma' : 'armi'}</span><p class="comment" style="margin:6px 0 0;font-size:12.5px">${esc(m.desc)}</p></div>`; }).join('')}</div></div>`;
+}
 function rarityHTML() {
   const R = LBL.rarity; if (!R || !R.levels) return '';
   const KIND = { Ranged: 'Armi da fuoco', Melee: 'Armi bianche', Equipment: 'Equipaggiamento', Armor: 'Armature' };
@@ -364,6 +375,7 @@ function overview() {
       <div class="box"><h2 class="sec">Per fazione</h2><div class="tbl"><table><thead><tr><th>Fazione</th>${cats.map(([, t]) => `<th class="num">${t}</th>`).join('')}</tr></thead><tbody>${rows}</tbody></table></div></div>
       <div class="box"><h2 class="sec">Da fare</h2>${todo.map(([t, l]) => `<div class="todo"><div class="h ${l.length ? 'warn' : 'ok'}">${l.length ? '▲' : '✓'} ${t}: ${l.length}</div>${l.length ? `<div class="l">${l.map(e => esc(e.displayName)).join(', ')}</div>` : ''}</div>`).join('')}</div>
     </div>
+    ${makersHTML()}
     ${rarityHTML()}
     ${damageOverviewHTML()}
     <div class="box" style="margin-top:22px"><h2 class="sec">Unità in gioco</h2><div class="tbl"><table>
@@ -388,6 +400,7 @@ function open(id) {
     $('#sheet').hidden = false; $('#close').focus(); $('#close').onclick = close; return;
   }
   const top = [['Fazione', facName(e.faction)], ['Categoria', (TABS.find(t => t[2] === e._cat) || [])[1]]];
+  if (e.manufacturer) { const m = mf(e.manufacturer); top.push(['Produttore', m ? `${m.name} (${m.people})` : e.manufacturer]); }
   if (e.point_cost != null) top.push(['Costo in punti', e.point_cost]);
   if (e.weight_kg != null) top.push(['Peso', num(e.weight_kg) + ' kg']);
   if (e.hand_type) top.push(['Mani', HAND[e.hand_type] || e.hand_type]);
@@ -412,7 +425,7 @@ function open(id) {
     const rows = keys.filter(k => e[k] !== undefined && e[k] !== null && !(Array.isArray(e[k]) && !e[k].length)).map(k => { used.add(k); return [label(k), fmt(k, e[k])]; }).filter(x => x[1] !== '');
     if (rows.length) html += `<h3>${esc(title)}</h3>${table(rows)}`;
   }
-  const SKIP = new Set(['id', 'displayName', 'faction', 'slot_type', 'hand_type', 'weight_kg', 'point_cost', 'comment', 'allowed_units', 'unit_restriction', 'is_melee', 'repair_tags', 'projectile_length', 'projectile_width', 'loadout_version', 'weightCapacity', 'damage_pure', 'resist_pure', 'race']);
+  const SKIP = new Set(['id', 'displayName', 'faction', 'slot_type', 'hand_type', 'weight_kg', 'point_cost', 'comment', 'allowed_units', 'unit_restriction', 'is_melee', 'repair_tags', 'projectile_length', 'projectile_width', 'loadout_version', 'weightCapacity', 'damage_pure', 'resist_pure', 'race', 'manufacturer']);
   const rest = Object.keys(e).filter(k => !k.startsWith('_') && !SKIP.has(k) && !used.has(k) && (typeof e[k] !== 'object' || Array.isArray(e[k])));
   const restRows = rest.map(k => [label(k), fmt(k, e[k])]).filter(x => x[1] !== '');
   if (restRows.length) html += `<h3>Altro</h3>${table(restRows)}`;
