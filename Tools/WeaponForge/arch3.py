@@ -1051,26 +1051,48 @@ def impulse_standard(B, lay, st, rng, hotshot=False, precision=False):
     B.add(tube([(0, bot - 0.002, zf + 0.06), (0, bot - 0.012, zf + 0.064), (0, bot - 0.012, zf + 0.076), (0, bot - 0.002, zf + 0.08)], 0.0018, segs=6), 'bare')
     B.add(tube([(0, yb1 + 0.004, zb - 0.04), (0, yb1 - 0.006, zb - 0.036), (0, yb1 - 0.006, zb - 0.024), (0, yb1 + 0.004, zb - 0.02)], 0.0018, segs=6), 'bare')
     if precision:
-        # ------------------------------------------------------------------ prolunga di canna larga a focalizzatori
-        L = 0.3
+        # ------------------------------------------------------------------ prolunga lunga da tiratore: camicia forata, anelli, testa
+        L = 0.5
         ze = zm - L
         tr = 0.016
-        B.add(lathe([(ze + 0.004, tr), (zm + 0.014, tr)], 'z', 24, (0, bore, 0)), 'blued')                       # tubo
-        n = 7
-        for k in range(n):   # anelli focalizzatori, un po' piu' piccoli verso la punta
-            z = zm - 0.03 - k * (L - 0.07) / (n - 1)
-            r = 0.026 - k * 0.0008
-            B.add(lathe([(z - 0.008, r * 0.85), (z - 0.005, r), (z + 0.005, r), (z + 0.008, r * 0.85)], 'z', 28, (0, bore, 0)), 'parkerized')
-            B.add(lathe([(z - 0.0018, r + 0.0007), (z + 0.0018, r + 0.0007)], 'z', 28, (0, bore, 0)), 'glow')
-        for s_ in (1, -1):   # costole lungo la prolunga
-            B.add(box((s_ * (tr + 0.002), bore, (ze + zm) / 2 + 0.01), (0.004, 0.006, L - 0.04), 0.001), 'parkerized')
-        B.add(box((0, bore + tr + 0.002, (ze + zm) / 2 + 0.01), (0.006, 0.004, L - 0.04), 0.001), 'parkerized')
+        B.add(lathe([(ze + 0.004, tr * 0.9), (zm + 0.014, tr)], 'z', 24, (0, bore, 0)), 'blued')                  # tubo, appena rastremato
         B.add(lathe([(zm - 0.004, 0.019), (zm + 0.024, 0.019)], 'z', 24, (0, bore, 0)), 'parkerized')            # manicotto d'attacco
         band(B, zm + 0.01, bore, 0.022, 0.022, 0.012, 'parkerized')
-        B.add(lathe([(ze - 0.008, 0.013), (ze, 0.022), (ze + 0.026, 0.022), (ze + 0.032, 0.017)], 'z', 28, (0, bore, 0)), 'parkerized')   # testa
-        B.add(cyl((0, bore, ze - 0.006), 0.011, 0.004, 'z', 20), 'glow')                                        # lente
-        B.add(box((0, bore + 0.028, ze + 0.016), (0.004, 0.016, 0.006), 0.0006), 'parkerized')                 # mirino in punta
-        B.muzzle = (0.0, bore, ze - 0.008)
+        # camicia forata vicino al corpo (prima meta'), con le feritoie lunghe
+        jz0, jz1 = zm - 0.2, zm - 0.006
+        jr = 0.023
+        jk = lathe([(jz0 - 0.008, jr * 0.8), (jz0, jr), (jz1, jr)], 'z', 28)
+        cc = [cyl((0, 0, (jz0 + jz1) / 2), jr - 0.003, 1.0, 'z', 28)]
+        for k in range(3):
+            zc = jz0 + 0.035 + k * 0.06
+            for a in (math.pi / 2, math.pi / 2 + 1.2, math.pi / 2 - 1.2, -math.pi / 2 + 0.6, -math.pi / 2 - 0.6):
+                c = transform(cyl((0, 0, 0), 0.0045, 0.03, 'x', 12), Matrix.Diagonal((1, 1, 4.6, 1)))
+                transform(c, Matrix.Rotation(a, 4, 'Z') @ Matrix.Translation((jr, 0, zc)))
+                cc.append(c)
+        B.add(translate(boolean_bm(jk, cc), (0, bore, 0)), 'parkerized')
+        B.add(lathe([(jz0 + 0.01, tr + 0.002), (jz1, tr + 0.002)], 'z', 24, (0, bore, 0)), 'glow')               # bobina accesa sotto la camicia
+        for z in (jz0 + 0.004, jz1 - 0.01):
+            band(B, z, bore, jr + 0.003, jr + 0.003, 0.01, 'parkerized')
+        # fila di anelli dissipatori (seconda meta')
+        n = 8
+        for k in range(n):
+            z = jz0 - 0.03 - k * (jz0 - 0.06 - (ze + 0.05)) / (n - 1)
+            r = 0.022 - k * 0.0006
+            B.add(lathe([(z - 0.006, r * 0.8), (z - 0.004, r), (z + 0.004, r), (z + 0.006, r * 0.8)], 'z', 28, (0, bore, 0)), 'parkerized')
+        for s_ in (1, -1):   # tiranti fra la camicia e la testa
+            B.add(box((s_ * (tr + 0.003), bore, (ze + jz0) / 2), (0.003, 0.005, jz0 - ze - 0.03), 0.0008), 'parkerized')
+        B.add(box((0, bore + tr + 0.003, (ze + jz0) / 2), (0.005, 0.003, jz0 - ze - 0.03), 0.0008), 'parkerized')
+        # testa: spegnifiamma a tronco di cono con le feritoie e la lente
+        hd = lathe([(ze - 0.012, 0.012), (ze - 0.004, 0.02), (ze + 0.04, 0.02), (ze + 0.048, 0.015)], 'z', 28)
+        hc = [cyl((0, 0, ze), 0.009, 0.2, 'z', 18)]
+        for a in range(6):
+            c = transform(cyl((0, 0, 0), 0.003, 0.03, 'x', 10), Matrix.Diagonal((1, 1, 3.5, 1)))
+            transform(c, Matrix.Rotation(a * math.pi / 3, 4, 'Z') @ Matrix.Translation((0.02, 0, ze + 0.018)))
+            hc.append(c)
+        B.add(translate(boolean_bm(hd, hc), (0, bore, 0)), 'parkerized')
+        B.add(lathe([(ze - 0.004, 0.012), (ze + 0.04, 0.012)], 'z', 20, (0, bore, 0)), 'glow')
+        B.add(box((0, bore + 0.026, ze + 0.03), (0.004, 0.016, 0.006), 0.0006), 'parkerized')                 # mirino in punta
+        B.muzzle = (0.0, bore, ze - 0.012)
         # ------------------------------------------------------------------ cannocchiale sopra il cavo
         sy = top + 0.062
         B.top = top + 0.018
