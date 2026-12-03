@@ -2045,3 +2045,237 @@ def fuel_pack(B, lay, st, rng):
     B.add(cyl((xt + 0.033, ry, 0.012), 0.013, 0.001, 'x', 24), 'glass')
     B.add(lathe([(-0.02, 0.0), (-0.016, 0.013), (0.012, 0.013), (0.016, 0.0)], 'z', 18, (xt, ry - 0.005, -0.045)), 'brass')   # attacco del tubo
     _ribbed_hose(B, smooth_path([(xt, ry - 0.005, -0.06), (xt + 0.01, ry - 0.03, -0.09), (xt + 0.03, ry - 0.08, -0.1), (xt + 0.05, ry - 0.12, -0.08)], 6), 0.011, 'rubber', step=0.011)
+
+
+def _gl_round(B, x, y, z, axis='z', r=0.019, L=0.05):
+    """granata da 40 mm: bossolo d'ottone, ogiva verde oliva con la fascia gialla"""
+    if axis == 'z':
+        B.add(lathe([(z, r), (z + L * 0.45, r)], 'z', 18, (x, y, 0)), 'brass')
+        B.add(lathe([(z - L * 0.5, 0.0), (z - L * 0.42, r * 0.7), (z - L * 0.2, r * 0.98), (z, r * 0.98)], 'z', 18, (x, y, 0)), 'paint_k')
+        B.add(lathe([(z - L * 0.12, r), (z - L * 0.06, r)], 'z', 18, (x, y, 0)), 'hazard')
+
+
+def _gl_barrel(B, zm, z1, bore, r, met, bar, sight=True):
+    """canna larga da 40 mm con la bocca svasata, fori di sfiato e mirino a ribalta"""
+    b = lathe([(zm, r * 1.12), (zm + 0.012, r * 1.12), (zm + 0.016, r), (z1, r)], 'z', 32)
+    b = boolean_bm(b, [cyl((0, 0, zm), r - 0.004, 0.6, 'z', 28)])
+    B.add(translate(b, (0, bore, 0)), bar)
+    B.add(cyl((0, bore, zm + 0.04), r - 0.004, 0.002, 'z', 24), 'blued')
+    for k in range(4):
+        B.add(cyl((r * 0.98 * math.cos(k * math.pi / 2 + math.pi / 4), bore + r * 0.98 * math.sin(k * math.pi / 2 + math.pi / 4), zm + 0.03), 0.0035, 0.004, 'z', 10), 'blued')
+    if sight:   # mirino a ribalta (scala) sul dorso
+        sz = zm + 0.11
+        B.add(box((0, bore + r + 0.004, sz), (0.022, 0.008, 0.02), 0.002), met)
+        for s in (1, -1):
+            B.add(box((s * 0.008, bore + r + 0.035, sz - 0.004), (0.003, 0.06, 0.004), 0.0006), met)
+        B.add(box((0, bore + r + 0.064, sz - 0.004), (0.019, 0.004, 0.004), 0.0006), met)
+        B.add(box((0, bore + r + 0.045, sz - 0.004), (0.019, 0.003, 0.003), 0.0), met)
+        B.add(box((0, bore + r + 0.006, zm + 0.008), (0.005, 0.012, 0.006), 0.0006), met)   # palo in punta
+
+
+def gl_single(B, lay, st, rng):
+    """Lanciagranate Standard Singolo (Zeughaus). Disegno proprio da idee generali dei lanciagranate a canna basculante:
+    canna larga sotto la quale sta l'astina, castello squadrato con la leva d'apertura e la cerniera, mirino a scala,
+    calcio pieno sagomato con il calciolo di gomma, ponticello largo per i guanti."""
+    B.bore = bore = lay.bore
+    gR = lay.gR
+    gL = lay.gL if lay.gL is not None else gR + np.array([0, 0.0, -0.3])
+    gz, gy = float(gR[2]), float(gR[1])
+    zl = float(gL[2])
+    zm = float(lay.front)
+    zb = gz + 0.34
+    B.muzzle = (0.0, bore, zm)
+    met, paint, bar = 'parkerized', 'paint_k', 'blued'
+    r = 0.026
+    W = 0.05
+    top, bot = bore + r + 0.004, bore - r - 0.02
+    zr1, zr0 = gz - 0.12, gz + 0.04
+    _gl_barrel(B, zm, zr1 + 0.005, bore, r, met, bar)
+    # astina sotto la canna
+    hz0, hz1 = zm + 0.12, zr1
+    B.add(P([(hz0, bore - r * 0.2), (hz0 + 0.012, bore - r - 0.016), (hz1, bore - r - 0.018), (hz1, bore - r * 0.2)], W - 0.004, 0.004, 3), paint)
+    for z in np.arange(hz0 + 0.03, hz1 - 0.01, 0.022):
+        B.add(box((0, bore - r - 0.019, z), (W - 0.008, 0.004, 0.008), 0.0012), 'rubber')
+    # castello: cerniera davanti, leva d'apertura sul dorso
+    B.add(P([(zr1, bot + 0.006), (zr1, top), (zr0 - 0.01, top), (zr0, top - 0.012), (zr0, bot), (zr1 + 0.01, bot)], W, 0.003, 2), met)
+    B.add(cyl((0, bore - r - 0.008, zr1 + 0.012), 0.009, W + 0.008, 'x', 18, 0.001), 'bare')
+    B.add(P([(zr0 - 0.06, top), (zr0 - 0.02, top + 0.012), (zr0 - 0.005, top + 0.012), (zr0 - 0.01, top)], 0.012, 0.002, 2), 'bare')
+    for s in (1, -1):
+        screws(B, [(s * W / 2, y, z) for y in (top - 0.008, bot + 0.008) for z in (zr1 + 0.03, zr0 - 0.014)], 0.003, s)
+        B.add(box((s * (W / 2 + 0.001), bore, gz - 0.06), (0.003, 0.012, 0.02), 0.0006), 'hazard')
+    B.add(box((W / 2 + 0.001, top - 0.014, zr1 + 0.07), (0.002, 0.01, 0.04), 0.0006), 'brass')
+    # impugnatura (piena, a pistola dentro il calcio) e ponticello largo
+    trigger_guard(B, gz - 0.05, bot, 1.2, met)
+    # calcio pieno sagomato
+    y0 = top - 0.006
+    stk = [(zr0 - 0.004, y0), (zb - 0.02, y0 - 0.016), (zb, y0 - 0.02), (zb, bot - 0.1), (zb - 0.03, bot - 0.1), (gz + 0.14, bot - 0.06),
+           (gz + 0.07, bot - 0.075), (gz + 0.03, bot - 0.075), (gz + 0.01, bot - 0.02), (zr0 - 0.004, bot)]
+    B.add(P(stk, 0.044, 0.012, 4), paint)
+    B.add(box((0, (y0 - 0.02 + bot - 0.1) / 2, zb + 0.008), (0.048, y0 - bot + 0.08, 0.016), 0.005), 'rubber')
+    for s in (1, -1):
+        B.add(P([(gz + 0.01, bot - 0.025), (gz + 0.03, bot - 0.07), (gz + 0.065, bot - 0.07), (gz + 0.055, bot - 0.02)], 0.002, 0.0005, 1, s * 0.0225), 'rubber')
+    _gl_round(B, 0.0, bore, zr1 - 0.005)   # granata in canna (si vede dalla culatta)
+
+
+def gl_auto(B, lay, st, rng):
+    """Lanciagranate Standard Automatico (Zeughaus). Disegno proprio da idee generali dei lanciagranate a tamburo:
+    tamburo rotante da 6 a costole fra due telai, canna larga con il manicotto, castello alto con la guida e il mirino
+    a scala, impugnatura anteriore, calcio a telaio ripiegabile."""
+    B.bore = bore = lay.bore
+    gR = lay.gR
+    gL = lay.gL if lay.gL is not None else gR + np.array([0, 0.0, -0.3])
+    gz, gy = float(gR[2]), float(gR[1])
+    zl = float(gL[2])
+    zm = float(lay.front)
+    zb = gz + 0.3
+    B.muzzle = (0.0, bore, zm)
+    met, paint, bar = 'parkerized', 'paint_k', 'blued'
+    r = 0.026
+    W = 0.05
+    top = bore + r + 0.01
+    bot = bore - 0.04
+    # tamburo rotante: asse sotto la canna
+    dz0, dz1 = gz - 0.21, gz - 0.07
+    dy = bore - 0.038
+    dr = 0.064
+    drum = lathe([(dz0, dr * 0.9), (dz0 + 0.008, dr), (dz1 - 0.008, dr), (dz1, dr * 0.9)], 'z', 36)
+    dc = []
+    for k in range(6):   # scanalature fra le camere
+        a = k * math.pi / 3
+        dc.append(transform(cyl((0, 0, (dz0 + dz1) / 2), 0.016, dz1 - dz0 - 0.03, 'z', 16), Matrix.Translation((math.cos(a + math.pi / 6) * dr * 1.08, math.sin(a + math.pi / 6) * dr * 1.08, 0))))
+    B.add(translate(boolean_bm(drum, dc), (0, dy, 0)), paint)
+    for z in (dz0 + 0.012, dz1 - 0.012):
+        B.add(lathe([(z - 0.004, dr + 0.002), (z + 0.004, dr + 0.002)], 'z', 36, (0, dy, 0)), met)
+    B.add(lathe([(dz0 - 0.03, 0.012), (dz1 + 0.01, 0.012)], 'z', 16, (0, dy, 0)), 'bare')     # perno
+    # telai davanti e dietro il tamburo, uniti dal ponte superiore
+    for z in (dz0 - 0.012, dz1 + 0.012):
+        B.add(box((0, (top + dy - dr) / 2, z), (W + 0.006, top - dy + dr, 0.024), 0.004), met)
+    B.add(box((0, top - 0.006, (dz0 + dz1) / 2), (W - 0.01, 0.014, dz1 - dz0 + 0.03), 0.003), met)
+    for z in np.arange(dz0 - 0.02, dz1 + 0.06, 0.01):
+        B.add(box((0, top + 0.004, z), (0.024, 0.006, 0.0045), 0.0006), met)
+    for s in (1, -1):
+        screws(B, [(s * (W / 2 + 0.003), y, z) for y in (top - 0.01, dy - dr + 0.012) for z in (dz0 - 0.012, dz1 + 0.012)], 0.003, s)
+    # canna con manicotto
+    _gl_barrel(B, zm, dz0 - 0.02, bore, r, met, bar)
+    B.add(lathe([(zm + 0.09, r + 0.006), (dz0 - 0.024, r + 0.006)], 'z', 28, (0, bore, 0)), paint)
+    for z in np.arange(zm + 0.1, dz0 - 0.03, 0.02):
+        B.add(lathe([(z - 0.003, r + 0.008), (z + 0.003, r + 0.008)], 'z', 28, (0, bore, 0)), met)
+    # impugnatura anteriore sotto la canna
+    B.add(box((0, bore - r - 0.01, zl), (0.028, 0.016, 0.05), 0.003), met)
+    B.add(transform(box((0, 0, 0), (0.028, 0.085, 0.034), 0.005), Matrix.Translation((0, bore - r - 0.055, zl + 0.006)) @ Matrix.Rotation(math.radians(-10), 4, 'X')), 'rubber')
+    # castello dietro il tamburo, impugnatura, ponticello
+    zr0 = gz + 0.05
+    B.add(P([(dz1 + 0.012, bot), (dz1 + 0.012, top), (zr0 - 0.01, top), (zr0, top - 0.012), (zr0, bot + 0.01), (zr0 - 0.01, bot)], W, 0.003, 2), paint)
+    B.add(box((W / 2 + 0.001, bore, gz - 0.035), (0.003, 0.012, 0.02), 0.0006), 'hazard')
+    grip(B, gz, gy, bot, 1.0, 'rubber', 0.3, None, True)
+    trigger_guard(B, gz - 0.045, bot, 1.0, met)
+    # mirino a scala sul ponte
+    sz = dz1 - 0.01
+    for s in (1, -1):
+        B.add(box((s * 0.008, top + 0.04, sz), (0.003, 0.06, 0.004), 0.0006), met)
+    B.add(box((0, top + 0.07, sz), (0.019, 0.004, 0.004), 0.0006), met)
+    # calcio a telaio su due tubi
+    y0, y1 = top - 0.012, bot - 0.05
+    for y in (y0 - 0.006, bot + 0.008):
+        B.add(lathe([(zr0, 0.008), (zb - 0.03, 0.008)], 'z', 14, (0, y, 0)), met)
+    B.add(P([(zb - 0.04, y0 + 0.004), (zb, y0), (zb, y1), (zb - 0.03, y1), (zb - 0.04, bot - 0.01)], 0.04, 0.005, 2), paint)
+    B.add(box((0, (y0 + y1) / 2, zb + 0.006), (0.044, y0 - y1 + 0.004, 0.012), 0.004), 'rubber')
+
+
+def gl_heavy(B, lay, st, rng):
+    """Lanciagranate Standard Pesante (Zeughaus). Disegno proprio da idee generali dei lanciagranate automatici
+    d'appoggio: castello lungo e squadrato con il coperchio d'alimentazione, il nastro di granate che sale dal
+    tamburo da 12 sotto, canna lunga con lo spegnifiamma e il manicotto di raffreddamento, maniglia di trasporto,
+    impugnatura anteriore, calcio corto squadrato."""
+    B.bore = bore = lay.bore
+    gR = lay.gR
+    gL = lay.gL if lay.gL is not None else gR + np.array([0, 0.0, -0.3])
+    gz, gy = float(gR[2]), float(gR[1])
+    zl = float(gL[2])
+    zm = float(lay.front) - 0.22
+    zb = gz + 0.26
+    B.muzzle = (0.0, bore, zm)
+    met, paint, bar = 'parkerized', 'paint_k', 'blued'
+    r = 0.024
+    W = 0.07
+    top, bot = bore + 0.05, bore - 0.045
+    zr1, zr0 = gz - 0.27, gz + 0.06
+    # castello lungo
+    rec = P([(zr1, bot + 0.01), (zr1, top - 0.012), (zr1 + 0.014, top), (zr0 - 0.014, top), (zr0, top - 0.016), (zr0, bot + 0.01), (zr0 - 0.016, bot), (zr1 + 0.012, bot)], W, 0.004, 2)
+    rec = boolean_bm(rec, [box((-W / 2, bore + 0.01, zr1 + 0.16), (0.014, 0.03, 0.08), 0.002)])        # finestra d'espulsione
+    B.add(rec, paint)
+    B.add(box((-W / 2 + 0.004, bore + 0.01, zr1 + 0.16), (0.006, 0.026, 0.076), 0.001), 'bare')
+    for s in (1, -1):
+        B.add(box((s * (W / 2 + 0.002), bot + 0.02, (zr1 + zr0) / 2), (0.004, 0.012, zr0 - zr1 - 0.04), 0.001), met)
+        screws(B, [(s * W / 2, y, z) for y in (top - 0.01, bot + 0.01) for z in (zr1 + 0.02, zr1 + 0.12, zr0 - 0.02)], 0.0034, s)
+    # coperchio d'alimentazione a costole e cerniera
+    cz0, cz1 = zr1 + 0.06, zr1 + 0.22
+    B.add(P([(cz0, top), (cz0 + 0.012, top + 0.02), (cz1 - 0.01, top + 0.02), (cz1, top + 0.01), (cz1, top)], W - 0.006, 0.003, 2), met)
+    for z in np.arange(cz0 + 0.02, cz1 - 0.01, 0.018):
+        B.add(box((0, top + 0.022, z), (W * 0.7, 0.004, 0.006), 0.001), met)
+    B.add(lathe([(-W / 2, 0.007), (W / 2, 0.007)], 'x', 14, (0, top + 0.008, cz1 + 0.004)), 'bare')
+    # leva d'armamento ad arco sul fianco sinistro
+    arc = []
+    for t in np.linspace(0, 1, 12):
+        a = math.pi * (0.15 + 0.6 * t)
+        arc.append((-W / 2 - 0.01, bore + 0.05 * math.sin(a) - 0.01, zr1 + 0.25 + 0.05 * math.cos(a)))
+    B.add(tube(arc, 0.005, segs=8), met)
+    # maniglia di trasporto
+    hz0, hz1 = zr1 + 0.03, zr1 + 0.24
+    B.add(tube([(0, top + 0.022, hz0), (0, top + 0.07, hz0 + 0.02), (0, top + 0.075, (hz0 + hz1) / 2), (0, top + 0.07, hz1 - 0.02), (0, top + 0.022, hz1)], 0.006, segs=10), met)
+    B.add(lathe([(hz0 + 0.04, 0.011), (hz1 - 0.04, 0.011)], 'z', 16, (0, top + 0.075, 0)), 'rubber')
+    # canna lunga, manicotto di raffreddamento, spegnifiamma
+    B.add(lathe([(zm + 0.05, r), (zr1 + 0.004, r)], 'z', 28, (0, bore, 0)), bar)
+    jz0, jz1 = zr1 - 0.24, zr1 + 0.002
+    B.add(lathe([(jz0 - 0.01, r * 1.2), (jz0, r * 1.45), (jz1, r * 1.45)], 'z', 28, (0, bore, 0)), paint)
+    for z in np.arange(jz0 + 0.015, jz1 - 0.008, 0.02):
+        B.add(lathe([(z - 0.004, r * 1.52), (z + 0.004, r * 1.52)], 'z', 28, (0, bore, 0)), met)
+    fh = lathe([(zm, r * 1.3), (zm + 0.006, r * 1.35), (zm + 0.05, r * 1.35), (zm + 0.056, r * 1.05)], 'z', 28)
+    fc = [cyl((0, 0, zm), r - 0.004, 0.3, 'z', 24)]
+    for a in range(6):
+        fc.append(transform(box((0, 0, 0), (0.006, 0.05, 0.03)), Matrix.Rotation(a * math.pi / 3, 4, 'Z') @ Matrix.Translation((0, 0.03, zm + 0.024))))
+    B.add(translate(boolean_bm(fh, fc), (0, bore, 0)), bar)
+    B.add(box((0, bore + r * 1.45 + 0.012, jz0 + 0.02), (0.006, 0.022, 0.008), 0.0008), met)                       # mirino
+    # caricatore rettangolare da 12 sul fianco destro, sotto la canna: piastra verde con le asole
+    bz0, bz1 = zr1 - 0.06, zr1 + 0.13
+    bx = W / 2 + 0.035
+    by0, by1 = bore - 0.028, bot - 0.17
+    bw = 0.06
+    box_ = box((bx, (by0 + by1) / 2, (bz0 + bz1) / 2), (bw, by0 - by1, bz1 - bz0), 0.004)
+    cuts = [box((bx, by0, (bz0 + bz1) / 2), (bw - 0.012, 0.04, bz1 - bz0 - 0.03), 0.002)]          # bocca in alto
+    for k, z in enumerate((bz0 + 0.04, (bz0 + bz1) / 2, bz1 - 0.04)):                            # asole a buco di serratura
+        yk = by1 + 0.06
+        cuts.append(cyl((bx + bw / 2, yk, z), 0.009, 0.02, 'x', 16))
+        cuts.append(box((bx + bw / 2, yk - 0.014, z), (0.02, 0.022, 0.007), 0.001))
+    cuts.append(box((bx + bw / 2, by1, (bz0 + bz1) / 2 + 0.02), (0.02, 0.03, 0.012), 0.002))       # tacca in basso
+    B.add(boolean_bm(box_, cuts), paint)
+    B.add(box((bx, by1 + 0.004, (bz0 + bz1) / 2), (bw + 0.006, 0.008, bz1 - bz0 + 0.006), 0.002), met)   # fondello
+    B.add(box((bx - bw / 2 - 0.003, by0 - 0.03, (bz0 + bz1) / 2), (0.006, 0.05, bz1 - bz0 - 0.04), 0.002), met)
+    for s_ in (bz0 + 0.008, bz1 - 0.008):   # guide delle granate fra caricatore e castello
+        B.add(box((bx, by0 + 0.035, s_), (bw - 0.01, 0.07, 0.006), 0.001), met)   # attacco al castello
+    # granate che salgono dalla bocca del caricatore ed entrano nel castello
+    for k in range(2):
+        _gl_round(B, bx - 0.004, bore + 0.03 - k * 0.04, zr1 + 0.03, 'z', 0.018, 0.055)
+    B.add(box((W / 2 + 0.008, bore + 0.012, zr1 + 0.03), (0.016, 0.05, 0.07), 0.002), met)        # finestra d'alimentazione
+    # leva di sgancio ad arco sul fianco del caricatore
+    B.add(tube([(bx + bw / 2 + 0.004, bore - 0.02, bz1 - 0.01), (bx + bw / 2 + 0.012, bore - 0.04, bz1 + 0.04), (W / 2 + 0.01, bot - 0.02, zr1 + 0.2)], 0.004, segs=8), met)
+    # impugnatura anteriore sotto il manicotto
+    B.add(box((0, bore - r * 1.45 - 0.008, zl), (0.03, 0.016, 0.05), 0.003), met)
+    B.add(transform(box((0, 0, 0), (0.028, 0.09, 0.034), 0.005), Matrix.Translation((0, bore - r * 1.45 - 0.055, zl + 0.006)) @ Matrix.Rotation(math.radians(-10), 4, 'X')), 'rubber')
+    # impugnatura, ponticello
+    grip(B, gz, gy, bot, 1.1, 'rubber', 0.3, None, True)
+    trigger_guard(B, gz - 0.045, bot, 1.1, met)
+    # telaio dietro il castello con l'impugnatura dall'alto, inclinata all'indietro
+    pz = zr0 + 0.06
+    B.add(box((0, bot + 0.01, zr0 + 0.03), (W - 0.014, 0.012, 0.07), 0.002), met)                    # traversa bassa
+    B.add(tube([(0, bot + 0.01, zr0 + 0.06), (0, top - 0.004, pz), (0, top + 0.05, pz + 0.01)], 0.007, segs=10), met)   # montante
+    B.add(tube([(0, top - 0.01, zr0), (0, top + 0.05, pz + 0.01)], 0.006, segs=10), met)
+    h0 = (0, top + 0.05, pz + 0.01); h1 = (0, top + 0.13, pz + 0.07)
+    B.add(tube([h0, h1], 0.016, segs=16), 'rubber')
+    for k in range(6):
+        t_ = 0.12 + k * 0.15
+        B.add(tube([tuple(np.add(h0, np.multiply(np.subtract(h1, h0), t_ - 0.02))), tuple(np.add(h0, np.multiply(np.subtract(h1, h0), t_ + 0.02)))], 0.0175, segs=16), 'rubber')
+    B.add(cyl(h1, 0.018, 0.008, 'z', 16), met)
+    B.add(box((0, top + 0.016, zr0 - 0.01), (0.02, 0.012, 0.012), 0.002), met)
+    # mirino a ritto sul dorso
+    B.add(box((0, top + 0.05, zr1 + 0.26), (0.016, 0.07, 0.014), 0.002), 'bare')

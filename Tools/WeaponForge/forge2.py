@@ -63,6 +63,9 @@ def archetype(wid, style):
     if has('footman_flamer_heavy'): return arch3.flamer_heavy, {}
     if has('footman_flamer'): return arch3.flamer_light, {}
     if has('flamer'): return A.flamer, {}
+    if has('footman_grenade_launcher_heavy'): return arch3.gl_heavy, {}
+    if has('footman_grenade_launcher_auto'): return arch3.gl_auto, {}
+    if has('footman_grenade_launcher'): return arch3.gl_single, {}
     if has('grenade_launcher'): return A.launcher, {'kind': 'grenade'}
     if has('rocket'): return A.launcher, {'kind': 'rocket'}
     if has('blunderbuss'): return A.blunderbuss, {}

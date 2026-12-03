@@ -385,5 +385,6 @@
   "auto_rifle_standard": "footman_auto_rifle",
   "impulse_rifle_aurel": "impulse_rifle_standard",
   "plasma_rifle_standard": "footman_discharge_rifle",
-  "levy_auto_rifle": "footman_auto_rifle"
+  "levy_auto_rifle": "footman_auto_rifle",
+  "flamer_standard": "footman_flamer"
 }

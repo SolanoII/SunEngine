@@ -707,9 +707,9 @@ ITEM_ARCH = {
     'defender_heavy_round_rifle': 'heavy_rifle', 'explorer_heavy_round_rifle': 'heavy_rifle', 'heavy_round_rifle_ordo': 'heavy_rifle',
     'defender_heavy_round_mg': 'heavy_mg', 'explorer_heavy_round_mg': 'heavy_mg', 'heavy_machinegun_standard': 'mg',
     'gunner_crude_rifle': 'crude_gun', 'gunner_heavy_crude_gun': 'heavy_crude_gun', 'tusker_heavy_crude_gun': 'heavy_crude_gun',
-    'flamer_standard': 'flamer', 'footman_flamer': 'flamer', 'footman_flamer_heavy': 'flamer', 'footman_discharge_rifle': 'plasma',
+    'footman_flamer': 'flamer', 'footman_flamer_heavy': 'flamer', 'footman_discharge_rifle': 'plasma',
     'raider_discharge_rifle': 'plasma', 'footman_fusion_rifle': 'fusion',
-    'footman_grenade_launcher': 'grenade_launcher', 'gunner_rocket_launcher': 'rocket_launcher',
+    'footman_grenade_launcher': 'grenade_launcher', 'footman_grenade_launcher_auto': 'grenade_launcher', 'footman_grenade_launcher_heavy': 'grenade_launcher', 'gunner_rocket_launcher': 'rocket_launcher',
     'levy_impulse_cannon': 'turret',
     # armi bianche
     'candidate_toothsword': 'toothsword_2h', 'meatshield_pike': 'pike', 'tusker_heavy_cleaver': 'heavy_cleaver',

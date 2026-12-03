@@ -10268,7 +10268,9 @@ namespace SunEngine {
             else if (r < 0.28f) tryUpgrade(1.0f, u.primaryWeaponId, "footman_discharge_rifle");
             else if (r < 0.36f) tryUpgrade(1.0f, u.primaryWeaponId, "footman_fusion_rifle");
             else if (r < 0.44f) tryUpgrade(1.0f, u.primaryWeaponId, "footman_precision_rifle");
-            else if (r < 0.52f) tryUpgrade(1.0f, u.primaryWeaponId, "footman_grenade_launcher");
+            else if (r < 0.47f) tryUpgrade(1.0f, u.primaryWeaponId, "footman_grenade_launcher");
+            else if (r < 0.50f) tryUpgrade(1.0f, u.primaryWeaponId, "footman_grenade_launcher_auto");
+            else if (r < 0.52f) tryUpgrade(1.0f, u.primaryWeaponId, "footman_grenade_launcher_heavy");
             else if (r < 0.60f) tryUpgrade(1.0f, u.primaryWeaponId, "auto_rifle_mg");            // Heavy MG-84
             tryUpgrade(0.25f, u.meleeWeaponId, "footman_toothsword");
             tryUpgrade(0.25f, u.equipmentSlots[1], "footman_field_radio");

@@ -375,13 +375,35 @@
         {
           "id": "kg_footman_item_grenade_launcher",
           "item": "footman_grenade_launcher",
-          "name": "Lanciagranate",
+          "name": "Lanciagranate Standard Singolo",
           "tier": 3,
           "col": 3,
           "row": 12,
           "parent": "kg_footman",
           "research_cost": 30000,
           "purchase_cost": 55000
+        },
+        {
+          "id": "kg_footman_item_grenade_launcher_auto",
+          "item": "footman_grenade_launcher_auto",
+          "name": "Lanciagranate Standard Automatico",
+          "tier": 3,
+          "col": 3,
+          "row": 20,
+          "parent": "kg_footman",
+          "research_cost": 40000,
+          "purchase_cost": 70000
+        },
+        {
+          "id": "kg_footman_item_grenade_launcher_heavy",
+          "item": "footman_grenade_launcher_heavy",
+          "name": "Lanciagranate Standard Pesante",
+          "tier": 3,
+          "col": 3,
+          "row": 21,
+          "parent": "kg_footman",
+          "research_cost": 50000,
+          "purchase_cost": 85000
         },
         {
           "id": "kg_footman_item_flamer",
