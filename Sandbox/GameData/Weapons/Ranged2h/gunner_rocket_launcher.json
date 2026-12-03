@@ -11,6 +11,7 @@
   ],
   "slot_type": "primary",
   "hand_type": "TwoHanded",
+  "hold": "shoulder",
   "weight_kg": 9.0,
   "point_cost": 10,
   "has_scope": false,

@@ -304,6 +304,8 @@ def forge_one(path, size_px, preview_dir):
     fn(B, lay, style, rng, **kw)
     if getattr(B, 'muzzle', None) is not None:   # la canna vera e' lunga quanto deve: il gioco spara dalla bocca nuova
         j.setdefault('anchors', {})['muzzle'] = [round(float(v), 4) for v in B.muzzle]
+        for attr, key in (('grip_r', 'grip_right'), ('grip_l', 'grip_left')):   # prese spostate dal modello (es. impugnature dall'alto)
+            if getattr(B, attr, None) is not None: j['anchors'][key] = [round(float(v), 4) for v in getattr(B, attr)]
         with open(path, 'w', encoding='utf-8') as f: json.dump(j, f, indent=2, ensure_ascii=False)
     has_action = any(a_ for _, _, a_ in B.parts)
     if has_action or 'action' in j:   # parte mobile (pompa): corsa verso il calcio, letta dal gioco

@@ -258,6 +258,7 @@ namespace SunEngine {
                 bp.beam_ammo_per_sec = j.value("beam_ammo_per_sec", 0.0f);
                 bp.reload_single = j.value("reload_single", false);
                 bp.back_pack = j.value("back_pack", std::string());
+                bp.hold_style = j.value("hold", std::string());
                 bp.damage_falloff_start = j.value("damage_falloff_start", 0.0f);
                 bp.damage_falloff_end = j.value("damage_falloff_end", 0.0f);
 

@@ -2185,13 +2185,11 @@ def gl_auto(B, lay, st, rng):
 def gl_heavy(B, lay, st, rng):
     """Lanciagranate Standard Pesante (Zeughaus). Disegno proprio da idee generali dei lanciagranate automatici
     d'appoggio: castello lungo e squadrato con il coperchio d'alimentazione, il nastro di granate che sale dal
-    tamburo da 12 sotto, canna lunga con lo spegnifiamma e il manicotto di raffreddamento, maniglia di trasporto,
-    impugnatura anteriore, calcio corto squadrato."""
+    caricatore rettangolare da 12 sul fianco, canna con lo spegnifiamma e il manicotto di raffreddamento. Si porta
+    all'anca: impugnatura dall'alto dietro (mano destra, leva di sparo) e maniglia dall'alto sopra il manicotto
+    (mano sinistra); le due prese le scrive la forgia nel modello a blocchi."""
     B.bore = bore = lay.bore
-    gR = lay.gR
-    gL = lay.gL if lay.gL is not None else gR + np.array([0, 0.0, -0.3])
-    gz, gy = float(gR[2]), float(gR[1])
-    zl = float(gL[2])
+    gz, gy = 0.12, -0.09                      # fisso: le prese le riscrive la forgia (impugnature dall'alto)
     zm = gz - 0.8                             # fisso: la forgia riscrive la bocca nel modello a blocchi
     zb = gz + 0.26
     B.muzzle = (0.0, bore, zm)
@@ -2226,10 +2224,6 @@ def gl_heavy(B, lay, st, rng):
         a = math.pi * (0.15 + 0.6 * t)
         arc.append((-W / 2 - 0.01, bore + 0.05 * math.sin(a) - 0.01, zr1 + 0.25 + 0.05 * math.cos(a)))
     B.add(tube(arc, 0.005, segs=8), met)
-    # maniglia di trasporto
-    hz0, hz1 = zr1 + 0.03, zr1 + 0.24
-    B.add(tube([(0, top + 0.022, hz0), (0, top + 0.07, hz0 + 0.02), (0, top + 0.075, (hz0 + hz1) / 2), (0, top + 0.07, hz1 - 0.02), (0, top + 0.022, hz1)], 0.006, segs=10), met)
-    B.add(lathe([(hz0 + 0.04, 0.011), (hz1 - 0.04, 0.011)], 'z', 16, (0, top + 0.075, 0)), 'rubber')
     # canna lunga, manicotto di raffreddamento, spegnifiamma
     B.add(lathe([(zm + 0.05, r), (zr1 + 0.004, r)], 'z', 28, (0, bore, 0)), bar)
     jz0, jz1 = zr1 - 0.2, zr1 + 0.002
@@ -2241,7 +2235,7 @@ def gl_heavy(B, lay, st, rng):
     for a in range(6):
         fc.append(transform(box((0, 0, 0), (0.006, 0.05, 0.03)), Matrix.Rotation(a * math.pi / 3, 4, 'Z') @ Matrix.Translation((0, 0.03, zm + 0.024))))
     B.add(translate(boolean_bm(fh, fc), (0, bore, 0)), bar)
-    B.add(box((0, bore + r * 1.45 + 0.012, jz0 + 0.02), (0.006, 0.022, 0.008), 0.0008), met)                       # mirino
+    B.add(box((0, bore + r * 1.45 + 0.012, jz0 + 0.004), (0.006, 0.022, 0.008), 0.0008), met)                      # mirino
     # caricatore rettangolare da 12 sul fianco destro, sotto la canna: piastra verde con le asole
     bz0, bz1 = zr1 - 0.05, zr1 + 0.17
     bx = W / 2 + 0.044
@@ -2265,23 +2259,31 @@ def gl_heavy(B, lay, st, rng):
     B.add(box((W / 2 + 0.008, bore + 0.012, zr1 + 0.03), (0.016, 0.05, 0.07), 0.002), met)        # finestra d'alimentazione
     # leva di sgancio ad arco sul fianco del caricatore
     B.add(tube([(bx + bw / 2 + 0.004, bore - 0.02, bz1 - 0.01), (bx + bw / 2 + 0.012, bore - 0.04, bz1 + 0.04), (W / 2 + 0.01, bot - 0.02, zr1 + 0.2)], 0.004, segs=8), met)
-    # impugnatura anteriore sotto il manicotto
-    B.add(box((0, bore - r * 1.45 - 0.008, zl), (0.03, 0.016, 0.05), 0.003), met)
-    B.add(transform(box((0, 0, 0), (0.028, 0.09, 0.034), 0.005), Matrix.Translation((0, bore - r * 1.45 - 0.055, zl + 0.006)) @ Matrix.Rotation(math.radians(-10), 4, 'X')), 'rubber')
-    # impugnatura, ponticello
-    grip(B, gz, gy, bot, 1.1, 'rubber', 0.3, None, True)
-    trigger_guard(B, gz - 0.045, bot, 1.1, met)
-    # telaio dietro il castello con l'impugnatura dall'alto, inclinata all'indietro
-    pz = zr0 + 0.06
-    B.add(box((0, bot + 0.01, zr0 + 0.03), (W - 0.014, 0.012, 0.07), 0.002), met)                    # traversa bassa
-    B.add(tube([(0, bot + 0.01, zr0 + 0.06), (0, top - 0.004, pz), (0, top + 0.05, pz + 0.01)], 0.007, segs=10), met)   # montante
-    B.add(tube([(0, top - 0.01, zr0), (0, top + 0.05, pz + 0.01)], 0.006, segs=10), met)
-    h0 = (0, top + 0.05, pz + 0.01); h1 = (0, top + 0.13, pz + 0.07)
-    B.add(tube([h0, h1], 0.016, segs=16), 'rubber')
-    for k in range(6):
-        t_ = 0.12 + k * 0.15
-        B.add(tube([tuple(np.add(h0, np.multiply(np.subtract(h1, h0), t_ - 0.02))), tuple(np.add(h0, np.multiply(np.subtract(h1, h0), t_ + 0.02)))], 0.0175, segs=16), 'rubber')
-    B.add(cyl(h1, 0.018, 0.008, 'z', 16), met)
-    B.add(box((0, top + 0.016, zr0 - 0.01), (0.02, 0.012, 0.012), 0.002), met)
+    # impugnatura dall'alto dietro (mano destra), col grilletto a leva sotto il pollice
+    rz0, rz1 = zr0 - 0.13, zr0 - 0.02
+    ry = top + 0.075
+    for z in (rz0, rz1):
+        B.add(box((0, (top + ry) / 2, z), (0.02, ry - top + 0.01, 0.018), 0.003), met)
+    B.add(lathe([(rz0 + 0.01, 0.0165), (rz1 - 0.01, 0.0165)], 'z', 18, (0, ry, 0)), 'rubber')
+    for z in np.arange(rz0 + 0.02, rz1 - 0.012, 0.014):
+        B.add(lathe([(z - 0.002, 0.0178), (z + 0.002, 0.0178)], 'z', 18, (0, ry, 0)), 'rubber')
+    B.add(box((0, ry - 0.026, rz0 + 0.03), (0.012, 0.02, 0.008), 0.002), 'bare')                    # leva di sparo
+    B.add(box((W / 2 + 0.001, top - 0.02, rz1), (0.003, 0.012, 0.022), 0.0006), 'hazard')           # sicura
+    B.grip_r = (0.0, ry, (rz0 + rz1) / 2)
+    # maniglia dall'alto davanti, sopra il manicotto (mano sinistra)
+    jt = bore + r * 1.45
+    fz0, fz1 = jz0 + 0.025, jz0 + 0.14
+    fy = jt + 0.07
+    for z in (fz0, fz1):
+        B.add(lathe([(z - 0.012, r * 1.5), (z + 0.012, r * 1.5)], 'z', 28, (0, bore, 0)), met)       # fascette sul manicotto
+        B.add(box((0, (jt + fy) / 2, z), (0.018, fy - jt + 0.01, 0.016), 0.003), met)
+    B.add(lathe([(fz0 + 0.01, 0.015), (fz1 - 0.01, 0.015)], 'z', 18, (0, fy, 0)), 'rubber')
+    for z in np.arange(fz0 + 0.02, fz1 - 0.012, 0.014):
+        B.add(lathe([(z - 0.002, 0.0162), (z + 0.002, 0.0162)], 'z', 18, (0, fy, 0)), 'rubber')
+    B.grip_l = (0.0, fy, (fz0 + fz1) / 2)
+    # piastra di coda e attacchi della cinghia
+    B.add(box((0, (top + bot) / 2, zr0 + 0.008), (W - 0.01, top - bot - 0.012, 0.016), 0.004), met)
+    for s_ in (1, -1):
+        B.add(tube([(s_ * (W / 2 + 0.002), bot + 0.02, zr0 - 0.02), (s_ * (W / 2 + 0.014), bot + 0.01, zr0 - 0.01), (s_ * (W / 2 + 0.002), bot + 0.0, zr0)], 0.003, segs=6), 'bare')
     # mirino a ritto sul dorso
     B.add(box((0, top + 0.05, zr1 + 0.26), (0.016, 0.07, 0.014), 0.002), 'bare')

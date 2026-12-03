@@ -12,6 +12,7 @@
   ],
   "slot_type": "primary",
   "hand_type": "TwoHanded",
+  "hold": "hip",
   "weight_kg": 13.0,
   "point_cost": 11,
   "has_scope": false,

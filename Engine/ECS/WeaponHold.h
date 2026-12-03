@@ -13,6 +13,9 @@
 //   3. Armi a una mano: mirando il braccio si stende verso il bersaglio all'altezza degli occhi; a riposo
 //      l'arma scende lungo il fianco con la canna verso terra.
 //   4. Armi bianche: la lama prosegue l'avambraccio e sale in guardia; segue il braccio in ogni colpo.
+//   4b. Armi pesanti all'anca ("hold": "hip"): l'arma sta bassa davanti al fianco forte, la mano forte la tiene
+//      dall'alto per l'impugnatura dietro e l'altra per la maniglia davanti; la canna segue la mira solo in parte.
+//   4c. Armi da spalla ("hold": "shoulder", lanciarazzi): il tubo poggia sopra la spalla forte e segue la mira.
 //   5. Inerzia: l'arma arriva un attimo dopo il corpo nelle girate, molleggia col passo, respira, rincula.
 //   6. Il colpo parte dalla bocca della canna (MuzzleComponent, riempito da chi posa l'arma).
 //
@@ -24,7 +27,7 @@
 
 namespace SunEngine {
 
-    enum class WeaponHoldKind { Rifle = 0, Pistol, Melee };
+    enum class WeaponHoldKind { Rifle = 0, Pistol, Melee, Hip, Shoulder };
 
     // Corpo di chi impugna, nel mondo
     struct WeaponHoldBody {
@@ -40,6 +43,7 @@ namespace SunEngine {
         glm::vec3 grip{ 0.0f };            // impugnatura (mano forte)
         glm::vec3 butt{ 0.0f };            // fondo del calcio
         bool hasStock = false;             // c'e' un calcio da appoggiare alla spalla
+        glm::vec3 rest{ 0.0f };            // armi da spalla: punto dell'asse della canna sopra l'impugnatura
     };
 
     struct WeaponHoldInput {
@@ -79,6 +83,7 @@ namespace SunEngine {
             if (r > rear) { rear = r; g.butt = glm::vec3(0.0f, p.offset.y, r); }
         }
         g.hasStock = m.hasGripLeft && rear - g.grip.z > 0.14f;
+        g.rest = glm::vec3(0.0f, m.hasMuzzle ? m.muzzle.y : g.grip.y + 0.06f, g.grip.z);
         return g;
     }
 
@@ -172,6 +177,29 @@ namespace SunEngine {
             const glm::vec3 chest = (b.shoulder + b.otherShoulder) * 0.5f;
             gS = chest - weak * (0.12f * k) - up * (0.24f * k) + fwd * (0.20f * k);
             cant = glm::mix(8.0f * (1.0f - a), 16.0f, sp);
+        }
+        else if (in.kind == WeaponHoldKind::Hip) {
+            // all'anca: presa dall'alto davanti al fianco forte; la canna non sale ne' scende oltre un tanto
+            const float pitchA = std::clamp(pitchNow, -22.0f, 28.0f);
+            const glm::vec3 aimH = SafeNorm(glm::vec3(aimDir.x, 0.0f, aimDir.z), fwd);
+            dirA = Pitch(aimH, pitchA);
+            dirL = Pitch(glm::normalize(fwd * std::cos(glm::radians(6.0f)) + weak * std::sin(glm::radians(6.0f))), -8.0f);
+            dirS = Pitch(glm::normalize(fwd * std::cos(glm::radians(32.0f)) + weak * std::sin(glm::radians(32.0f))), -14.0f);
+            const glm::vec3 hip = b.shoulder - up * (0.30f * k) - inward * (0.06f * k);
+            gA = hip + aimH * (0.15f * k);
+            gL = hip + fwd * (0.13f * k) - up * (0.03f * k);
+            gS = hip + fwd * (0.09f * k) - up * (0.05f * k) + weak * (0.05f * k);
+        }
+        else if (in.kind == WeaponHoldKind::Shoulder) {
+            // in spalla: l'asse del tubo sopra la spalla forte, l'impugnatura sotto dove capita
+            const glm::vec3 aimH = SafeNorm(glm::vec3(aimDir.x, 0.0f, aimDir.z), fwd);
+            dirL = Pitch(aimH, -6.0f);
+            dirS = Pitch(fwd, 12.0f);
+            const glm::vec3 restT = b.shoulder + up * (0.11f * k) + inward * (0.035f * k);
+            const glm::vec3 toGrip = g.grip - g.rest;
+            gA = restT + glm::vec3(Basis(dirA, up) * glm::vec4(toGrip, 0.0f));
+            gL = restT - up * (0.01f * k) + glm::vec3(Basis(dirL, up) * glm::vec4(toGrip, 0.0f));
+            gS = restT + glm::vec3(Basis(dirS, up) * glm::vec4(toGrip, 0.0f));
         }
         else {
             dirL = Pitch(fwd, -48.0f);

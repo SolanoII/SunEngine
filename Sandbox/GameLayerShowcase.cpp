@@ -326,19 +326,34 @@ namespace SunEngine {
                 if (glm::length(handR - wrist) > 1e-3f) aimDir = glm::normalize(handR - wrist);
             }
         }
+        // Leggi dell'impugnatura del gioco (WeaponHold.h): fucile in spalla, pistola, anca, lanciarazzi in spalla
+        const auto* skA = reg.try_get<SkinnedModelInstanceComponent>(a.visual);
+        const auto* wbp = BlueprintManager::Get().GetWeapon(a.weaponId);
+        bool held = false;
+        glm::mat4 basis(1.0f);
+        if (!meleeMode && model->hasGripRight && skA && skA->sourceModel) {
+            WeaponHoldInput hin;
+            hin.kind = HoldKindOf(wbp, *model, false);
+            hin.aimDir = aimDir;
+            hin.aiming = in.aiming || mode == ShowcaseAnim::Idle || mode == ShowcaseAnim::Fire;   // in vetrina: in mira
+            hin.sprinting = in.sprinting;
+            hin.speed = in.groundSpeed;
+            hin.dt = dt;
+            held = SolveHoldOnBody(*a.ctrl, vt, a.facing, *model, hin, a.hold, wt, basis, skA->sourceModel);
+        }
+        if (!held) {
         const glm::vec3 zAxis = -aimDir;
         glm::vec3 xAxis = glm::cross(glm::vec3(0.0f, 1.0f, 0.0f), zAxis);
         if (glm::length(xAxis) < 1e-3f) xAxis = glm::vec3(1.0f, 0.0f, 0.0f);
         xAxis = glm::normalize(xAxis);
         const glm::vec3 yAxis = glm::cross(zAxis, xAxis);
-        glm::mat4 basis(1.0f);
         basis[0] = glm::vec4(xAxis, 0.0f); basis[1] = glm::vec4(yAxis, 0.0f); basis[2] = glm::vec4(zAxis, 0.0f);
         wt.Position = anchorWorld - glm::vec3(basis * glm::vec4(anchorLocal, 0.0f));
         // niente armi dentro il corpo (gobbe, pance, teste: BodyGear.h)
-        const auto* skA = reg.try_get<SkinnedModelInstanceComponent>(a.visual);
         if (skA && skA->sourceModel) {
             glm::mat4 w = basis; w[3] = glm::vec4(wt.Position, 1.0f);
             wt.Position += KeepOutOfBody(*skA->sourceModel, *a.ctrl, vt.GetTransform(), *model, w);
+        }
         }
         float yaw = 0.0f, pitch = 0.0f, roll = 0.0f;
         glm::extractEulerAngleYXZ(basis, yaw, pitch, roll);

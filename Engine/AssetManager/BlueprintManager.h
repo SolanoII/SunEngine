@@ -162,7 +162,8 @@ namespace SunEngine {
         float fusion_multiplier = 2.5f;
         float beam_ammo_per_sec = 0.0f;
         bool reload_single = false;
-        std::string back_pack;            // modello portato sulla schiena con quest'arma (es. zaino di carica del lanciafiamme pesante)       // ricarica colpo per colpo (reload_time_sec = tempo per colpo), interrompibile sparando   // raggio continuo: cariche consumate al secondo (0 = rate_of_fire / 60)
+        std::string back_pack;
+        std::string hold_style;           // "hip" = all'anca con le prese dall'alto, "shoulder" = in spalla (lanciarazzi); vuoto = dal tipo            // modello portato sulla schiena con quest'arma (es. zaino di carica del lanciafiamme pesante)       // ricarica colpo per colpo (reload_time_sec = tempo per colpo), interrompibile sparando   // raggio continuo: cariche consumate al secondo (0 = rate_of_fire / 60)
         float damage_falloff_start = 0.0f;
         float damage_falloff_end = 0.0f;
 

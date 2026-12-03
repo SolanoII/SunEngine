@@ -2783,7 +2783,7 @@ namespace SunEngine {
         if (inst.poseFresh && model && model->hasGripRight) {
             const glm::vec3 gR = wt.Position + glm::vec3(basis * glm::vec4(model->gripRight, 0.0f));
             const glm::vec3 gL = wt.Position + glm::vec3(basis * glm::vec4(model->gripLeft + model->actionAxis * ActionOffsetFor(bot, model), 0.0f));
-            const bool leftOn = model->hasGripLeft && (!held || holdKind == WeaponHoldKind::Rifle);   // a una mano e armi bianche: sinistra libera
+            const bool leftOn = model->hasGripLeft && (!held || holdKind == WeaponHoldKind::Rifle || holdKind == WeaponHoldKind::Hip || holdKind == WeaponHoldKind::Shoulder);   // a una mano e armi bianche: sinistra libera
             ApplyHandIK(*inst.ctrl, inst.pose, vt, &gR, leftOn ? &gL : nullptr);
         }
         if (inst.poseFresh) ApplyQuadrupedIK(bot, *inst.ctrl, inst.pose, vt);   // Feral Pig lanciato: mani a terra
@@ -5268,6 +5268,10 @@ namespace SunEngine {
 
     WeaponHoldKind GameLayer::HoldKindOf(const WeaponBlueprint* bp, const BlockModel& model, bool otherHandBusy) {
         if (bp && bp->is_melee) return WeaponHoldKind::Melee;
+        if (bp && model.hasGripLeft && !otherHandBusy) {
+            if (bp->hold_style == "hip") return WeaponHoldKind::Hip;
+            if (bp->hold_style == "shoulder") return WeaponHoldKind::Shoulder;
+        }
         if (model.hasGripLeft && !otherHandBusy && !(bp && bp->hand_type == HandType::OneHanded)) return WeaponHoldKind::Rifle;
         return WeaponHoldKind::Pistol;
     }
