@@ -59,6 +59,9 @@ def archetype(wid, style):
     if has('cloak'): return A.kit_box, {'kind': 'cloak'}
     if has('backpack'): return A.crate, {'kind': 'backpack'}
     if has('ammo'): return A.crate, {'kind': 'ammo'}
+    if has('footman_flamer_heavy_pack'): return arch3.fuel_pack, {}
+    if has('footman_flamer_heavy'): return arch3.flamer_heavy, {}
+    if has('footman_flamer'): return arch3.flamer_light, {}
     if has('flamer'): return A.flamer, {}
     if has('grenade_launcher'): return A.launcher, {'kind': 'grenade'}
     if has('rocket'): return A.launcher, {'kind': 'rocket'}

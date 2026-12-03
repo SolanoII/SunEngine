@@ -1,0 +1,26 @@
+{
+  "id": "footman_flamer_heavy_pack",
+  "comment": "Zaino di carica del Lanciafiamme Standard Pesante: due bombole verticali su telaio, valvola e regolatore. Si porta sulla schiena (posto Pack). Larghezza lungo Z, altezza lungo Y, spessore lungo X.",
+  "anchors": {},
+  "parts": [
+    {
+      "name": "pack",
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "size": [
+        0.13,
+        0.46,
+        0.3
+      ],
+      "color": [
+        0.22,
+        0.24,
+        0.15,
+        1
+      ]
+    }
+  ]
+}

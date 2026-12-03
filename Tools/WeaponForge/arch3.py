@@ -1865,3 +1865,183 @@ def auto_standard(B, lay, st, rng):
     B.add(P([(s0 + 0.01, top + 0.002), (zb - 0.02, top + 0.0), (zb - 0.02, top + 0.012), (s0 + 0.02, top + 0.012)], 0.03, 0.004, 2), 'rubber')   # appoggio guancia
     B.add(box((0, ty - 0.022, s0 - 0.004), (0.014, 0.012, 0.016), 0.002), met)                                         # leva di regolazione
     B.add(tube([(0, bot - 0.06, zb - 0.075), (0, bot - 0.072, zb - 0.07), (0, bot - 0.072, zb - 0.056), (0, bot - 0.058, zb - 0.052)], 0.0018, segs=6), 'bare')
+
+
+def _flamer_nozzle(B, zm, bore, zs, met, bar):
+    """ugello del lanciafiamme con la fiamma pilota sotto: tubo, collare, testa a corona"""
+    B.add(lathe([(zm + 0.004, 0.0095), (zs, 0.0095)], 'z', 20, (0, bore, 0)), bar)
+    B.add(lathe([(zm - 0.004, 0.012), (zm + 0.004, 0.015), (zm + 0.032, 0.015), (zm + 0.036, 0.012)], 'z', 24, (0, bore, 0)), 'bare')
+    B.add(cyl((0, bore, zm - 0.004), 0.0065, 0.004, 'z', 16), 'blued')
+    for k in range(6):   # denti della corona
+        a = k * math.pi / 3
+        B.add(box((math.cos(a) * 0.0135, bore + math.sin(a) * 0.0135, zm - 0.004), (0.004, 0.004, 0.008), 0.0006), 'bare')
+    py = bore - 0.022
+    B.add(lathe([(zm + 0.012, 0.0055), (zm + 0.09, 0.0055)], 'z', 14, (0, py, 0)), 'brass')             # fiamma pilota
+    B.add(cyl((0, py, zm + 0.011), 0.004, 0.003, 'z', 12), 'glow')
+    B.add(box((0, (bore + py) / 2, zm + 0.05), (0.008, bore - py, 0.012), 0.001), met)
+
+
+def flamer_light(B, lay, st, rng):
+    """Lanciafiamme Standard Leggero (Zeughaus). Disegno proprio da idee generali dei lanciafiamme portatili: corpo
+    lungo e stretto con le feritoie di raffreddamento sul dorso, bombola sopra il corpo con il raccordo d'ottone e il
+    tubo che scende dietro, guardamano a costole, ugello con la fiamma pilota, impugnatura anteriore inclinata,
+    calcio a telaio piegato."""
+    B.bore = bore = lay.bore
+    gR = lay.gR
+    gL = lay.gL if lay.gL is not None else gR + np.array([0, 0.0, -0.27])
+    gz, gy = float(gR[2]), float(gR[1])
+    zl = float(gL[2])
+    zm = float(lay.front)
+    zb = gz + 0.27
+    B.muzzle = (0.0, bore, zm)
+    B.glow_color = (1.0, 0.55, 0.15)
+    met, paint, bar = 'parkerized', 'paint_k', 'blued'
+    W = 0.044
+    top, bot = bore + 0.026, bore - 0.034
+    zc, zr = zm + 0.16, gz + 0.06
+    # corpo lungo con le feritoie sul dorso
+    body = P([(zc, bot + 0.01), (zc, top - 0.012), (zc + 0.014, top), (zr - 0.01, top), (zr, top - 0.01), (zr, bot + 0.01), (zr - 0.012, bot), (zc + 0.012, bot)], W, 0.003, 2)
+    cuts = [box((0, top, zc + 0.03 + k * 0.016), (W + 0.01, 0.01, 0.007), 0.001) for k in range(6)]
+    B.add(boolean_bm(body, cuts), paint)
+    for s in (1, -1):
+        B.add(box((s * (W / 2 + 0.001), bot + 0.01, (zc + zr) / 2), (0.003, 0.008, zr - zc - 0.04), 0.0008), met)
+        screws(B, [(s * W / 2, y, z) for y in (top - 0.008, bot + 0.008) for z in (zc + 0.012, zr - 0.014)], 0.0028, s)
+        B.add(box((s * (W / 2 + 0.001), bore + 0.004, gz - 0.05), (0.003, 0.008, 0.016), 0.0006), 'hazard')   # sicura
+    # guardamano a costole sotto, impugnatura anteriore inclinata
+    hz0, hz1 = zc + 0.01, zl + 0.06
+    B.add(box((0, bot - 0.008, (hz0 + hz1) / 2), (W - 0.006, 0.016, hz1 - hz0), 0.003), met)
+    for z in np.arange(hz0 + 0.008, hz1 - 0.004, 0.012):
+        B.add(box((0, bot - 0.017, z), (W - 0.004, 0.004, 0.006), 0.0008), 'rubber')
+    fg = transform(box((0, 0, 0), (0.026, 0.075, 0.03), 0.004), Matrix.Translation((0, bot - 0.05, zl)) @ Matrix.Rotation(math.radians(-18), 4, 'X'))
+    B.add(fg, 'rubber')
+    # bombola sopra il corpo, fascette, raccordo d'ottone e tubo che torna dietro
+    tr = 0.03
+    ty = top + 0.008 + tr
+    tz0, tz1 = zc + 0.11, zr - 0.07
+    B.add(lathe([(tz0 - 0.012, 0.0), (tz0 - 0.01, tr * 0.7), (tz0, tr), (tz1, tr), (tz1 + 0.01, tr * 0.7), (tz1 + 0.012, 0.0)], 'z', 32, (0, ty, 0)), 'paint_k')
+    for z in (tz0 + 0.02, tz1 - 0.02):
+        band(B, z, ty, tr + 0.003, tr + 0.003, 0.012, met)
+        B.add(box((0, top + 0.006, z), (0.014, 0.012, 0.012), 0.002), met)
+    B.add(box((0, ty, (tz0 + tz1) / 2), (tr * 2.06, 0.01, 0.06), 0.001), 'hazard')
+    B.add(lathe([(tz1 + 0.012, 0.009), (tz1 + 0.03, 0.009), (tz1 + 0.034, 0.012), (tz1 + 0.04, 0.012)], 'z', 18, (0, ty, 0)), 'brass')
+    hose = [(0, ty, tz1 + 0.04), (0, ty + 0.012, tz1 + 0.07), (0, ty - 0.01, tz1 + 0.11), (0.0, top - 0.004, zr + 0.03)]
+    _ribbed_hose(B, smooth_path(hose, 6), 0.0065, 'rubber', step=0.008)
+    # ugello e fiamma pilota
+    _flamer_nozzle(B, zm, bore, zc, met, bar)
+    # impugnatura, ponticello, calcio a telaio piegato
+    grip(B, gz, gy, bot, 1.0, 'rubber', 0.3, None, True)
+    trigger_guard(B, gz - 0.045, bot, 1.0, met)
+    y0, y1 = top - 0.004, bot - 0.07
+    fr = boolean_bm(P([(zr - 0.004, y0), (zb - 0.03, y0 - 0.004), (zb, y0 - 0.02), (zb, y1), (zb - 0.02, y1), (gz + 0.08, bot - 0.012), (zr - 0.004, bot)], 0.028, 0.004, 2),
+                    [P([(zr + 0.014, y0 - 0.014), (zb - 0.03, y0 - 0.016), (zb - 0.018, y0 - 0.03), (zb - 0.018, y1 + 0.014), (gz + 0.1, bot - 0.02)], 0.06, 0.0, 1)])
+    B.add(fr, met)
+    B.add(box((0, (y0 - 0.02 + y1) / 2, zb + 0.006), (0.034, y0 - y1 - 0.016, 0.012), 0.004), 'rubber')
+
+
+def flamer_heavy(B, lay, st, rng):
+    """Lanciafiamme Standard Pesante (Zeughaus). Disegno proprio da idee generali dei lanciafiamme a zaino: camicia
+    lunga forata sopra il tubo del combustibile, maniglia di trasporto, impugnatura anteriore a pistola, corpo con le
+    valvole e il manometro, tubo corrugato che esce in basso dietro verso lo zaino di carica, calcio corto."""
+    B.bore = bore = lay.bore
+    gR = lay.gR
+    gL = lay.gL if lay.gL is not None else gR + np.array([0, 0.0, -0.27])
+    gz, gy = float(gR[2]), float(gR[1])
+    zl = float(gL[2])
+    zm = float(lay.front) - 0.06
+    zb = gz + 0.2
+    B.muzzle = (0.0, bore, zm)
+    B.glow_color = (1.0, 0.55, 0.15)
+    met, paint, bar = 'parkerized', 'paint_k', 'blued'
+    W = 0.05
+    top, bot = bore + 0.03, bore - 0.04
+    zc, zr = gz - 0.17, gz + 0.06
+    # corpo con le valvole
+    body = P([(zc, bot + 0.008), (zc, top - 0.01), (zc + 0.012, top), (zr - 0.012, top), (zr, top - 0.012), (zr, bot + 0.012), (zr - 0.014, bot), (zc + 0.01, bot)], W, 0.004, 2)
+    B.add(body, paint)
+    for s in (1, -1):
+        screws(B, [(s * W / 2, y, z) for y in (top - 0.008, bot + 0.008) for z in (zc + 0.012, zr - 0.016)], 0.003, s)
+        B.add(box((s * (W / 2 + 0.001), bore + 0.004, gz - 0.05), (0.003, 0.008, 0.016), 0.0006), 'hazard')
+    for k, z in enumerate((zc + 0.04, zc + 0.09)):   # valvole sul dorso
+        B.add(cyl((0, top + 0.01, z), 0.008, 0.02, 'y', 16, 0.001), 'brass')
+        B.add(cyl((0, top + 0.022, z), 0.013, 0.004, 'y', 6, 0.0), met)
+    B.add(cyl((-W / 2 - 0.006, bore + 0.006, zc + 0.15), 0.016, 0.012, 'x', 24, 0.002), met)       # manometro a sinistra
+    B.add(cyl((-W / 2 - 0.0125, bore + 0.006, zc + 0.15), 0.013, 0.001, 'x', 24), 'glass')
+    # camicia lunga forata sopra il tubo del combustibile
+    jr = 0.024
+    jz0, jz1 = zm + 0.05, zc + 0.002
+    jk = lathe([(jz0 - 0.008, jr * 0.85), (jz0, jr), (jz1, jr)], 'z', 28)
+    cc = [cyl((0, 0, (jz0 + jz1) / 2), jr - 0.003, 1.0, 'z', 28)]
+    n = int((jz1 - jz0 - 0.04) / 0.032)
+    for i in range(n):
+        zcn = jz0 + 0.03 + i * 0.032
+        for a in (math.pi / 2, math.pi / 2 + 0.9, math.pi / 2 - 0.9, -math.pi / 2):
+            c = transform(cyl((0, 0, 0), 0.0055, 0.03, 'x', 12), Matrix.Rotation(a, 4, 'Z') @ Matrix.Translation((jr, 0, zcn + (0.016 if a == -math.pi / 2 else 0.0))))
+            cc.append(c)
+    B.add(translate(boolean_bm(jk, cc), (0, bore, 0)), met)
+    B.add(lathe([(jz0, 0.012), (jz1, 0.012)], 'z', 20, (0, bore, 0)), 'brass')                                          # tubo del combustibile dentro
+    for z in (jz0 + 0.004, jz1 - 0.012):
+        band(B, z, bore, jr + 0.003, jr + 0.003, 0.012, met, bolt=False)
+    _flamer_nozzle(B, zm, bore, jz0, met, bar)
+    # maniglia di trasporto sopra il corpo
+    hz0, hz1 = zc + 0.02, zr - 0.04
+    B.add(P([(hz0, top), (hz0 + 0.012, top + 0.05), (hz1 - 0.012, top + 0.05), (hz1, top), (hz1 - 0.014, top), (hz1 - 0.02, top + 0.036), (hz0 + 0.02, top + 0.036), (hz0 + 0.014, top)], 0.016, 0.003, 2), met)
+    # impugnatura anteriore a pistola sotto la camicia
+    B.add(box((0, bore - jr - 0.004, zl), (0.03, 0.014, 0.05), 0.003), met)
+    fg = transform(box((0, 0, 0), (0.026, 0.08, 0.032), 0.004), Matrix.Translation((0, bore - jr - 0.05, zl + 0.008)) @ Matrix.Rotation(math.radians(-12), 4, 'X'))
+    B.add(fg, 'rubber')
+    for k in range(4):
+        B.add(transform(box((0, 0, 0), (0.028, 0.004, 0.034), 0.001), Matrix.Translation((0, bore - jr - 0.03 - k * 0.014, zl + 0.012 + k * 0.003)) @ Matrix.Rotation(math.radians(-12), 4, 'X')), 'rubber')
+    # impugnatura, ponticello
+    grip(B, gz, gy, bot, 1.0, 'rubber', 0.3, None, True)
+    trigger_guard(B, gz - 0.045, bot, 1.0, met)
+    # attacco del tubo sotto dietro e tubo corrugato che scende verso lo zaino
+    az = zr - 0.02
+    B.add(lathe([(-0.01, 0.0), (-0.008, 0.012), (0.012, 0.012), (0.014, 0.0)], 'y', 18, (0, bot - 0.008, az)), 'brass')
+    hose = [(0, bot - 0.02, az), (0, bot - 0.06, az + 0.02), (0.01, bot - 0.1, az + 0.08), (0.02, bot - 0.13, az + 0.18), (0.03, bot - 0.12, az + 0.28)]
+    _ribbed_hose(B, smooth_path(hose, 6), 0.011, 'rubber', step=0.011)
+    # calcio corto
+    y0, y1 = top - 0.006, bot - 0.05
+    st_ = P([(zr - 0.004, y0), (zb - 0.02, y0 - 0.004), (zb, y0 - 0.016), (zb, y1), (zb - 0.02, y1 - 0.004), (zr + 0.03, bot - 0.02), (zr - 0.004, bot)], 0.04, 0.006, 3)
+    B.add(st_, paint)
+    B.add(box((0, (y0 + y1) / 2 - 0.006, zb + 0.006), (0.044, y0 - y1 - 0.01, 0.012), 0.004), 'rubber')
+
+
+def fuel_pack(B, lay, st, rng):
+    """Zaino di carica del Lanciafiamme Standard Pesante (Zeughaus): telaio a piastra, due bombole verticali con le
+    fasce e le strisce di pericolo, ponte con la valvola a volantino in cima, regolatore col manometro in basso,
+    attacco del tubo. Sulla schiena: larghezza lungo Z, altezza lungo Y, spessore lungo X (+X verso fuori, piastra verso -X)."""
+    B.bore = 0.0
+    met, paint = 'parkerized', 'paint_k'
+    H = 0.4                     # altezza delle bombole
+    tr = 0.055                  # raggio
+    zo = 0.068                  # distanza delle bombole dal centro (lungo Z)
+    xt = 0.005                  # asse delle bombole (lungo X)
+    # piastra del telaio contro la schiena, con le cinghie
+    B.add(box((xt - tr - 0.008, 0.0, 0.0), (0.012, H + 0.04, 0.27), 0.004), met)
+    for y in (H * 0.32, -H * 0.3):
+        B.add(box((xt - tr - 0.016, y, 0.0), (0.006, 0.04, 0.3), 0.002), 'rubber')
+    for s in (1, -1):
+        # bombola
+        B.add(lathe([(-H / 2 - 0.02, 0.0), (-H / 2 - 0.012, tr * 0.75), (-H / 2, tr), (H / 2, tr), (H / 2 + 0.012, tr * 0.75), (H / 2 + 0.02, 0.0)], 'y', 36, (xt, 0.0, s * zo)), paint)
+        for y in (-H * 0.3, H * 0.3):
+            B.add(lathe([(y - 0.008, tr + 0.003), (y + 0.008, tr + 0.003)], 'y', 36, (xt, 0.0, s * zo)), met)
+        B.add(lathe([(-0.025, tr + 0.0012), (0.025, tr + 0.0012)], 'y', 36, (xt, 0.0, s * zo)), 'hazard')
+        B.add(box((xt + tr + 0.0005, H * 0.12, s * zo), (0.002, 0.05, 0.04), 0.0006), 'brass')            # targhetta
+        # collo della bombola
+        B.add(lathe([(H / 2 + 0.018, 0.012), (H / 2 + 0.04, 0.012)], 'y', 18, (xt, 0.0, s * zo)), 'brass')
+    # ponte con la valvola e il volantino
+    yb = H / 2 + 0.045
+    B.add(lathe([(-zo - 0.012, 0.011), (zo + 0.012, 0.011)], 'z', 18, (xt, yb, 0.0)), 'brass')
+    B.add(lathe([(yb, 0.008), (yb + 0.035, 0.008)], 'y', 14, (xt, 0.0, 0.0)), met)
+    B.add(lathe([(yb + 0.035, 0.026), (yb + 0.042, 0.026)], 'y', 24, (xt, 0.0, 0.0)), 'blued')
+    B.add(box((xt, yb + 0.039, 0.0), (0.004, 0.006, 0.05), 0.0), 'blued')
+    B.add(box((xt, yb + 0.039, 0.0), (0.05, 0.006, 0.004), 0.0), 'blued')
+    # regolatore in basso col manometro e l'attacco del tubo
+    ry = -H / 2 - 0.04
+    B.add(box((xt, ry, 0.0), (0.05, 0.045, 0.07), 0.006), met)
+    B.add(lathe([(ry + 0.03, 0.009), (-H / 2 - 0.01, 0.009)], 'y', 14, (xt, 0.0, -zo * 0.6)), 'brass')
+    B.add(lathe([(ry + 0.03, 0.009), (-H / 2 - 0.01, 0.009)], 'y', 14, (xt, 0.0, zo * 0.6)), 'brass')
+    B.add(cyl((xt + 0.027, ry, 0.012), 0.016, 0.01, 'x', 24, 0.002), met)
+    B.add(cyl((xt + 0.033, ry, 0.012), 0.013, 0.001, 'x', 24), 'glass')
+    B.add(lathe([(-0.02, 0.0), (-0.016, 0.013), (0.012, 0.013), (0.016, 0.0)], 'z', 18, (xt, ry - 0.005, -0.045)), 'brass')   # attacco del tubo
+    _ribbed_hose(B, smooth_path([(xt, ry - 0.005, -0.06), (xt + 0.01, ry - 0.03, -0.09), (xt + 0.03, ry - 0.08, -0.1), (xt + 0.05, ry - 0.12, -0.08)], 6), 0.011, 'rubber', step=0.011)

@@ -1,6 +1,6 @@
 {
   "id": "footman_flamer",
-  "comment": "Lanciafiamme del Fante del Regno a blocchi: corpo con serbatoio del promezio sotto, canna con fiamma pilota, maniglia anteriore. Canna verso -Z.",
+  "comment": "Lanciafiamme Standard Leggero del Fante del Regno: corpo lungo con le feritoie, bombola sopra col tubo, guardamano a costole, ugello con la fiamma pilota, calcio a telaio. Canna verso -Z.",
   "anchors": {
     "grip_right": [
       0,
@@ -13,7 +13,7 @@
       -0.15
     ],
     "muzzle": [
-      0,
+      0.0,
       0.03,
       -0.5
     ]

@@ -1006,6 +1006,11 @@ namespace SunEngine {
         // Dotazione visibile sul corpo (es. zaino munizioni)
         for (const auto& eqId : unit.equipmentSlots)
             if (const auto* eq = BlueprintManager::Get().GetWeapon(LookOf(e, eqId))) { addGarments(eq->garments); for (const auto& sp : eq->skinParts) addPart(sp); }
+        // Armi che si portano addosso qualcosa (es. zaino di carica del lanciafiamme pesante)
+        for (const std::string* wid : { &unit.primaryWeaponId, &unit.secondaryWeaponId })
+            if (const auto* w = BlueprintManager::Get().GetWeapon(*wid); w && (!w->garments.empty() || !w->skinParts.empty())) {
+                addGarments(w->garments); for (const auto& sp : w->skinParts) addPart(sp);
+            }
         for (const auto& id : ids) {
             const auto* abp = BlueprintManager::Get().GetArmorPiece(id);
             if (!abp) continue;
@@ -10258,7 +10263,8 @@ namespace SunEngine {
             tryUpgrade(0.35f, u.secondaryWeaponId, "footman_auto_pistol");
             const float r = Random::Float01();                                  // armi speciali (una al massimo)
             if (r < 0.10f) tryUpgrade(1.0f, u.primaryWeaponId, "footman_shotgun");
-            else if (r < 0.19f) tryUpgrade(1.0f, u.primaryWeaponId, "footman_flamer");
+            else if (r < 0.15f) tryUpgrade(1.0f, u.primaryWeaponId, "footman_flamer");
+            else if (r < 0.19f) tryUpgrade(1.0f, u.primaryWeaponId, "footman_flamer_heavy");   // con lo zaino di carica
             else if (r < 0.28f) tryUpgrade(1.0f, u.primaryWeaponId, "footman_discharge_rifle");
             else if (r < 0.36f) tryUpgrade(1.0f, u.primaryWeaponId, "footman_fusion_rifle");
             else if (r < 0.44f) tryUpgrade(1.0f, u.primaryWeaponId, "footman_precision_rifle");

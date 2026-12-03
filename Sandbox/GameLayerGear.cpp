@@ -152,6 +152,12 @@ namespace SunEngine {
             items.push_back({ id, want });
         };
         bool heldOnce[8] = {};
+        // zaini che vanno con un'arma (anche quando e' in mano): prima di tutto, cosi' il posto sulla schiena e' loro
+        for (int i = 0; i < count; ++i) {
+            if (ids[i].empty()) continue;
+            const WeaponBlueprint* bp = BlueprintManager::Get().GetWeapon(ids[i]);
+            if (bp && !bp->back_pack.empty() && m_BlockModels.Find(bp->back_pack)) place(bp->back_pack, GearMount::Pack);
+        }
         for (int i = 0; i < count; ++i) {
             const std::string& id = ids[i];
             if (id.empty()) continue;

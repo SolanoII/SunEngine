@@ -386,13 +386,24 @@
         {
           "id": "kg_footman_item_flamer",
           "item": "footman_flamer",
-          "name": "Lanciafiamme",
+          "name": "Lanciafiamme Standard Leggero",
           "tier": 3,
           "col": 3,
           "row": 13,
           "parent": "kg_footman",
           "research_cost": 30000,
           "purchase_cost": 55000
+        },
+        {
+          "id": "kg_footman_item_flamer_heavy",
+          "item": "footman_flamer_heavy",
+          "name": "Lanciafiamme Standard Pesante",
+          "tier": 3,
+          "col": 3,
+          "row": 19,
+          "parent": "kg_footman",
+          "research_cost": 40000,
+          "purchase_cost": 70000
         },
         {
           "id": "kg_footman_item_discharge",
