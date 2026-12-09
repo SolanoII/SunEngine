@@ -1,16 +1,16 @@
 {
   "id": "footman_auto_pistol",
-  "comment": "Pistola automatica del Fante del Regno. Pistola automatica a blocchi (variante della pistola a impulsi, senza lente). Spazio modello: origine al centro dell'ingombro, punta/canna verso -Z, +Y alto, +X destra. Metri. 'grip_right' = impugnatura principale (vale per la mano che regge l'arma).",
+  "comment": "Pistola da Fanteria del Regno: carrello lungo con zigrinature e finestre, canna filettata, guida sotto il fusto, guance zigrinate. Canna verso -Z.",
   "anchors": {
     "grip_right": [
       0.0,
-      -0.06,
-      0.07
+      -0.062,
+      0.0975
     ],
     "muzzle": [
       0.0,
       0.012,
-      -0.12
+      -0.157
     ]
   },
   "parts": [

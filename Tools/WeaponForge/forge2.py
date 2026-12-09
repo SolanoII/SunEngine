@@ -24,7 +24,7 @@ ROOT = os.path.abspath(os.path.join(HERE, '..', '..'))
 BLOCKS = os.path.join(ROOT, 'Sandbox', 'GameData', 'BlockModels')
 OUT = os.path.join(ROOT, 'Sandbox', 'GameData', 'Models', 'Weapons')
 
-FACTION = {'k': ('meatshield', 'footman', 'cadet', 'levy', 'recruit', 'auto_pistol_standard', 'auto_rifle_mg', 'combat_knife', 'impulse_pistol_standard', 'standard_toothsword'),
+FACTION = {'k': ('meatshield', 'footman', 'cadet', 'levy', 'recruit', 'auto_rifle_mg', 'combat_knife', 'standard_toothsword'),
            'v': ('candidate', 'defender', 'explorer', 'konrad'),
            'x': ('gunner', 'pighcib', 'raider', 'tusker', 'kragh', 'vrepigh', 'zhelvar')}
 SKIP = ('banner', '_base', 'wall', 'barricade', 'pillar')
@@ -59,6 +59,7 @@ def archetype(wid, style):
     if has('cloak'): return A.kit_box, {'kind': 'cloak'}
     if has('backpack'): return A.crate, {'kind': 'backpack'}
     if has('ammo'): return A.crate, {'kind': 'ammo'}
+    if has('footman_auto_pistol'): return arch3.pistol_infantry, {}
     if has('footman_flamer_heavy_pack'): return arch3.fuel_pack, {}
     if has('footman_flamer_heavy'): return arch3.flamer_heavy, {}
     if has('footman_flamer'): return arch3.flamer_light, {}

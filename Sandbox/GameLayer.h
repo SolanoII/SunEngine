@@ -97,7 +97,7 @@ namespace SunEngine {
         int facePreset = 0;
 
         std::string primaryWeaponId = "auto_rifle_mg";
-        std::string secondaryWeaponId = "impulse_pistol_standard";
+        std::string secondaryWeaponId = "footman_impulse_pistol";
         std::string meleeWeaponId = "";
         std::string equipmentSlots[3] = { "", "", "" };
         std::vector<std::string> ownedItems;   // oggetti ricercabili comprati per questa unita' (chiave inglese, trombone...)

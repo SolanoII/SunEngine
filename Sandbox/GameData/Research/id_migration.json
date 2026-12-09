@@ -34,7 +34,7 @@
   "aspirant_lasrifle": "candidate_impulse_rifle",
   "aspirant_shotgun": "candidate_shotgun",
   "autogun_standard": "footman_auto_rifle",
-  "autopistol_standard": "auto_pistol_standard",
+  "autopistol_standard": "footman_auto_pistol",
   "boy_big_choppa": "tusker_heavy_cleaver",
   "boy_big_shoota": "tusker_heavy_crude_gun",
   "boy_choppa": "tusker_cleaver",
@@ -92,7 +92,7 @@
   "head_whiteshield_helmet": "head_levy_helmet",
   "head_yoof_scrap": "head_feral_pig_scrap",
   "heavy_bolter": "heavy_round_rifle_ordo",
-  "heavy_stubber_standard": "heavy_machinegun_standard",
+  "heavy_stubber_standard": "auto_rifle_mg",
   "ig_captain": "kg_captain",
   "ig_colonel": "kg_legion_commander",
   "ig_commissar": "kg_prefect",
@@ -162,7 +162,7 @@
   "lasgun_m-g": "impulse_rifle_standard",
   "lasgun_standard": "auto_rifle_mg",
   "laspistol_m-g": "impulse_pistol_mg",
-  "laspistol_standard": "impulse_pistol_standard",
+  "laspistol_standard": "footman_impulse_pistol",
   "leg_l_aspirant_training": "leg_l_candidate_training",
   "leg_l_boy_plate": "leg_l_tusker_plate",
   "leg_l_cadet_carapace": "leg_l_security_carapace",
@@ -386,5 +386,8 @@
   "impulse_rifle_aurel": "impulse_rifle_standard",
   "plasma_rifle_standard": "footman_discharge_rifle",
   "levy_auto_rifle": "footman_auto_rifle",
-  "flamer_standard": "footman_flamer"
+  "flamer_standard": "footman_flamer",
+  "auto_pistol_standard": "footman_auto_pistol",
+  "impulse_pistol_standard": "footman_impulse_pistol",
+  "heavy_machinegun_standard": "auto_rifle_mg"
 }

@@ -693,9 +693,9 @@ for k in ('fatigues', 'rags', 'plate', 'power', 'scrap'): ARCH['leg_' + k] = (la
 
 ITEM_ARCH = {
     # armi da fuoco
-    'auto_pistol_standard': 'pistol', 'footman_auto_pistol': 'pistol', 'kragh_pistol': 'pistol', 'pighcib_pistol': 'pistol',
+    'footman_auto_pistol': 'pistol', 'kragh_pistol': 'pistol', 'pighcib_pistol': 'pistol',
     'tusker_crude_pistol': 'pistol', 'cadet_high_power_pistol': 'laser_pistol', 'candidate_impulse_pistol': 'laser_pistol',
-    'footman_impulse_pistol': 'laser_pistol', 'impulse_pistol_standard': 'laser_pistol', 'levy_impulse_pistol': 'laser_pistol',
+    'footman_impulse_pistol': 'laser_pistol', 'levy_impulse_pistol': 'laser_pistol',
     'defender_heavy_round_pistol': 'heavy_pistol', 'explorer_heavy_round_pistol': 'heavy_pistol',
     'auto_rifle_mg': 'mg', 'candidate_auto_rifle': 'auto_rifle', 'footman_auto_rifle': 'auto_rifle',
     'raider_burst_rifle': 'auto_rifle', 'zhelvar_rifle': 'rifle',
@@ -705,7 +705,7 @@ ITEM_ARCH = {
     'pighcib_blunderbuss': 'blunderbuss', 'explorer_sniper': 'sniper',
     'defender_auto_heavy_round_rifle': 'heavy_auto_rifle', 'konrad_auto_heavy_round_rifle': 'heavy_auto_rifle',
     'defender_heavy_round_rifle': 'heavy_rifle', 'explorer_heavy_round_rifle': 'heavy_rifle', 'heavy_round_rifle_ordo': 'heavy_rifle',
-    'defender_heavy_round_mg': 'heavy_mg', 'explorer_heavy_round_mg': 'heavy_mg', 'heavy_machinegun_standard': 'mg',
+    'defender_heavy_round_mg': 'heavy_mg', 'explorer_heavy_round_mg': 'heavy_mg',
     'gunner_crude_rifle': 'crude_gun', 'gunner_heavy_crude_gun': 'heavy_crude_gun', 'tusker_heavy_crude_gun': 'heavy_crude_gun',
     'footman_flamer': 'flamer', 'footman_flamer_heavy': 'flamer', 'footman_discharge_rifle': 'plasma',
     'raider_discharge_rifle': 'plasma', 'footman_fusion_rifle': 'fusion',

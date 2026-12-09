@@ -2287,3 +2287,87 @@ def gl_heavy(B, lay, st, rng):
         B.add(tube([(s_ * (W / 2 + 0.002), bot + 0.02, zr0 - 0.02), (s_ * (W / 2 + 0.014), bot + 0.01, zr0 - 0.01), (s_ * (W / 2 + 0.002), bot + 0.0, zr0)], 0.003, segs=6), 'bare')
     # mirino a ritto sul dorso
     B.add(box((0, top + 0.05, zr1 + 0.26), (0.016, 0.07, 0.014), 0.002), 'bare')
+
+
+def pistol_infantry(B, lay, st, rng):
+    """Pistola da Fanteria (Zeughaus). Disegno proprio da idee generali delle semiautomatiche militari: carrello lungo
+    squadrato con le zigrinature inclinate dietro e davanti e le finestre allungate, canna che sporge con la punta
+    filettata, fusto con la guida sotto, ponticello squadrato, impugnatura con le guance zigrinate, cane esterno,
+    codetta, sicura e mire con i punti."""
+    B.bore = bore = lay.bore
+    gz, gy = 0.07, -0.06                     # fisso: le prese le scrive la forgia
+    zm = gz - 0.205
+    B.muzzle = (0.0, bore, zm - 0.022)
+    met, paint, bar = 'parkerized', 'paint_k', 'blued'
+    W = 0.03
+    st_top, st_bot = bore + 0.018, bore - 0.012          # carrello
+    fr_top, fr_bot = bore - 0.012, bore - 0.034          # fusto
+    zs0, zs1 = zm, gz + 0.045                            # carrello: davanti / dietro
+    # carrello con le zigrinature e le finestre
+    sl = P([(zs0, st_bot), (zs0, st_top - 0.006), (zs0 + 0.008, st_top), (zs1 - 0.004, st_top), (zs1, st_top - 0.006), (zs1, st_bot)], W, 0.002, 2)
+    cuts = []
+    for s in (1, -1):
+        for k in range(7):   # zigrinature dietro, inclinate
+            z = zs1 - 0.012 - k * 0.0055
+            c = transform(box((0, 0, 0), (0.004, 0.024, 0.0022)), Matrix.Translation((s * W / 2, bore + 0.003, z)) @ Matrix.Rotation(math.radians(-12), 4, 'X'))
+            cuts.append(c)
+        for k in range(4):   # zigrinature davanti
+            cuts.append(transform(box((0, 0, 0), (0.004, 0.02, 0.0022)), Matrix.Translation((s * W / 2, bore + 0.004, zs0 + 0.018 + k * 0.0055)) @ Matrix.Rotation(math.radians(-12), 4, 'X')))
+        for z0, z1 in ((zs0 + 0.05, zs0 + 0.09), (zs0 + 0.1, zs0 + 0.135)):   # finestre allungate
+            cuts.append(box((s * W / 2, bore + 0.008, (z0 + z1) / 2), (0.006, 0.006, z1 - z0), 0.002))
+    cuts.append(box((W / 2, bore + 0.006, gz - 0.01), (0.012, 0.012, 0.03), 0.001))     # finestra d'espulsione
+    B.add(boolean_bm(sl, cuts), met)
+    B.add(box((W / 2 - 0.004, bore + 0.006, gz - 0.01), (0.006, 0.01, 0.028), 0.0008), 'bare')
+    B.add(box((0, st_top + 0.0005, (zs0 + zs1) / 2), (0.008, 0.002, zs1 - zs0 - 0.02), 0.0006), met)   # costola del dorso
+    # mire con i punti
+    B.add(box((0, st_top + 0.004, zs0 + 0.01), (0.004, 0.008, 0.006), 0.0006), met)
+    B.add(cyl((0, st_top + 0.0055, zs0 + 0.0065), 0.0011, 0.001, 'z', 8), 'glow')
+    B.add(box((0, st_top + 0.004, zs1 - 0.008), (0.016, 0.008, 0.008), 0.001), met)
+    for s in (1, -1):
+        B.add(cyl((s * 0.005, st_top + 0.006, zs1 - 0.0125), 0.001, 0.001, 'z', 8), 'glow')
+    # canna che sporge con la punta filettata
+    B.add(lathe([(zm - 0.024, 0.0068), (zs0 + 0.004, 0.0068)], 'z', 18, (0, bore, 0)), bar)
+    for k in range(6):
+        z = zm - 0.022 + k * 0.0035
+        B.add(lathe([(z - 0.0012, 0.0076), (z + 0.0012, 0.0076)], 'z', 18, (0, bore, 0)), bar)
+    B.add(cyl((0, bore, zm - 0.0245), 0.0042, 0.002, 'z', 14), 'blued')
+    # fusto con la guida sotto
+    fz0 = zs0 + 0.014
+    fr = P([(fz0, fr_bot + 0.004), (fz0, fr_top), (zs1 - 0.002, fr_top), (zs1 + 0.006, fr_top - 0.01), (gz + 0.02, fr_bot), (fz0 + 0.004, fr_bot)], W - 0.002, 0.002, 2)
+    B.add(fr, paint)
+    for z in np.arange(fz0 + 0.008, gz - 0.07, 0.008):
+        B.add(box((0, fr_bot - 0.002, z), (W - 0.004, 0.004, 0.004), 0.0006), paint)
+    for s in (1, -1):
+        B.add(cyl((s * (W / 2 - 0.0005), fr_top - 0.004, gz - 0.035), 0.0035, 0.003, 'x', 12, 0.0005), 'bare')   # perno del carrello
+        B.add(box((s * (W / 2 - 0.0002), fr_top - 0.004, gz - 0.028), (0.002, 0.004, 0.012), 0.0004), met)       # leva di smontaggio
+    B.add(box((-W / 2 - 0.001, fr_top - 0.002, gz + 0.022), (0.004, 0.006, 0.014), 0.0008), met)                # sicura (sinistra)
+    B.add(box((W / 2 + 0.001, fr_top - 0.002, gz + 0.022), (0.004, 0.006, 0.014), 0.0008), met)
+    # ponticello squadrato con la punta per il dito
+    tz0, tz1 = gz - 0.07, gz - 0.006
+    ty = fr_bot - 0.03
+    tg = P([(tz0, fr_bot), (tz0 - 0.004, ty + 0.004), (tz0 + 0.004, ty), (tz1, ty), (tz1, fr_bot)], 0.012, 0.0015, 1)
+    tg = boolean_bm(tg, [P([(tz0 + 0.006, fr_bot + 0.002), (tz0 + 0.004, ty + 0.006), (tz0 + 0.01, ty + 0.005), (tz1 - 0.004, ty + 0.005), (tz1 - 0.004, fr_bot + 0.002)], 0.03, 0.0, 1)])
+    B.add(tg, paint)
+    B.add(transform(box((0, 0, 0), (0.006, 0.02, 0.005), 0.001), Matrix.Translation((0, fr_bot - 0.012, gz - 0.028)) @ Matrix.Rotation(math.radians(8), 4, 'X')), 'bare')   # grilletto
+    # impugnatura con le guance zigrinate e il fondello
+    ga = math.radians(16)
+    gh = 0.088
+    def gp(y, z):   # punto lungo l'impugnatura inclinata
+        return (gz + 0.012 + (fr_bot - y) * math.tan(ga) + z, y)
+    gpts = [gp(fr_bot, -0.02), gp(fr_bot - gh, -0.024), gp(fr_bot - gh, 0.026), gp(fr_bot, 0.034)]
+    B.add(P([(z, y) for z, y in gpts], W - 0.002, 0.004, 3), paint)
+    for s in (1, -1):
+        pan = [(z, y) for z, y in (gp(fr_bot - 0.01, -0.015), gp(fr_bot - gh + 0.012, -0.018), gp(fr_bot - gh + 0.012, 0.018), gp(fr_bot - 0.01, 0.024))]
+        B.add(P(pan, 0.004, 0.001, 1, s * (W / 2 + 0.0005)), 'rubber')
+        for k in range(7):   # zigrinatura delle guance
+            y = fr_bot - 0.018 - k * 0.0095
+            z0, _ = gp(y, -0.008); z1, _ = gp(y, 0.012)
+            B.add(box((s * (W / 2 + 0.0026), y, (z0 + z1) / 2), (0.0015, 0.003, z1 - z0), 0.0003), 'rubber')
+        B.add(cyl((s * (W / 2 + 0.0028), fr_bot - 0.03, gp(fr_bot - 0.03, 0.002)[0]), 0.0028, 0.0015, 'x', 10), 'bare')
+        B.add(cyl((s * (W / 2 + 0.0028), fr_bot - gh + 0.025, gp(fr_bot - gh + 0.025, 0.002)[0]), 0.0028, 0.0015, 'x', 10), 'bare')
+    zf, yf = gp(fr_bot - gh, 0.001)
+    B.add(transform(box((0, 0, 0), (W + 0.002, 0.008, 0.054), 0.002), Matrix.Translation((0, yf - 0.002, zf)) @ Matrix.Rotation(-ga, 4, 'X')), met)   # fondello
+    B.add(box((0, fr_bot - 0.004, gp(fr_bot, 0.03)[0] - 0.004), (W - 0.006, 0.012, 0.012), 0.002), met)              # codetta
+    # cane esterno
+    B.add(transform(box((0, 0, 0), (0.008, 0.016, 0.006), 0.0015), Matrix.Translation((0, st_bot + 0.002, zs1 + 0.006)) @ Matrix.Rotation(math.radians(-25), 4, 'X')), 'bare')
+    B.grip_r = (0.0, fr_bot - 0.04, gp(fr_bot - 0.04, 0.004)[0])

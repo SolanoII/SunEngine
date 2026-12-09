@@ -1487,7 +1487,7 @@ namespace SunEngine {
 
         auto& inv = m_Scene.GetRegistry().emplace<InventoryComponent>(m_PlayerEntity);
         inv.primaryWeaponId = "auto_rifle_mg";
-        inv.secondaryWeaponId = "impulse_pistol_standard";
+        inv.secondaryWeaponId = "footman_impulse_pistol";
         inv.meleeWeaponId = "combat_knife_1h";
         inv.currentSlot = 0;
 
@@ -10202,7 +10202,7 @@ namespace SunEngine {
         TrainedUnit u{ name, unitId, color };
         const std::string faction = VsBotFactionOf(unitId);
         u.primaryWeaponId = "auto_rifle_mg";
-        u.secondaryWeaponId = "impulse_pistol_standard";
+        u.secondaryWeaponId = "footman_impulse_pistol";
         if (faction == "vrepighs") u.meleeWeaponId = "vrepigh_cleaver_1h";
         else if (faction == "vanguard") u.meleeWeaponId = "standard_toothsword_1h";
         else u.meleeWeaponId = "combat_knife_1h";
