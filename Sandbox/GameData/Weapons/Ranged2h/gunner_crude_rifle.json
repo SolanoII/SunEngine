@@ -5,6 +5,7 @@
   "displayName": "Fucile Rozzo",
   "comment": "Dotazione base del Vrepigh Sparammazza: fucile automatico a due mani da 24 colpi, 144 di riserva (6 caricatori).",
   "faction": "Vrepighs",
+  "manufacturer": "vrepighs",
   "allowed_units": [
     "vrepighs_gunner"
   ],

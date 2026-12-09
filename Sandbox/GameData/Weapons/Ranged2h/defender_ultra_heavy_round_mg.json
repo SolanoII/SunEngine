@@ -1,0 +1,60 @@
+{
+  "id": "defender_ultra_heavy_round_mg",
+  "look_type": "machinegun",
+  "damage_types": {
+    "pierce": 60,
+    "blast": 40
+  },
+  "displayName": "Mitragliatrice Ultrapesante a Proiettili Pesanti",
+  "faction": "Vanguard",
+  "manufacturer": "vanguard",
+  "slot_type": "primary",
+  "hand_type": "TwoHanded",
+  "hold": "hip",
+  "weight_kg": 28.0,
+  "point_cost": 13,
+  "has_scope": false,
+  "scope_zoom_fov": 18.0,
+  "has_underbarrel": false,
+  "is_melee": false,
+  "magazine_size": 100,
+  "reload_time_sec": 6.5,
+  "fire_modes": [
+    "auto"
+  ],
+  "rate_of_fire": 450.0,
+  "base_damage": 80.0,
+  "armor_penetration": 18,
+  "range_effective": 80.0,
+  "damage_falloff_start": 45.0,
+  "damage_falloff_end": 80.0,
+  "spread_base": 0.1,
+  "recoil_force": 1.5,
+  "heat_capacity": 1000.0,
+  "projectile_type": "heavy_round",
+  "is_beam": false,
+  "primary_color": [
+    1.0,
+    0.7,
+    0.25,
+    1.0
+  ],
+  "projectile_width": 0.07,
+  "weapon_scale": [
+    0.15,
+    0.18,
+    0.85
+  ],
+  "hold_offset": [
+    0.35,
+    -0.08,
+    -0.2
+  ],
+  "spare_magazines": 2,
+  "suppression_value": 20,
+  "suppression_slow": 0.45,
+  "comment": "Sbloccabile del Difensore Vanguardio (solo Vanguard Armor): la Mitragliatrice a Proiettili Pesanti ancora piu' grossa, impugnata da sopra all'anca con due maniglie (grilletto a leva su quella dietro), manicotto di raffreddamento enorme, cassetta doppia col nastro che penzola. Pesa e rallenta molto. 100 colpi e 200 di riserva.",
+  "allowed_units": [
+    "vanguard_defender"
+  ]
+}

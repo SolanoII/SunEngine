@@ -4,6 +4,7 @@
   "damage_types": {"pierce": 60, "blast": 40},
   "displayName": "Fucile a Proiettili Pesanti",
   "faction": "Vanguard",
+  "manufacturer": "vanguard",
   "slot_type": "primary",
   "hand_type": "TwoHanded",
   "weight_kg": 8.0,
@@ -17,6 +18,7 @@
   "suppression_slow": 0.08,
   "reload_time_sec": 2.4,
   "fire_modes": [
+    "auto",
     "semi"
   ],
   "rate_of_fire": 400.0,
@@ -48,8 +50,9 @@
     -0.25
   ],
   "spare_magazines": 4,
-  "comment": "Dotazione base del Difensore Vanguardio (in alternativa all'fucile automatico a proiettili pesanti): fucile a proiettili pesanti a colpo singolo, cartucce heavy_round esplosive. 30 colpi e 120 di riserva.",
+  "comment": "Dotazione base del Difensore e dell'Iniziato Vanguardio: mitra pesante a proiettili pesanti (raffica o colpo singolo), cartucce heavy_round esplosive. 30 colpi e 120 di riserva.",
   "allowed_units": [
-    "vanguard_defender"
+    "vanguard_defender",
+    "vanguard_explorer"
   ]
 }

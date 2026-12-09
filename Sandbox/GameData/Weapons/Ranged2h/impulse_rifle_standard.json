@@ -48,9 +48,11 @@
     -0.2
   ],
   "spare_magazines": 4,
-  "comment": "Fucile ad impulsi standard del Regno, lo stesso per Reclute e Fanti (prima Fucile a Impulsi da Scudo e Fucile a Impulsi del Presidio): dotazione base in alternativa all'auto_rifle, 20 colpi nel caricatore e 4 di scorta.",
+  "comment": "Fucile ad impulsi standard del Regno, lo stesso per Reclute, Fanti, Courier's League Security e Candidati Vanguard (fazioni alleate: alcune armi sono condivise) (prima Fucile a Impulsi da Scudo e Fucile a Impulsi del Presidio): dotazione base in alternativa all'auto_rifle, 20 colpi nel caricatore e 4 di scorta.",
   "allowed_units": [
     "kingship_recruit",
-    "kingship_footman"
+    "kingship_footman",
+    "vanguard_candidate",
+    "league_security"
   ]
 }

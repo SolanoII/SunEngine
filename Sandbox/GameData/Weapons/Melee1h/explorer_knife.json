@@ -4,6 +4,7 @@
   "damage_types": {"pierce": 70, "slash": 30},
   "displayName": "Lama da Combattimento Vanguardia",
   "faction": "Vanguard",
+  "manufacturer": "vanguard",
   "is_melee": true,
   "hand_type": "OneHanded",
   "slot_type": "Melee",

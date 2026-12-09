@@ -13,6 +13,10 @@
       "name": "Vanguard Armor",
       "resistances": {"holy": 20, "dark": -20}
     },
+    "sciame": {
+      "name": "The Infestation",
+      "resistances": {"acid": 40, "poison": 30, "pierce": 5, "fire": -20, "frost": -10, "holy": -10}
+    },
     "ordo_humilitatis": {
       "name": "Vanguard Armor (Ordo Domus Humilitatis)",
       "resistances": {"pierce": 10, "slash": 10, "blunt": 10, "holy": 15, "dark": 15,

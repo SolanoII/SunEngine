@@ -5,6 +5,7 @@
   "displayName": "Fucile a Scarica",
   "comment": "Sbloccabile del Razziatore: fucile pesante al plasma. Pochi colpi pesantissimi che sciolgono le corazze. 8 colpi, 16 di riserva.",
   "faction": "Vrepighs",
+  "manufacturer": "vrepighs",
   "allowed_units": [
     "vrepighs_raider"
   ],

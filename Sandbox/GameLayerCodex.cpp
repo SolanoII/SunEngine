@@ -42,6 +42,7 @@ namespace SunEngine {
         int category = kCodexUnits;
         nlohmann::json j;
         bool hasModel = false;                          // armi: c'e' la mesh in Models/Weapons
+        int tier = 0;                                   // unita': grado nell'albero della ricerca (senza nodo: in fondo)
     };
 
     struct GameLayer::CodexData {
@@ -56,9 +57,10 @@ namespace SunEngine {
         const char* kDataDir = "GameData/";
 
         std::string FactionFromUnitId(const std::string& id) {
-            if (id.rfind("kingship_", 0) == 0) return "Kingship";
+            if (id.rfind("kingship_", 0) == 0 || id.rfind("league_", 0) == 0) return "Kingship";   // la Courier's League e' del Kingship
             if (id.rfind("vanguard_", 0) == 0) return "Vanguard";
             if (id.rfind("vrepighs_", 0) == 0) return "Vrepighs";
+            if (id.rfind("sciame_", 0) == 0) return "Sciame";
             return "";
         }
 
@@ -66,6 +68,7 @@ namespace SunEngine {
             if (f == "Kingship") return ImVec4(0.62f, 0.66f, 0.38f, 1.0f);
             if (f == "Vanguard") return ImVec4(0.80f, 0.28f, 0.22f, 1.0f);
             if (f == "Vrepighs") return ImVec4(0.80f, 0.47f, 0.24f, 1.0f);
+            if (f == "Sciame") return ImVec4(0.62f, 0.32f, 0.85f, 1.0f);
             return Ui::Col::Ash;
         }
 
@@ -108,6 +111,7 @@ namespace SunEngine {
             e.faction = FactionFromUnitId(e.id);
             const ResearchNode* n = m_ResearchTree.FindNodeByUnit(e.id);
             e.category = (n && !n->premium) ? kCodexUnits : kCodexOthers;
+            e.tier = n ? n->tier : 99;
             add(std::move(e));
         }
         // armi ed equipaggiamento (la cartella dice il tipo)
@@ -145,7 +149,7 @@ namespace SunEngine {
             const int maxTier = tree.value("max_tier", 0);
             for (const auto& jf : tree["factions"]) {
                 const std::string fid = jf.value("id", std::string());
-                const std::string fac = fid == "kingship" ? "Kingship" : (fid == "vanguard" || jf.value("parent_faction", std::string()) == "vanguard") ? "Vanguard" : fid == "vrepighs" ? "Vrepighs" : fid;
+                const std::string fac = fid == "kingship" ? "Kingship" : (fid == "vanguard" || jf.value("parent_faction", std::string()) == "vanguard") ? "Vanguard" : fid == "vrepighs" ? "Vrepighs" : fid == "sciame" ? "Sciame" : fid;
                 std::unordered_map<std::string, std::string> names;
                 for (const auto& jn : jf.value("nodes", nlohmann::json::array())) names[jn.value("id", std::string())] = jn.value("name", std::string());
                 for (const auto& jn : jf.value("nodes", nlohmann::json::array())) {
@@ -169,8 +173,8 @@ namespace SunEngine {
                 }
             }
         }
-        // in ordine di nome; le idee: prima le gerarchie, poi per grado
-        auto key = [](const CodexEntry& e) { return std::make_tuple(e.kind == "hierarchy" ? 0 : 1, e.kind == "idea" ? e.j.value("tier", 0) : 0, e.name); };
+        // in ordine di nome; le unita' per grado; le idee: prima le gerarchie, poi per grado
+        auto key = [](const CodexEntry& e) { return std::make_tuple(e.kind == "hierarchy" ? 0 : 1, e.kind == "idea" ? e.j.value("tier", 0) : (e.kind == "unit" ? e.tier : 0), e.name); };
         std::sort(data->entries.begin(), data->entries.end(), [&](const CodexEntry& a, const CodexEntry& b) { return key(a) < key(b); });
         data->byId.clear();
         for (size_t i = 0; i < data->entries.size(); ++i) data->byId[data->entries[i].id] = i;
@@ -199,7 +203,10 @@ namespace SunEngine {
             if (const char* d = std::getenv("SUN_CODEX_SHOTS")) {
                 m_CodexShotDir = d;
                 std::error_code ec; fs::create_directories(m_CodexShotDir, ec);
-                for (const auto& kv : BlueprintManager::Get().GetUnits()) m_CodexShotQueue.push_back(kv.first);
+                const char* only = std::getenv("SUN_CODEX_ONLY");   // solo queste unita' (separate da virgole)
+                const std::string onlyList = only ? std::string(",") + only + "," : std::string();
+                for (const auto& kv : BlueprintManager::Get().GetUnits())
+                    if (onlyList.empty() || onlyList.find("," + kv.first + ",") != std::string::npos) m_CodexShotQueue.push_back(kv.first);
                 std::sort(m_CodexShotQueue.begin(), m_CodexShotQueue.end());
                 SUN_CORE_INFO("[codex] foto di {} unita' in {}", m_CodexShotQueue.size(), m_CodexShotDir);
             }
@@ -395,7 +402,7 @@ namespace SunEngine {
             ImGui::TextColored(Ui::Col::Phosphor, "Unita' in progetto (nell'albero, non ancora giocabili): %d", static_cast<int>(ideas.size()));
             // rarita' degli oggetti (le regole sono in ItemRarity.h; qui le stesse cose che mostra il magazzino)
             ImGui::Spacing(); Ui::Heading("RARITA' DEGLI OGGETTI");
-            for (int r = 0; r < 5; ++r) {
+            for (int r = 0; r < kRarityCount; ++r) {
                 const RarityInfo& ri = Rarity(r);
                 ImGui::TextColored(ri.color, "%s", ri.name); ImGui::SameLine(150.0f);
                 ImGui::Text("statistiche x%.2f%s", ri.statMult, ri.traits ? ("   + " + std::to_string(ri.traits) + (ri.traits == 1 ? " tratto" : " tratti")).c_str() : "");

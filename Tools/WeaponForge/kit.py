@@ -24,6 +24,7 @@ MATS = {
     'copper':   ((0.26, 0.09, 0.04), 0.4, 1.0, 1, 2, 0.05),
     'paint_k':  ((0.045, 0.043, 0.03), 0.72, 0.25, 1, 2, 0.2),   # Regno: verde-oliva spento
     'paint_v':  ((0.03, 0.012, 0.012), 0.6, 0.35, 1, 2, 0.1),    # Vanguardia: rosso sangue scurissimo
+    'paint_w':  ((0.42, 0.405, 0.36), 0.7, 0.15, 1, 2, 0.12),   # Ordo Domus Humilitatis: bianco sporco della sopravveste
     'scrap':    ((0.055, 0.032, 0.02), 0.7, 0.75, 1, 3, 0.75),   # lamiera dei Vrepigh, arrugginita
     'scrap_red':((0.09, 0.018, 0.01), 0.75, 0.3, 1, 3, 0.55),    # lamiera dipinta di rosso, scrostata
     'cloth':    ((0.05, 0.042, 0.028), 0.92, 0.0, 0, 4, 0.0),

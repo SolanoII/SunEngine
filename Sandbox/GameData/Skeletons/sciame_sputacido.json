@@ -1,0 +1,64 @@
+{
+ "id": "sciame_sputacido",
+ "race": "sciame",
+ "comment": "Sciame, sputacido: hitbox del modello d'autore (Tools/ModelForge/sciame/build.py). I blocchi seguono le ossa (CreatureRig.h), le zampe non sono bersagli.",
+ "blocks": [
+  {
+   "name": "Torso",
+   "parentIndex": -1,
+   "offset": [
+    0.0,
+    0.6,
+    -0.12
+   ],
+   "pivotOffset": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    0.46,
+    0.3,
+    0.56
+   ]
+  },
+  {
+   "name": "Abdomen",
+   "parentIndex": -1,
+   "offset": [
+    0.0,
+    0.86,
+    0.45
+   ],
+   "pivotOffset": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    0.9,
+    0.86,
+    1.08
+   ]
+  },
+  {
+   "name": "Head",
+   "parentIndex": -1,
+   "offset": [
+    0.0,
+    0.6,
+    -0.46
+   ],
+   "pivotOffset": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    0.34,
+    0.24,
+    0.32
+   ]
+  }
+ ]
+}

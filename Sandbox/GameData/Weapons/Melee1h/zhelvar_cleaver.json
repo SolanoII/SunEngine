@@ -8,6 +8,7 @@
     "vrepighs_zhelvar"
   ],
   "faction": "Vrepighs",
+  "manufacturer": "vrepighs",
   "unit_restriction": "",
   "is_melee": true,
   "hand_type": "OneHanded",

@@ -26,7 +26,7 @@ namespace SunEngine {
     struct VsBotCandidate {
         std::string unitId;
         int cost = 0;
-        std::string faction;   // "kingship", "vanguard", "vrepighs"
+        std::string faction;   // "kingship", "vanguard", "vrepighs", "sciame"
         int maxCount = 5;      // massimo di questo tipo in una squadra ("max_per_squad")
     };
 
@@ -277,7 +277,9 @@ namespace SunEngine {
             "Taveck", "Ilsen", "Corvin", "Lt. Drusa", "Okonkwo", "Reiss" };
         static const std::vector<std::string> marines = { "Aurelian", "Cassar", "Valerius", "Severan", "Marcell",
             "Dorian", "Lucent", "Hadrian", "Corvin", "Octavian" };
-        const auto& list = faction == "vrepighs" ? vrepighs : (faction == "vanguard" ? marines : kingship);
+        static const std::vector<std::string> sciame = { "Ssirk", "Krrav", "Vharrok", "Gholl", "Tzzik", "Shhrak", "Xhal", "Mmorh",
+            "Kesh", "Vrill" };
+        const auto& list = faction == "vrepighs" ? vrepighs : faction == "vanguard" ? marines : faction == "sciame" ? sciame : kingship;
         std::vector<std::string> free;
         for (const auto& n : list) if (std::find(used.begin(), used.end(), n) == used.end()) free.push_back(n);
         std::string name = free.empty() ? list[rng() % list.size()] + " " + std::to_string(used.size() + 1) : free[rng() % free.size()];

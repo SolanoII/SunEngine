@@ -187,6 +187,26 @@ namespace SunEngine {
                 p.Rotate("Spine1", Ry(-30.0f * wind + 35.0f * hit));
                 p.Rotate("Spine", Rx(10.0f * hit));
             }
+            else if (type == 3) {
+                // Fendente al contrario: braccio raccolto davanti a sinistra, poi spazzata verso destra
+                p.Rotate("RightArm", Rx(-60.0f * wind - 20.0f * hit));
+                p.Rotate("RightArm", Ry(60.0f * wind - 55.0f * hit));
+                p.Rotate("RightForeArm", Rx(-50.0f * wind));
+                if (twoHanded) { p.Rotate("LeftArm", Rx(-50.0f * wind - 15.0f * hit)); p.Rotate("LeftArm", Ry(45.0f * wind - 40.0f * hit)); }
+                p.Rotate("Spine1", Ry(35.0f * wind - 35.0f * hit));
+                p.Rotate("Spine", Rx(10.0f * hit));
+            }
+            else if (type == 4) {
+                // Spazzata bassa: busto piegato in avanti, braccio basso che passa radente da destra a sinistra
+                const float low = std::max(wind, hit) + (phase == 1 ? 1.0f - std::abs(k) : 0.0f);
+                p.Rotate("Spine", Rx(28.0f * std::min(1.0f, low)));
+                p.Rotate("Spine1", Rx(12.0f * std::min(1.0f, low)));
+                p.Rotate("RightArm", Rx(25.0f * std::min(1.0f, low)));
+                p.Rotate("RightArm", Ry(-65.0f * wind + 75.0f * hit));
+                p.Rotate("RightForeArm", Rx(-20.0f * wind));
+                if (twoHanded) { p.Rotate("LeftArm", Rx(25.0f * std::min(1.0f, low))); p.Rotate("LeftArm", Ry(-50.0f * wind + 60.0f * hit)); }
+                p.Rotate("Spine1", Ry(-35.0f * wind + 40.0f * hit));
+            }
             else {
                 // Calata: braccia sopra la testa, poi giu' davanti con il busto che si piega
                 p.Rotate("RightArm", Rx(-150.0f * wind + 30.0f * hit));

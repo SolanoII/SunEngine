@@ -1,0 +1,64 @@
+{
+ "id": "sciame_artigliante",
+ "race": "sciame",
+ "comment": "Sciame, artigliante: hitbox del modello d'autore (Tools/ModelForge/sciame/build.py). I blocchi seguono le ossa (CreatureRig.h), le zampe non sono bersagli.",
+ "blocks": [
+  {
+   "name": "Torso",
+   "parentIndex": -1,
+   "offset": [
+    0.0,
+    0.57,
+    -0.04
+   ],
+   "pivotOffset": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    0.5,
+    0.34,
+    0.58
+   ]
+  },
+  {
+   "name": "Abdomen",
+   "parentIndex": -1,
+   "offset": [
+    0.0,
+    0.67,
+    0.56
+   ],
+   "pivotOffset": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    0.6,
+    0.52,
+    0.84
+   ]
+  },
+  {
+   "name": "Head",
+   "parentIndex": -1,
+   "offset": [
+    0.0,
+    0.61,
+    -0.42
+   ],
+   "pivotOffset": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    0.4,
+    0.28,
+    0.38
+   ]
+  }
+ ]
+}

@@ -89,6 +89,10 @@ namespace SunEngine {
         ComboWindow comboWindow;
         std::unordered_map<std::string, glm::vec3> pose;
         std::unordered_map<std::string, std::string> transitions;
+        // Movimento del colpo (PoseLib::Melee): -1 = dal tipo di attacco; 0 affondo, 1 da destra a sinistra,
+        // 2 calata dall'alto, 3 da sinistra a destra, 4 spazzata bassa. Nel json: "swing": "thrust" | "right_to_left" |
+        // "overhead" | "left_to_right" | "low_sweep".
+        int swing = -1;
     };
 
     struct MeleeMoveset {
@@ -185,6 +189,7 @@ namespace SunEngine {
         // Tipo preciso dell'arma ("look_type", es. "auto_rifle", "knife", "frag"): l'aspetto (trasmogrificazione) si
         // scambia solo fra oggetti dello stesso tipo. Vuoto = nessuno scambio.
         std::string look_type;
+        std::string manufacturer;   // produttore ("zeughaus", "vanguard", "vrepighs", "solano"...): Codex/labels.json
         bool is_beam = true;
         glm::vec4 primary_color = glm::vec4(1.0f, 0.40f, 0.05f, 0.95f);
         glm::vec4 core_color = glm::vec4(1.0f, 1.0f, 1.0f, 1.0f);
@@ -199,6 +204,8 @@ namespace SunEngine {
         // Riserva iniziale = magazine_size * spare_magazines * ammo_multiplier dell'unita'.
         // Es. Pighcib Blasta: 6 colpi x 2 caricatori di scorta = 12 di riserva (18 in tutto).
         int spare_magazines = 4;
+        // Arma viva (Sciame): colpi rigenerati al secondo dall'organo, senza ricarica e senza riserva (0 = arma normale)
+        float living_ammo_per_sec = 0.0f;
 
         // --- Passive delle armi da mischia ---
         float backstab_multiplier = 1.0f;    // danno se colpisci alle spalle (x2 = doppio)
@@ -310,6 +317,12 @@ namespace SunEngine {
         float skeleton_scale = 1.0f;
         std::string animated_body;
         float model_scale = 1.0f;
+        // Creatura con modello d'autore e zampe procedurali (Models/Creatures/<creature>/, CreatureRig.h): niente corpo
+        // umano animato. Sciame: grado nella catena di comando (1..10: comanda chi ha un grado piu' basso) e ruolo
+        // ("sciame": bonus di Sciame e rinascita sul nodo; "elite": niente bonus di Sciame).
+        std::string creature;
+        int swarm_rank = 0;
+        std::string swarm_role;
         // Comportamento dei bot: "ranged" (tiratore), "versatile", "melee" (vuoto = versatile)
         std::string ai_role;
         int point_cost = 10;

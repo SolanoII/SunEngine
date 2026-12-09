@@ -2,8 +2,9 @@
   "id": "explorer_sniper",
   "look_type": "precision_rifle",
   "damage_types": {"pierce": 100},
-  "displayName": "Fucile di Precisione dell'Iniziato",
+  "displayName": "Fucile di Precisione a Proiettili Pesanti",
   "faction": "Vanguard",
+  "manufacturer": "vanguard",
   "slot_type": "primary",
   "hand_type": "TwoHanded",
   "weight_kg": 7.0,
@@ -47,7 +48,7 @@
     -0.2
   ],
   "spare_magazines": 6,
-  "comment": "Sbloccabile dello scout: fucile di precisione con ottica (rotella del mouse mirando) per la lunga distanza. 5 colpi e 30 di riserva.",
+  "comment": "Sbloccabile dello scout: il Fucile a Proiettili Pesanti fatto cecchino: canna lunga, cannocchiale grande (rotella del mouse mirando), bipiede, per la lunga distanza. 5 colpi e 30 di riserva.",
   "allowed_units": [
     "vanguard_explorer"
   ],

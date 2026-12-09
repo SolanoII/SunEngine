@@ -4,6 +4,7 @@
   "damage_types": {"pierce": 70, "blunt": 30},
   "displayName": "Fucile a Pompa Vanguard",
   "faction": "Vanguard",
+  "manufacturer": "vanguard",
   "slot_type": "primary",
   "hand_type": "TwoHanded",
   "weight_kg": 5.0,

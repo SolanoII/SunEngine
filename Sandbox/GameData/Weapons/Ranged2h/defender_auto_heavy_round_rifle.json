@@ -4,6 +4,7 @@
   "damage_types": {"pierce": 60, "blast": 40},
   "displayName": "Fucile Automatico a Proiettili Pesanti",
   "faction": "Vanguard",
+  "manufacturer": "vanguard",
   "slot_type": "primary",
   "hand_type": "TwoHanded",
   "weight_kg": 8.5,
@@ -12,20 +13,20 @@
   "scope_zoom_fov": 18.0,
   "has_underbarrel": false,
   "is_melee": false,
-  "magazine_size": 30,
+  "magazine_size": 45,
   "suppression_value": 7,
   "suppression_slow": 0.1,
   "reload_time_sec": 2.4,
   "fire_modes": [
     "auto"
   ],
-  "rate_of_fire": 480.0,
-  "base_damage": 46.0,
+  "rate_of_fire": 620.0,
+  "base_damage": 40.0,
   "armor_penetration": 12,
   "range_effective": 60.0,
   "damage_falloff_start": 35.0,
   "damage_falloff_end": 60.0,
-  "spread_base": 0.05,
+  "spread_base": 0.1,
   "recoil_force": 0.7,
   "heat_capacity": 450.0,
   "projectile_type": "heavy_round",
@@ -48,7 +49,7 @@
     -0.25
   ],
   "spare_magazines": 4,
-  "comment": "Dotazione base del Difensore Vanguardio (in alternativa al fucile a proiettili pesanti): variante automatica, raffiche di cartucce heavy_round, meno precisa a distanza. 30 colpi e 120 di riserva.",
+  "comment": "Dotazione base del Difensore Vanguardio (in alternativa al fucile a proiettili pesanti): variante automatica a cadenza alta: colpi piu' leggeri ma piu' fitti (piu' danno al secondo del Fucile a Proiettili Pesanti), meno precisa a distanza. 45 colpi e 180 di riserva.",
   "allowed_units": [
     "vanguard_defender"
   ],

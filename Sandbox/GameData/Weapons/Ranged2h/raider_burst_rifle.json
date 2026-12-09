@@ -5,6 +5,7 @@
   "displayName": "Fucile a Raffica Pesante",
   "comment": "Dotazione base del Razziatore: arma enorme da spalla montata sul braccio destro, tante canne e tanti proiettili. 40 colpi, 120 di riserva.",
   "faction": "Vrepighs",
+  "manufacturer": "vrepighs",
   "allowed_units": [
     "vrepighs_raider"
   ],

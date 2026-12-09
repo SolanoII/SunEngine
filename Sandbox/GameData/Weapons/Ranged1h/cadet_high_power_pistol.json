@@ -1,6 +1,6 @@
 {
   "id": "cadet_high_power_pistol",
-  "look_type": "heavy_pistol",
+  "look_type": "impulse_pistol",
   "damage_types": {"energy": 100},
   "displayName": "Pistola a Impulsi ad Alta Potenza",
   "faction": "Kingship",
@@ -12,7 +12,7 @@
   "has_scope": false,
   "has_underbarrel": false,
   "is_melee": false,
-  "magazine_size": 20,
+  "magazine_size": 30,
   "reload_time_sec": 1.2,
   "fire_modes": [
     "semi"
@@ -67,7 +67,7 @@
   ],
   "heat_recoil_multiplier": 1.1,
   "spare_magazines": 2,
-  "comment": "Sbloccabile della League Security: pistola a impulsi a colpi sovraccaricati, una volta e mezza il danno e piu' rapida. Raggi arancioni e piu' grossi. Caricatore da 20 e 40 di riserva, ma ogni colpo ne consuma 2.",
+  "comment": "Sbloccabile della League Security: la Pistola a Impulsi da Fanteria ad alta potenza, con altre due celle d'energia sui fianchi collegate da cavi di rame. Colpi sovraccaricati: una volta e mezza il danno e piu' rapida, raggi piu' grossi. Tre celle: carica da 30 e 60 di riserva, ma ogni colpo ne consuma 2.",
   "allowed_units": [
     "league_security"
   ],

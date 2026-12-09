@@ -8,6 +8,7 @@
     "vrepighs_gunner"
   ],
   "faction": "Vrepighs",
+  "manufacturer": "vrepighs",
   "slot_type": "primary",
   "hand_type": "TwoHanded",
   "weight_kg": 11.0,

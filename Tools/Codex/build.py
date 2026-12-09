@@ -81,7 +81,7 @@ def main():
             "Tratti delle armi: aggiungere un tipo (+20% del danno come quel tipo, al massimo due) o rinforzarne uno che c'e' (+15% della sua parte). Tratti delle armature: aggiungere una difesa (+15%, al massimo due) o rinforzarne una (+10%).",
             "Armi e armature \"pure\" (lanciafiamme, lanciarazzi, granate, armi elementali e arcane; l'armatura consacrata dell'Ordo) possono solo rinforzare quello che hanno.",
             "I tipi non fisici si vedono sul modello dell'arma: alla bocca della canna, lungo la lama o nel nucleo (es. una pistola benedetta manda luce dorata dalla canna)."]}
-    if len(lv) == 5 and tr:
+    if len(lv) >= 5 and tr:
         labels.setdefault('rarity', {})
         labels['rarity'].update({'levels': lv, 'traits': tr})
         with open(os.path.join(GD, 'Codex', 'labels.json'), 'w', encoding='utf-8') as f: json.dump(labels, f, ensure_ascii=False, indent=1)
@@ -176,7 +176,7 @@ def main():
             if any(w['id'] == uid for w in e['_who']): uses[e['_cat']].append(e.get('displayName', e['id']))
         for v in uses.values(): v.sort()
         e = {k: v for k, v in u.items() if k not in ('default_loadout', 'base_skin', 'skeleton')}
-        fac = 'Kingship' if uid.startswith('kingship_') else 'Vanguard' if uid.startswith('vanguard_') else 'Vrepighs' if uid.startswith('vrepighs_') else ''
+        fac = 'Kingship' if uid.startswith(('kingship_', 'league_')) else 'Vanguard' if uid.startswith('vanguard_') else 'Vrepighs' if uid.startswith('vrepighs_') else 'Sciame' if uid.startswith('sciame_') else ''
         rr = dict((races.get(u.get('race', '')) or {}).get('resistances', {}))
         for k, v in (u.get('resistances') or {}).items(): rr[k] = rr.get(k, 0) + v
         e['_race'] = (races.get(u.get('race', '')) or {}).get('name', '')
@@ -187,7 +187,7 @@ def main():
     # idee: unita' dell'albero che non esistono ancora (anche oltre il grado mostrato) e gerarchie delle fazioni
     hier = []
     maxt = tree.get('max_tier', 0)
-    FAC = {'kingship': 'Kingship', 'vanguard': 'Vanguard', 'vrepighs': 'Vrepighs', 'ordo': 'Vanguard'}   # i capitoli stanno nella loro fazione
+    FAC = {'kingship': 'Kingship', 'vanguard': 'Vanguard', 'vrepighs': 'Vrepighs', 'ordo': 'Vanguard', 'sciame': 'Sciame'}   # i capitoli stanno nella loro fazione
     for fa in tree['factions']:
         names = {n['id']: n.get('name', '') for n in fa['nodes']}
         for n in fa['nodes']:

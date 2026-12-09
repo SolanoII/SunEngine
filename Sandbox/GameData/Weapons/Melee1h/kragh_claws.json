@@ -2,7 +2,7 @@
   "id": "kragh_claws",
   "look_type": "claws",
   "damage_types": {"slash": 80, "pierce": 20},
-  "displayName": "Artigli di Kragh",
+  "displayName": "Artigli Uncinati",
   "comment": "Solo Kragh: mani artigliate indurite da anni di pietra. Rapidi, x2 alle spalle; il colpo pesante spezza le guardie.",
   "faction": "Vrepighs",
   "allowed_units": [

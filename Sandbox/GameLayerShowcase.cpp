@@ -71,6 +71,24 @@ namespace SunEngine {
         auto& reg = m_Scene.GetRegistry();
         const auto* bp = BlueprintManager::Get().GetUnit(id);
         a.unitId = id;
+        // Creatura (Sciame): modello d'autore a zampe procedurali, nessun corpo umano ne' arma in mano
+        if (const std::string& cid = CreatureIdOfUnit(id); !cid.empty()) {
+            if (CreatureAsset* ca = CreatureAssetFor(cid)) {
+                a.creature = ca;
+                a.pos = pos; a.facing = facing; a.scale = 1.0f;
+                float lo, hi; SkinnedBindBounds(ca->model, lo, hi);
+                a.creatureHeight = std::max(0.4f, hi);
+                a.visual = m_Scene.CreateEntity();
+                reg.emplace<TransformComponent>(a.visual).Position = pos;
+                reg.emplace<ColorComponent>(a.visual).Color = glm::vec4(1.0f);
+                auto& sk = reg.emplace<SkinnedModelInstanceComponent>(a.visual);
+                sk.sourceModel = &ca->model;
+                sk.albedo = glm::vec4(1.0f);
+                a.cbones.assign(ca->boneCount, glm::mat4(1.0f));
+                sk.boneMatrices = &a.cbones;
+                return;
+            }
+        }
         a.kind = BodyKindForUnit(id);
         if (!AnimatedBodyReady(a.kind)) a.kind = AnimatedBodyKind::Human;
         a.ctrl = std::make_unique<RifleAnimationController>();
@@ -148,6 +166,7 @@ namespace SunEngine {
         std::vector<float> widths;
         for (const auto& id : ids) {
             const AnimatedBodyKind k = BodyKindForUnit(id);
+            if (!CreatureIdOfUnit(id).empty()) { widths.push_back(2.2f); continue; }
             widths.push_back(k == AnimatedBodyKind::Ogre ? 2.4f : (k == AnimatedBodyKind::Pighcib ? 1.3f : 1.7f));
         }
         float total = 0.0f;
@@ -165,9 +184,46 @@ namespace SunEngine {
         m_ShowcaseBuiltFor = m_ShowcaseFocusUnit;
     }
 
+    // Creatura in vetrina: cammina e corre sul posto (le zampe fanno i passi, il corpo resta fermo), attacca, sputa
+    void GameLayer::UpdateShowcaseCreature(ShowcaseActor& a, float dt) {
+        auto& reg = m_Scene.GetRegistry();
+        const CreatureRigData& rig = a.creature->rig;
+        const ShowcaseAnim mode = static_cast<ShowcaseAnim>(m_ShowcaseAnim);
+        const float yr = glm::radians(a.facing);
+        const glm::vec3 fwd(-std::sin(yr), 0.0f, -std::cos(yr));
+        float speed = 0.0f;
+        if (mode == ShowcaseAnim::Walk) speed = 1.6f;
+        else if (mode == ShowcaseAnim::Run) speed = rig.biped ? 4.5f : 4.0f;
+        CreatureInput in;
+        in.dt = dt;
+        in.yaw = a.facing; in.aimYaw = a.facing; in.aimPitch = 0.0f;
+        const float travelled = speed > 0.0f ? speed * a.time : 0.0f;
+        in.position = a.pos + fwd * travelled;
+        in.ground = [y = a.pos.y](const glm::vec3&, float) { return y; };
+        const bool meleeMode = mode == ShowcaseAnim::MeleeNormal || mode == ShowcaseAnim::MeleeLow || mode == ShowcaseAnim::MeleeHeavy;
+        if (meleeMode) {   // caricamento, colpo, ritorno, pausa
+            const float c = std::fmod(a.time, 1.4f);
+            in.meleePhase = c < 0.3f ? 1 : c < 0.45f ? 2 : c < 0.8f ? 3 : 0;
+            in.heavy = mode == ShowcaseAnim::MeleeHeavy; in.low = mode == ShowcaseAnim::MeleeLow;
+            in.meleeNode = std::to_string(static_cast<int>(a.time / 1.4f));
+        }
+        if (mode == ShowcaseAnim::Fire) in.firing = std::fmod(a.time, 1.2f) < dt * 1.5f;
+        AnimateCreature(rig, a.cst, in);
+        a.time += dt;
+        auto& vt = reg.get<TransformComponent>(a.visual);
+        vt.Position = a.pos; vt.Rotation = glm::vec3(0.0f, a.cst.bodyYaw, 0.0f); vt.Scale = glm::vec3(1.0f);
+        // sul posto: le ossa relative al punto che avanza, il modello disegnato fermo
+        const glm::mat4 invMoving = glm::inverse(glm::rotate(glm::translate(glm::mat4(1.0f), in.position), glm::radians(a.cst.bodyYaw), glm::vec3(0, 1, 0)));
+        for (const auto& [name, bi] : a.creature->model.boneInfoMap)
+            if (bi.id >= 0 && bi.id < static_cast<int>(a.cbones.size())) a.cbones[bi.id] = invMoving * CreatureSkinMatrix(rig, a.cst, a.creature->rigOfModelBone[bi.id]);
+        if (auto* sk = reg.try_get<SkinnedModelInstanceComponent>(a.visual)) sk->boneMatrices = &a.cbones;
+        if (travelled > 400.0f) { a.time = 0.0f; a.cst = CreatureAnimState{}; }
+    }
+
     void GameLayer::UpdateShowcaseActor(ShowcaseActor& a, float dt) {
         auto& reg = m_Scene.GetRegistry();
         if (!reg.valid(a.visual)) return;
+        if (a.creature) { UpdateShowcaseCreature(a, dt); return; }
         a.time += dt;
         if (auto* sk = reg.try_get<SkinnedModelInstanceComponent>(a.visual)) ApplySkinStyle(*sk, static_cast<int>(a.kind));
         const ShowcaseAnim mode = static_cast<ShowcaseAnim>(m_ShowcaseAnim);
@@ -402,6 +458,7 @@ namespace SunEngine {
         const bool single = m_ShowcaseActors.size() == 1;
         // altezza di chi e' in vetrina: quella del corpo per la sua scala (un Gorvakh e' alto piu' di tre metri)
         auto actorHeight = [](const ShowcaseActor& a) {
+            if (a.creature) return std::max(0.9f, a.creatureHeight * 1.25f);
             const float base = a.kind == AnimatedBodyKind::Ogre ? 2.8f : (a.kind == AnimatedBodyKind::Pighcib ? 1.0f : 2.0f);
             return base * std::max(0.3f, a.scale);
         };

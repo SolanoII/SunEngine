@@ -4,6 +4,7 @@
   "damage_types": {"energy": 100},
   "displayName": "Pistola a Impulsi",
   "faction": "Vanguard",
+  "manufacturer": "vanguard",
   "slot_type": "secondary",
   "hand_type": "OneHanded",
   "weight_kg": 1.2,
@@ -17,8 +18,8 @@
     "semi"
   ],
   "rate_of_fire": 300.0,
-  "base_damage": 16.0,
-  "armor_penetration": 1,
+  "base_damage": 24.0,
+  "armor_penetration": 6,
   "impact_force": 10.0,
   "toughness_bypass": 0.3,
   "range_effective": 25.0,
@@ -66,7 +67,7 @@
   ],
   "heat_recoil_multiplier": 1.1,
   "spare_magazines": 2,
-  "comment": "Sbloccabile dell'Candidato: pistola laser come secondaria. 10 colpi e 20 di riserva.",
+  "comment": "Sbloccabile del Candidato: pistola a impulsi pesante, stessa linea della Pistola a Proiettili Pesanti ma a misura d'uomo e a energia (fessure, sfoghi e condensatore accesi). Spara con una batteria che entra dal fondo dell'impugnatura e si cambia a ogni ricarica: 10 colpi a batteria e 2 batterie di riserva.",
   "allowed_units": [
     "vanguard_candidate"
   ]

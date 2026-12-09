@@ -1,0 +1,48 @@
+{
+  "id": "sciame_artigliante",
+  "race": "sciame",
+  "displayName": "Artigliante",
+  "comment": "Tier II: la covata cresciuta. Quattro zampe, due enormi falci d'osso, costole e vertebre esposte, tubi dorsali. Ancora solo mischia e ancora sciame; e' il primo grado che puo' fare da nodo agli Sciamanti.",
+  "ai_role": "melee",
+  "skeleton": "sciame_artigliante",
+  "creature": "artigliante",
+  "swarm_rank": 2,
+  "swarm_role": "sciame",
+  "point_cost": 8,
+  "max_per_squad": 8,
+  "morale": 100,
+  "suppression_threshold": 100,
+  "vision_range": 100,
+  "fov_degrees": 110,
+  "weight_capacity": 0.0,
+  "armor_rating": 0,
+  "stamina": 140.0,
+  "stamina_regen": 18.0,
+  "toughness": 14,
+  "strength": 28,
+  "accuracy_skill": 20,
+  "melee_skill": 52,
+  "base_speed": 3.8,
+  "health": 92.0,
+  "ammo_multiplier": 1.0,
+  "default_loadout": {
+    "primary": "",
+    "secondary": "",
+    "melee": "sciame_falci_uncinate",
+    "equipment": [
+      "",
+      "",
+      ""
+    ],
+    "armor": {
+      "head": "",
+      "torso": "",
+      "arm_l": "",
+      "arm_r": "",
+      "leg_l": "",
+      "leg_r": ""
+    }
+  },
+  "loadout_version": 1,
+  "strict_loadout": true
+}

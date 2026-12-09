@@ -19,9 +19,9 @@
   "vision_range": 120,
   "fov_degrees": 90,
   "weight_capacity": 70.0,
-  "comment": "Fante del Regno del Presidio. Dotazione base: armatura completa, fucile a impulsi (20+80) o auto_rifle (30+120), pistola a impulsi (10+50) o pistola automatica (12+60), coltello, 1 granata frag. Sbloccabili: fucile a pompa, spada a denti meccanici, lanciagranate, lanciafiamme, plasma, fusione, fucile di precisione a impulsi e Comunicatore da Campo (chiama un coscritto che ti segue).",
+  "comment": "Fante del Regno del Presidio. Dotazione base: armatura completa, Fucile Automatico Standard (30+120) o fucile a impulsi (20+80), pistola a impulsi (10+50) o pistola automatica (12+60), coltello, 1 granata frag. Sbloccabili: fucile a pompa, spada a denti meccanici, lanciagranate, lanciafiamme, plasma, fusione, fucile di precisione a impulsi e Comunicatore da Campo (chiama un coscritto che ti segue).",
   "default_loadout": {
-    "primary": "impulse_rifle_standard",
+    "primary": "footman_auto_rifle",
     "secondary": "footman_impulse_pistol",
     "melee": "footman_knife",
     "equipment": [
@@ -39,5 +39,5 @@
     }
   },
   "strict_loadout": true,
-  "loadout_version": 4
+  "loadout_version": 5
 }

@@ -18,7 +18,7 @@
   "reload_time_sec": 4.5,
   "fire_modes": [ "auto" ],
   "rate_of_fire": 650.0,
-  "base_damage": 22.0,
+  "base_damage": 28.0,
   "armor_penetration": 4,
   "range_effective": 70.0,
   "damage_falloff_start": 40.0,

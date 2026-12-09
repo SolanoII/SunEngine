@@ -1,0 +1,71 @@
+{
+  "id": "sciame_lanciaspine",
+  "look_type": "bio_lanciaspine",
+  "displayName": "Lanciaspine",
+  "comment": "Organo sul braccio che spara spine d'osso. Arma viva: niente caricatori, 10 spine che ricrescono (2,5 al secondo).",
+  "faction": "Sciame",
+  "manufacturer": "sciame",
+  "allowed_units": [
+    "sciame_predone"
+  ],
+  "slot_type": "secondary",
+  "hand_type": "TwoHanded",
+  "weight_kg": 0.0,
+  "point_cost": 3,
+  "has_scope": false,
+  "has_underbarrel": false,
+  "is_melee": false,
+  "spare_magazines": 0,
+  "reload_time_sec": 0.5,
+  "heat_capacity": 100000.0,
+  "weapon_scale": [
+    0.0,
+    0.0,
+    0.0
+  ],
+  "hold_offset": [
+    0.0,
+    0.0,
+    0.0
+  ],
+  "barrel_offset": [
+    0.0,
+    0.0,
+    0.0
+  ],
+  "primary_color": [
+    0.55,
+    0.12,
+    0.85,
+    0.95
+  ],
+  "core_color": [
+    0.9,
+    0.6,
+    1.0,
+    1.0
+  ],
+  "damage_types": {
+    "pierce": 100
+  },
+  "magazine_size": 10,
+  "living_ammo_per_sec": 2.5,
+  "fire_modes": [
+    "auto"
+  ],
+  "rate_of_fire": 360.0,
+  "base_damage": 15.0,
+  "armor_penetration": 6,
+  "impact_force": 6.0,
+  "range_effective": 28.0,
+  "damage_falloff_start": 18.0,
+  "damage_falloff_end": 40.0,
+  "spread_base": 0.035,
+  "recoil_force": 0.25,
+  "projectile_type": "ballistic",
+  "is_beam": false,
+  "projectile_speed": 70.0,
+  "projectile_length": 0.35,
+  "projectile_width": 0.05,
+  "suppression_value": 4
+}

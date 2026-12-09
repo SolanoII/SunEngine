@@ -5,6 +5,7 @@
   "displayName": "Fucile del Vecchio",
   "comment": "Solo il vecchio zhelvar: il fucile rozzo che porta da piu' guerre di quante il branco ricordi, rinforzato e tenuto con cura. 30 colpi, 150 di riserva (5 caricatori), colpi piu' pesanti e piu' precisi di quelli dello Sparammazza.",
   "faction": "Vrepighs",
+  "manufacturer": "vrepighs",
   "allowed_units": [
     "vrepighs_zhelvar"
   ],

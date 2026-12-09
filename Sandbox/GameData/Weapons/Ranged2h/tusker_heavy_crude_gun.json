@@ -5,6 +5,7 @@
   "displayName": "Mitragliatore Pesante",
   "comment": "Sbloccabile del Vrepigh Vrepigh: mitragliatrice a due mani, 36 colpi a caricatore e 36 di riserva (2 caricatori in tutto) (truppa standard: le munizioni vanno gestite). Spara tanto e male, come piace ai Vrepigh.",
   "faction": "Vrepighs",
+  "manufacturer": "vrepighs",
   "allowed_units": [
     "vrepighs_tusker"
   ],

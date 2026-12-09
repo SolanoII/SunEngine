@@ -1,0 +1,140 @@
+{
+ "id": "sciame_predone",
+ "race": "sciame",
+ "comment": "Sciame, predone: hitbox del modello d'autore (Tools/ModelForge/sciame/build.py). I blocchi seguono le ossa (CreatureRig.h), le zampe non sono bersagli.",
+ "blocks": [
+  {
+   "name": "Torso",
+   "parentIndex": -1,
+   "offset": [
+    0.0,
+    1.42,
+    -0.21
+   ],
+   "pivotOffset": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    0.44,
+    0.75,
+    0.48
+   ]
+  },
+  {
+   "name": "Abdomen",
+   "parentIndex": -1,
+   "offset": [
+    0.0,
+    1.0,
+    0.26
+   ],
+   "pivotOffset": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    0.34,
+    0.32,
+    0.46
+   ]
+  },
+  {
+   "name": "Head",
+   "parentIndex": -1,
+   "offset": [
+    0.0,
+    1.72,
+    -0.48
+   ],
+   "pivotOffset": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    0.36,
+    0.26,
+    0.38
+   ]
+  },
+  {
+   "name": "Arm_L",
+   "parentIndex": -1,
+   "offset": [
+    -0.3,
+    1.78,
+    -0.46
+   ],
+   "pivotOffset": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    0.14,
+    0.3,
+    0.3
+   ]
+  },
+  {
+   "name": "Arm_R",
+   "parentIndex": -1,
+   "offset": [
+    0.3,
+    1.78,
+    -0.46
+   ],
+   "pivotOffset": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    0.14,
+    0.3,
+    0.3
+   ]
+  },
+  {
+   "name": "Leg_L",
+   "parentIndex": -1,
+   "offset": [
+    -0.2,
+    0.72,
+    -0.15
+   ],
+   "pivotOffset": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    0.2,
+    0.5,
+    0.26
+   ]
+  },
+  {
+   "name": "Leg_R",
+   "parentIndex": -1,
+   "offset": [
+    0.2,
+    0.72,
+    -0.15
+   ],
+   "pivotOffset": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    0.2,
+    0.5,
+    0.26
+   ]
+  }
+ ]
+}

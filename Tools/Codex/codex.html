@@ -20,6 +20,7 @@
   --k: #8b9356;
   --v: #b3372b;
   --x: #b06430;
+  --s: #9e52d9;
   --g: #8796a8;
   --display: "Big Shoulders Stencil Display", "Impact", "Arial Narrow", sans-serif;
   --body: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
@@ -61,7 +62,7 @@ input[type=search] { flex: 1 1 220px; min-width: 0; }
 .grid.compact { grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); }
 .card { background: var(--panel); border: 1px solid var(--line); display: grid; grid-template-rows: auto 1fr; cursor: pointer; color: inherit; position: relative; }
 .card:hover { border-color: #4a5056; }
-.f-Kingship { --fac: var(--k); } .f-Vanguard { --fac: var(--v); } .f-Vrepighs { --fac: var(--x); } .f-Grey_Knights, .f-, .f-Imperium, .f-Orks, .f-Spacemarines { --fac: var(--g); }
+.f-Kingship { --fac: var(--k); } .f-Vanguard { --fac: var(--v); } .f-Vrepighs { --fac: var(--x); } .f-Sciame { --fac: var(--s); } .f-Grey_Knights, .f-, .f-Imperium, .f-Orks, .f-Spacemarines { --fac: var(--g); }
 .shot { aspect-ratio: 720 / 416; max-width: 100%; background: #24282c; display: grid; place-items: center; overflow: hidden; border-bottom: 1px solid var(--line); position: relative; }
 .shot img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .icobox { display: grid; place-items: center; width: 100%; height: 100%; background: #e2dbcb; }
@@ -267,7 +268,7 @@ function card(e) {
 }
 
 const SORTS = {
-  unit: [['name', 'nome'], ['tier', 'grado'], ['hp', 'salute'], ['cost', 'costo in punti']],
+  unit: [['tier', 'grado'], ['name', 'nome'], ['hp', 'salute'], ['cost', 'costo in punti']],
   ranged: [['name', 'nome'], ['dps', 'danno al secondo'], ['dmg', 'danno per colpo'], ['cost', 'costo in punti'], ['weight', 'peso']],
   melee: [['name', 'nome'], ['dmg', 'danno'], ['cost', 'costo in punti'], ['weight', 'peso']],
   equipment: [['name', 'nome'], ['dmg', 'danno'], ['cost', 'costo in punti'], ['weight', 'peso']],

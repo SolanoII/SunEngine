@@ -1,0 +1,48 @@
+{
+  "id": "sciame_sputacido",
+  "race": "sciame",
+  "displayName": "Sputacido",
+  "comment": "Tier III del ramo della bile: sei zampe e una sacca di bile viola fra le costole aperte. Sputa bile in arco dal sifone (arma viva: si rigenera, non si ricarica). Sciame: bonus in branco e rinascita sul nodo.",
+  "ai_role": "ranged",
+  "skeleton": "sciame_sputacido",
+  "creature": "sputacido",
+  "swarm_rank": 3,
+  "swarm_role": "sciame",
+  "point_cost": 10,
+  "max_per_squad": 6,
+  "morale": 100,
+  "suppression_threshold": 100,
+  "vision_range": 100,
+  "fov_degrees": 110,
+  "weight_capacity": 0.0,
+  "armor_rating": 0,
+  "stamina": 110.0,
+  "stamina_regen": 14.0,
+  "toughness": 10,
+  "strength": 16,
+  "accuracy_skill": 36,
+  "melee_skill": 24,
+  "base_speed": 3.0,
+  "health": 78.0,
+  "ammo_multiplier": 1.0,
+  "default_loadout": {
+    "primary": "sciame_sacca_acida",
+    "secondary": "",
+    "melee": "sciame_mandibole",
+    "equipment": [
+      "",
+      "",
+      ""
+    ],
+    "armor": {
+      "head": "",
+      "torso": "",
+      "arm_l": "",
+      "arm_r": "",
+      "leg_l": "",
+      "leg_r": ""
+    }
+  },
+  "loadout_version": 1,
+  "strict_loadout": true
+}

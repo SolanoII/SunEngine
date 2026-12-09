@@ -19,7 +19,7 @@
   "fire_modes": [
     "semi"
   ],
-  "rate_of_fire": 600.0,
+  "rate_of_fire": 450.0,
   "base_damage": 45.0,
   "armor_penetration": 10,
   "range_effective": 80.0,
@@ -48,11 +48,11 @@
     -0.2
   ],
   "spare_magazines": 2,
-  "comment": "Sbloccabile della League Security: Fucile ad Impulsi Standard alimentato da tre celle nel calcio con tubi esterni al posto della cella sotto il corpo. Colpi sovraccaricati, una volta e mezza il danno del fucile a impulsi. 120 cariche (tre celle) e 240 di riserva, ogni colpo ne consuma 2: 60 colpi per carica.",
+  "comment": "Sbloccabile della League Security: Fucile ad Impulsi Standard alimentato da tre celle nel calcio con tubi esterni al posto della cella sotto il corpo. Colpi sovraccaricati, una volta e mezza il danno del fucile a impulsi. 120 cariche (tre celle) e 240 di riserva, ogni colpo ne consuma 3: 40 colpi per carica.",
   "allowed_units": [
     "league_security"
   ],
-  "ammo_per_shot": 2,
+  "ammo_per_shot": 3,
   "core_color": [
     1.0,
     0.85,

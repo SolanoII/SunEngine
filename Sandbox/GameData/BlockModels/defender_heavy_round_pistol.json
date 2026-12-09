@@ -1,16 +1,16 @@
 {
   "id": "defender_heavy_round_pistol",
-  "comment": "Pistola a proiettili pesanti del Difensore Vanguardio. Pistola a proiettili pesanti a blocchi: corpo massiccio, canna corta e grossa, caricatore nell'impugnatura. Canna verso -Z.",
+  "comment": "Pistola a Proiettili Pesanti delle Vanguard Armor: corpo a blocco con la guida a feritoie, piastre rivettate, blocco di bocca squadrato, torcia sotto la canna, compensatore lungo forato calibro .50, caricatore nell impugnatura. Canna verso -Z.",
   "anchors": {
     "grip_right": [
       0.0,
-      -0.077,
-      0.055
+      -0.0575,
+      0.0842
     ],
     "muzzle": [
       0.0,
-      0.0275,
-      -0.2213
+      0.0573,
+      -0.4601
     ]
   },
   "parts": [

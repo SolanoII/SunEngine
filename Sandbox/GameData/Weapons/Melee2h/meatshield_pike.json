@@ -2,7 +2,7 @@
   "id": "meatshield_pike",
   "look_type": "pike",
   "damage_types": {"pierce": 100},
-  "displayName": "Picca del Condannato",
+  "displayName": "Picca di Ferro Battuto",
   "faction": "Kingship",
   "manufacturer": "zeughaus",
   "is_melee": true,
@@ -31,7 +31,7 @@
     0.2,
     1.0
   ],
-  "comment": "Dotazione base del Meatshield: picca lunga di ferro battuto con le ali sotto la punta, per tenere a distanza e fermare chi carica (cavalcature, mostri, macchine). Portata lunga, affondo nel colpo pesante.",
+  "comment": "Sbloccabile del Meatshield (ricerca): picca lunga di ferro battuto con le ali sotto la punta, per tenere a distanza e fermare chi carica (cavalcature, mostri, macchine). Portata lunga, affondo nel colpo pesante.",
   "allowed_units": [
     "kingship_meatshield"
   ],

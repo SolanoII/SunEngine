@@ -15,6 +15,9 @@ namespace SunEngine {
 
     class DamageResolver {
     public:
+        // Tempo per uccidere: tutto il danno alla salute delle unita' e' diviso per questo valore (1,2 = +20% di colpi
+        // per abbattere un bersaglio, per ogni arma, mischia ed esplosione). Non tocca le strutture ne' l'armatura.
+        static constexpr float kTimeToKillScale = 1.2f;
         // split = tipi di danno del colpo (DamageTypes.h): la parte di ogni tipo e' ridotta dalla difesa del pezzo di
         // armatura colpito per quel tipo (se il pezzo copre e regge). nullptr = colpo senza tipo (nessuna difesa).
         inline static void ResolveHit(float rawDamage, int weaponAP, HitboxLocation location, UnitStatsComponent& stats, HealthComponent& health,
@@ -53,7 +56,9 @@ namespace SunEngine {
                 finalHpDamage *= 0.8f;
             }
 
+            finalHpDamage /= kTimeToKillScale;
             finalHpDamage *= stats.damageTakenMult;   // es. ordine "Take Cover"
+            finalHpDamage *= stats.swarmDamageTakenMult;   // Istinto dello Sciame (piu' resistente senza nodo)
             finalHpDamage *= stats.runDamageTakenMult;   // Incursione Profonda: armature della corsa
             health.currentHealth -= finalHpDamage;
             if (health.currentHealth < 0.0f) health.currentHealth = 0.0f;

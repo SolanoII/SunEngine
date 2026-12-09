@@ -5,6 +5,7 @@
   "displayName": "Fucile a Fascio",
   "comment": "Sbloccabile del Razziatore: fucile pesante a raggio laser. Colpi singoli precisi e potenti che passano le armature. 10 colpi, 30 di riserva.",
   "faction": "Vrepighs",
+  "manufacturer": "vrepighs",
   "allowed_units": [
     "vrepighs_raider"
   ],

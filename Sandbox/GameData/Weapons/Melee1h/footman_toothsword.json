@@ -2,7 +2,7 @@
   "id": "footman_toothsword",
   "look_type": "toothsword",
   "damage_types": {"slash": 100},
-  "displayName": "Spada a Denti Meccanici del Presidio",
+  "displayName": "Spada a Denti Meccanici d'Ordinanza",
   "faction": "Kingship",
   "manufacturer": "zeughaus",
   "is_melee": true,

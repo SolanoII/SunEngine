@@ -732,6 +732,7 @@
   "Kingship": "Kingship",
   "Vanguard": "Vanguardia",
   "Vrepighs": "Vrepigh",
+  "Sciame": "The Infestation",
   "Grey_Knights": "Grey Knights",
   "Imperium": "Imperium (vecchio)",
   "Orks": "Orks (vecchio)",
@@ -781,14 +782,64 @@
     "traits": 2
    },
    {
+    "name": "Eroico",
+    "color": [
+     1.0,
+     0.45,
+     0.75
+    ],
+    "stat": 1.2,
+    "traits": 2
+   },
+   {
+    "name": "Celestiale",
+    "color": [
+     0.85,
+     0.5,
+     0.27
+    ],
+    "stat": 1.24,
+    "traits": 3
+   },
+   {
+    "name": "Artefatto",
+    "color": [
+     0.8,
+     0.84,
+     0.9
+    ],
+    "stat": 1.28,
+    "traits": 3
+   },
+   {
     "name": "Leggendario",
     "color": [
      1.0,
      0.8,
      0.2
     ],
-    "stat": 1.24,
+    "stat": 1.32,
     "traits": 3
+   },
+   {
+    "name": "Demoniaco",
+    "color": [
+     0.78,
+     0.06,
+     0.18
+    ],
+    "stat": 1.38,
+    "traits": 4
+   },
+   {
+    "name": "Divino",
+    "color": [
+     1.0,
+     0.5,
+     0.05
+    ],
+    "stat": 1.45,
+    "traits": 4
    }
   ],
   "traits": [
@@ -916,7 +967,7 @@
   "rules": [
    "Gli oggetti appena creati in officina sono comuni (grigi).",
    "Si sale di rarita' potenziando l'oggetto nel magazzino con l'energia, trovandolo come bottino alla fine delle missioni della PVE-STORY e, in futuro, prendendolo agli avversari.",
-   "Dal raro in su ogni livello aggiunge un tratto a caso.",
+   "Dal raro in su gli oggetti hanno tratti a caso: 1 al raro, 2 all'epico e all'eroico, 3 dal celestiale al leggendario, 4 al demoniaco e al divino. Le armi Solano sono sempre divine (arancioni), la rarita' piu' alta.",
    "Gli oggetti si consumano con l'uso: ogni colpo sparato toglie lo 0,03% di condizione, ogni colpo in mischia a segno lo 0,15%, e le armature perdono fino al 25% in proporzione ai colpi che hanno preso. Morire con l'oggetto addosso toglie un altro 34%. Vale nella 5v5 e nella sopravvivenza, non nella storia. A zero l'oggetto si rompe e va riparato; sotto il 100% l'arma fa meno danno ed e' meno precisa, l'armatura regge meno. La dotazione base non si consuma mai.",
    "PvP (Vs Bot con giocatori veri in entrambe le squadre): ogni esemplare costa in punti battaglia quanto e' piu' forte della versione base (ogni miglioramento almeno +1). A fine partita chi perde perde gli oggetti addosso alle sue unita' cadute (anche abbandonando); l'host li divide fra i giocatori veri della squadra vincitrice in proporzione ai punti fatti. Un oggetto assicurato (energia, nel magazzino: 1, 3, 5 o 10 partite PvP) non si perde; l'assicurazione scende di una partita a ogni PvP in cui e' in squadra."
   ]
@@ -1206,6 +1257,34 @@
    "people": "Umani e nani",
    "tier": "Ricercato",
    "desc": "Officina mista che adatta la forza della forgia nanica alle mani e alle catene di montaggio umane: acciaio pesante e ottone, ma ergonomico e prodotto in quantita'. Piu' potenti delle Zeughaus, piu' maneggevoli delle Eisenbart: mitragliatrici, fucili a pompa e d'assalto per truppe d'assalto e veterani."
+  },
+  {
+   "id": "vanguard",
+   "name": "Vanguard",
+   "people": "Umani potenziati",
+   "tier": "Pesante (alto)",
+   "desc": "Armi grosse e potenti, fabbricate per gli umani migliorati dalle pietre di Vanguard: calibri enormi, proiettili pesanti, acciaio canna di fucile e rosso sangue. Pochi umani eccelsi, senza essere alterati dalle pietre, riescono a usarle lo stesso."
+  },
+  {
+   "id": "vrepighs",
+   "name": "Vrepighs",
+   "people": "Vrepigh",
+   "tier": "Di scarto (variabile)",
+   "desc": "Armi tirate fuori dai rottami, a meta' fra il folle e il geniale. Quelle di una certa fattura vengono dai Vrepigh Mastica-Forgia, che ingoiano pezzi d'arma e li risputano montati, modificati ed efficaci; gli altri se le montano da soli."
+  },
+  {
+   "id": "sciame",
+   "name": "The Infestation",
+   "people": "The Infestation",
+   "tier": "Organi viventi",
+   "desc": "Non sono fabbricate: sono organi cresciuti sulla creatura, falci d'osso, mandibole, sacche di bile e lanciaspine. Non si ricaricano: le munizioni ricrescono da sole (armi vive). Muoiono con chi le porta e nessun'altra razza puo' usarle."
+  },
+  {
+   "id": "solano",
+   "name": "Solano",
+   "people": "Divino",
+   "tier": "Divino (rarita' arancione, la piu' alta)",
+   "desc": "Armi divine di fattura perfetta: si dice che una sola valga un esercito e che, usata a dovere, cambi da sola l'esito di una battaglia. Hanno sempre la rarita' arancione, la piu' alta, e non possono mai averne una inferiore. Per ora nessuna e' in gioco."
   }
  ]
 }

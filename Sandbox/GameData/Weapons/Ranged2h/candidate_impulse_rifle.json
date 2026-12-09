@@ -2,8 +2,9 @@
   "id": "candidate_impulse_rifle",
   "look_type": "impulse_rifle",
   "damage_types": {"energy": 100},
-  "displayName": "Fucile a Impulsi d'Addestramento",
+  "displayName": "Fucile ad Impulsi Vanguard",
   "faction": "Vanguard",
+  "manufacturer": "vanguard",
   "slot_type": "primary",
   "hand_type": "TwoHanded",
   "weight_kg": 3.2,
@@ -19,8 +20,8 @@
     "semi"
   ],
   "rate_of_fire": 450.0,
-  "base_damage": 28.0,
-  "armor_penetration": 5,
+  "base_damage": 34.0,
+  "armor_penetration": 7,
   "range_effective": 80.0,
   "damage_falloff_start": 40.0,
   "damage_falloff_end": 80.0,
@@ -47,7 +48,7 @@
     -0.2
   ],
   "spare_magazines": 2,
-  "comment": "Dotazione base dell'Candidato (in alternativa all'auto_rifle): 20 colpi e 40 di riserva.",
+  "comment": "Alternativa del Candidato (la dotazione base e' il Fucile ad Impulsi Standard del Regno): il Fucile a Proiettili Pesanti fatto fucile laser, piu' grosso, con la bobina, i condensatori e la bocca accesi. Spara con una batteria che si cambia a ogni ricarica (indicatore di carica sui fianchi): 20 colpi a batteria e 2 batterie di riserva.",
   "allowed_units": [
     "vanguard_candidate"
   ]

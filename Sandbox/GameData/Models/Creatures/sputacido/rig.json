@@ -1,0 +1,489 @@
+{
+ "id": "sputacido",
+ "bones": [
+  {
+   "name": "Thorax",
+   "parent": "",
+   "head": [
+    0.0,
+    0.6,
+    0.15
+   ],
+   "tail": [
+    0.0,
+    0.6,
+    -0.4
+   ]
+  },
+  {
+   "name": "Abdomen",
+   "parent": "Thorax",
+   "head": [
+    0.0,
+    0.7,
+    0.1
+   ],
+   "tail": [
+    0.0,
+    0.9,
+    1.05
+   ]
+  },
+  {
+   "name": "Head",
+   "parent": "Thorax",
+   "head": [
+    0.0,
+    0.6,
+    -0.36
+   ],
+   "tail": [
+    0.0,
+    0.56,
+    -0.62
+   ]
+  },
+  {
+   "name": "MandR",
+   "parent": "Head",
+   "head": [
+    0.067,
+    0.5829,
+    -0.5556
+   ],
+   "tail": [
+    0.067,
+    0.5693,
+    -0.6576
+   ]
+  },
+  {
+   "name": "MandL",
+   "parent": "Head",
+   "head": [
+    -0.069,
+    0.5829,
+    -0.5556
+   ],
+   "tail": [
+    -0.069,
+    0.5693,
+    -0.6576
+   ]
+  },
+  {
+   "name": "Siphon",
+   "parent": "Thorax",
+   "head": [
+    0.0,
+    0.72,
+    -0.24
+   ],
+   "tail": [
+    0.0,
+    1.22,
+    -0.52
+   ]
+  },
+  {
+   "name": "LegR1_femur",
+   "parent": "Thorax",
+   "head": [
+    0.17,
+    0.57,
+    -0.24
+   ],
+   "tail": [
+    0.4764,
+    0.95,
+    -0.4971
+   ]
+  },
+  {
+   "name": "LegR1_tibia",
+   "parent": "LegR1_femur",
+   "head": [
+    0.4764,
+    0.95,
+    -0.4971
+   ],
+   "tail": [
+    0.936,
+    0.0,
+    -0.8828
+   ]
+  },
+  {
+   "name": "LegL1_femur",
+   "parent": "Thorax",
+   "head": [
+    -0.17,
+    0.57,
+    -0.24
+   ],
+   "tail": [
+    -0.4764,
+    0.95,
+    -0.4971
+   ]
+  },
+  {
+   "name": "LegL1_tibia",
+   "parent": "LegL1_femur",
+   "head": [
+    -0.4764,
+    0.95,
+    -0.4971
+   ],
+   "tail": [
+    -0.936,
+    0.0,
+    -0.8828
+   ]
+  },
+  {
+   "name": "LegR2_femur",
+   "parent": "Thorax",
+   "head": [
+    0.17,
+    0.57,
+    -0.15
+   ],
+   "tail": [
+    0.5613,
+    0.95,
+    -0.2332
+   ]
+  },
+  {
+   "name": "LegR2_tibia",
+   "parent": "LegR2_femur",
+   "head": [
+    0.5613,
+    0.95,
+    -0.2332
+   ],
+   "tail": [
+    1.1481,
+    0.0,
+    -0.3579
+   ]
+  },
+  {
+   "name": "LegL2_femur",
+   "parent": "Thorax",
+   "head": [
+    -0.17,
+    0.57,
+    -0.15
+   ],
+   "tail": [
+    -0.5613,
+    0.95,
+    -0.2332
+   ]
+  },
+  {
+   "name": "LegL2_tibia",
+   "parent": "LegL2_femur",
+   "head": [
+    -0.5613,
+    0.95,
+    -0.2332
+   ],
+   "tail": [
+    -1.1481,
+    0.0,
+    -0.3579
+   ]
+  },
+  {
+   "name": "LegR3_femur",
+   "parent": "Thorax",
+   "head": [
+    0.17,
+    0.57,
+    -0.06
+   ],
+   "tail": [
+    0.5545,
+    0.95,
+    0.0503
+   ]
+  },
+  {
+   "name": "LegR3_tibia",
+   "parent": "LegR3_femur",
+   "head": [
+    0.5545,
+    0.95,
+    0.0503
+   ],
+   "tail": [
+    1.1313,
+    0.0,
+    0.2156
+   ]
+  },
+  {
+   "name": "LegL3_femur",
+   "parent": "Thorax",
+   "head": [
+    -0.17,
+    0.57,
+    -0.06
+   ],
+   "tail": [
+    -0.5545,
+    0.95,
+    0.0503
+   ]
+  },
+  {
+   "name": "LegL3_tibia",
+   "parent": "LegL3_femur",
+   "head": [
+    -0.5545,
+    0.95,
+    0.0503
+   ],
+   "tail": [
+    -1.1313,
+    0.0,
+    0.2156
+   ]
+  },
+  {
+   "name": "LegR4_femur",
+   "parent": "Thorax",
+   "head": [
+    0.17,
+    0.57,
+    0.04
+   ],
+   "tail": [
+    0.4577,
+    0.95,
+    0.3179
+   ]
+  },
+  {
+   "name": "LegR4_tibia",
+   "parent": "LegR4_femur",
+   "head": [
+    0.4577,
+    0.95,
+    0.3179
+   ],
+   "tail": [
+    0.8893,
+    0.0,
+    0.7347
+   ]
+  },
+  {
+   "name": "LegL4_femur",
+   "parent": "Thorax",
+   "head": [
+    -0.17,
+    0.57,
+    0.04
+   ],
+   "tail": [
+    -0.4577,
+    0.95,
+    0.3179
+   ]
+  },
+  {
+   "name": "LegL4_tibia",
+   "parent": "LegL4_femur",
+   "head": [
+    -0.4577,
+    0.95,
+    0.3179
+   ],
+   "tail": [
+    -0.8893,
+    0.0,
+    0.7347
+   ]
+  }
+ ],
+ "legs": [
+  {
+   "bones": [
+    "LegR1_femur",
+    "LegR1_tibia"
+   ],
+   "foot": [
+    0.936,
+    0.0,
+    -0.8828
+   ],
+   "group": 0,
+   "side": 1,
+   "kind": "spider"
+  },
+  {
+   "bones": [
+    "LegL1_femur",
+    "LegL1_tibia"
+   ],
+   "foot": [
+    -0.936,
+    0.0,
+    -0.8828
+   ],
+   "group": 1,
+   "side": -1,
+   "kind": "spider"
+  },
+  {
+   "bones": [
+    "LegR2_femur",
+    "LegR2_tibia"
+   ],
+   "foot": [
+    1.1481,
+    0.0,
+    -0.3579
+   ],
+   "group": 1,
+   "side": 1,
+   "kind": "spider"
+  },
+  {
+   "bones": [
+    "LegL2_femur",
+    "LegL2_tibia"
+   ],
+   "foot": [
+    -1.1481,
+    0.0,
+    -0.3579
+   ],
+   "group": 0,
+   "side": -1,
+   "kind": "spider"
+  },
+  {
+   "bones": [
+    "LegR3_femur",
+    "LegR3_tibia"
+   ],
+   "foot": [
+    1.1313,
+    0.0,
+    0.2156
+   ],
+   "group": 0,
+   "side": 1,
+   "kind": "spider"
+  },
+  {
+   "bones": [
+    "LegL3_femur",
+    "LegL3_tibia"
+   ],
+   "foot": [
+    -1.1313,
+    0.0,
+    0.2156
+   ],
+   "group": 1,
+   "side": -1,
+   "kind": "spider"
+  },
+  {
+   "bones": [
+    "LegR4_femur",
+    "LegR4_tibia"
+   ],
+   "foot": [
+    0.8893,
+    0.0,
+    0.7347
+   ],
+   "group": 1,
+   "side": 1,
+   "kind": "spider"
+  },
+  {
+   "bones": [
+    "LegL4_femur",
+    "LegL4_tibia"
+   ],
+   "foot": [
+    -0.8893,
+    0.0,
+    0.7347
+   ],
+   "group": 0,
+   "side": -1,
+   "kind": "spider"
+  }
+ ],
+ "arms": [],
+ "hitboxes": [
+  {
+   "name": "Torso",
+   "bone": "Thorax",
+   "center": [
+    0.0,
+    0.6,
+    -0.12
+   ],
+   "size": [
+    0.46,
+    0.3,
+    0.56
+   ]
+  },
+  {
+   "name": "Abdomen",
+   "bone": "Abdomen",
+   "center": [
+    0.0,
+    0.86,
+    0.45
+   ],
+   "size": [
+    0.9,
+    0.86,
+    1.08
+   ]
+  },
+  {
+   "name": "Head",
+   "bone": "Head",
+   "center": [
+    0.0,
+    0.6,
+    -0.46
+   ],
+   "size": [
+    0.34,
+    0.24,
+    0.32
+   ]
+  }
+ ],
+ "root": "Thorax",
+ "head": "Head",
+ "abdomen": "Abdomen",
+ "mandibles": [
+  "MandL",
+  "MandR"
+ ],
+ "siphon": "Siphon",
+ "muzzle": [
+  0.0,
+  1.2636,
+  -0.5444
+ ],
+ "stride": 0.55,
+ "step_height": 0.12,
+ "step_time": 0.2,
+ "body_height": 0.6
+}

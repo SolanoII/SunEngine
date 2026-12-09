@@ -16,6 +16,7 @@
 #include "Engine/Renderer/BodyGear.h"
 #include "Engine/Renderer/SurfaceMaterials.h"
 #include "Engine/Renderer/GrugnModel.h"
+#include "Engine/Renderer/CreatureRig.h"
 #include "Engine/ECS/HordeAISystem.h"
 #include "Engine/ECS/MeleeCombatSystem.h"
 #include "Engine/ECS/BotAISystem.h"
@@ -598,6 +599,62 @@ namespace SunEngine {
         GrugnModel m_GrugnModel;     // modello skinnato dello grugn (GrugnModel.h)
         std::unordered_map<entt::entity, std::unique_ptr<std::vector<glm::mat4>>> m_GrugnBones;
         void UpdateGrugnVisuals();
+
+        // Creature con modello d'autore e zampe procedurali (Sciame, GameLayerCreatures.cpp, CreatureRig.h)
+        struct CreatureAsset {
+            CreatureRigData rig;
+            SkinnedModel model;
+            std::vector<int> rigOfModelBone;   // osso del modello (id) -> osso del rig
+            int boneCount = 0;
+            bool ok = false;
+        };
+        struct CreatureInstance {
+            CreatureAsset* asset = nullptr;
+            entt::entity visual = entt::null;
+            CreatureAnimState st;
+            std::vector<glm::mat4> bones;
+            std::vector<int> hitOfBlock;        // blocco dello scheletro -> hitbox del rig (-1 = nessuna)
+            std::vector<int> blockOfBone;       // osso del rig -> blocco che segue da morto
+            bool dead = false;
+        };
+        std::unordered_map<std::string, std::unique_ptr<CreatureAsset>> m_CreatureAssets;
+        std::unordered_map<entt::entity, CreatureInstance> m_Creatures;
+        CreatureAsset* CreatureAssetFor(const std::string& creatureId);
+        const std::string& CreatureIdOfUnit(const std::string& unitId) const;
+        bool IsCreatureEntity(entt::entity e) const;
+        void UpdateCreatures(float deltaTime);
+        void ClearCreatures();
+
+        // Sciame: catena di comando, Coeso/Istinto, bandiere, bonus di Sciame, rinascita sul nodo (GameLayerSwarm.cpp)
+        struct SwarmFlag { entt::entity owner = entt::null; int kind = 0; glm::vec3 pos{ 0.0f }; float radius = 7.0f; float age = 0.0f; };
+        struct SwarmState {
+            entt::entity node = entt::null, lastNode = entt::null, orderFrom = entt::null;
+            float cooldown = 0.0f, think = 0.0f, flagThink = 0.0f;
+            int followers = 0, swarmCount = 0, orderKind = -1;
+            bool coeso = false, istinto = true, zoneBoost = false, guardAdded = false, hasLast = false;
+            glm::vec3 orderPos{ 0.0f }, lastPos{ 0.0f };
+        };
+        std::vector<SwarmFlag> m_SwarmFlags;
+        std::unordered_map<entt::entity, SwarmState> m_Swarm;
+        std::unordered_map<int, entt::entity> m_SwarmNodeOfPlayer;   // 5 contro 5: nodo dell'ultima unita' di ogni giocatore
+        bool m_SwarmKeyDown[5]{};
+        std::string m_SwarmToast;
+        float m_SwarmToastTime = 0.0f;
+        int SwarmRank(entt::entity e) const;
+        bool SwarmAlive(entt::entity e) const;
+        std::string SwarmName(entt::entity e) const;
+        entt::entity SwarmBestNode(entt::entity e) const;
+        entt::entity SwarmNodeOf(entt::entity e) const;
+        void SwarmPlaceFlag(entt::entity owner, int kind, const glm::vec3& pos);
+        const SwarmFlag* SwarmFlagOf(entt::entity owner) const;
+        const SwarmFlag* SwarmOrderFor(entt::entity e, entt::entity* from) const;
+        glm::vec3 SwarmAimGround() const;
+        glm::vec3 SwarmRespawnPoint(entt::entity lastNode, const std::string& unitId, const glm::vec3& fallback) const;
+        void UpdateSwarm(float dt);
+        void RenderSwarmHud();
+        void UpdateSwarmTest(float dt);   // SUN_TEST_VSBOT: partita di prova con foto
+        void CaptureSwarmTestShot();
+        bool m_SwarmTestShot = false;
         // Pelle della razza sul modello animato
         static const char* BodyLabelOf(int kind);
         void ApplySkinStyle(SkinnedModelInstanceComponent& sk, int kind);
@@ -722,7 +779,13 @@ namespace SunEngine {
             glm::vec3 pos{ 0.0f };
             float facing = 0.0f, scale = 1.0f, legLen = 0.0f, time = 0.0f, shotTimer = 0.0f;
             int lastMeleePhase = -1;
+            // creatura a zampe procedurali (Sciame): niente corpo umano, ne' arma in mano
+            CreatureAsset* creature = nullptr;
+            CreatureAnimState cst;
+            std::vector<glm::mat4> cbones;
+            float creatureHeight = 1.0f;
         };
+        void UpdateShowcaseCreature(ShowcaseActor& a, float dt);
         std::vector<ShowcaseActor> m_ShowcaseActors;
         void SpawnShowcaseActor(ShowcaseActor& a, const std::string& id, const glm::vec3& pos, float facing, unsigned int seed);
 

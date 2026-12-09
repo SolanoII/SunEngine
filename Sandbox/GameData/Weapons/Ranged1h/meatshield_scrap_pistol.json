@@ -1,0 +1,75 @@
+{
+  "id": "meatshield_scrap_pistol",
+  "look_type": "pistol",
+  "damage_types": {
+    "pierce": 100
+  },
+  "displayName": "Pistola di Scarto",
+  "faction": "Kingship",
+  "slot_type": "secondary",
+  "hand_type": "OneHanded",
+  "weight_kg": 1.4,
+  "point_cost": 1,
+  "has_scope": false,
+  "has_underbarrel": false,
+  "is_melee": false,
+  "magazine_size": 5,
+  "reload_time_sec": 2.6,
+  "fire_modes": [
+    "semi"
+  ],
+  "rate_of_fire": 160.0,
+  "base_damage": 16.0,
+  "armor_penetration": 1,
+  "impact_force": 10.0,
+  "toughness_bypass": 0.0,
+  "range_effective": 20.0,
+  "damage_falloff_start": 8.0,
+  "damage_falloff_end": 20.0,
+  "heat_capacity": 100.0,
+  "recoil_force": 1.6,
+  "shake_intensity": 0.09,
+  "fov_kick": 0.9,
+  "spread_base": 0.3,
+  "spread_auto_multiplier": 1.0,
+  "suppression_value": 2,
+  "suppression_slow": 0.02,
+  "projectile_type": "ballistic",
+  "is_beam": false,
+  "projectile_speed": 110.0,
+  "projectile_length": 0.4,
+  "projectile_width": 0.05,
+  "primary_color": [
+    1.0,
+    0.7,
+    0.2,
+    1.0
+  ],
+  "core_color": [
+    1.0,
+    0.9,
+    0.6,
+    1.0
+  ],
+  "weapon_scale": [
+    0.1,
+    0.1,
+    0.4
+  ],
+  "hold_offset": [
+    0.35,
+    0.05,
+    -0.4
+  ],
+  "barrel_offset": [
+    0.0,
+    0.0,
+    -0.25
+  ],
+  "heat_recoil_multiplier": 1.0,
+  "spare_magazines": 3,
+  "comment": "Dotazione base del Meatshield: la Pistola da Fanteria rifatta coi rottami (lamiere imbullonate e storte, molla scoperta, impugnatura di assi di legno, stracci e nastro). Imprecisa e lenta: sembra che possa incepparsi da un momento all'altro (l'inceppamento non c'e' ancora). 5 colpi e 15 di riserva.",
+  "allowed_units": [
+    "kingship_meatshield"
+  ]
+}

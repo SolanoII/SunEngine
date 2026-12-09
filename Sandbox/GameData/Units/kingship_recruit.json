@@ -23,7 +23,7 @@
   "health": 85.0,
   "default_loadout": {
     "primary": "impulse_rifle_standard",
-    "secondary": "levy_impulse_pistol",
+    "secondary": "footman_impulse_pistol",
     "melee": "levy_knife",
     "equipment": [
       "levy_frag",
@@ -40,5 +40,5 @@
     }
   },
   "strict_loadout": true,
-  "loadout_version": 5
+  "loadout_version": 6
 }

@@ -2535,6 +2535,7 @@ namespace SunEngine {
         for (auto e : units) {
             const std::string unitId = AnimUnitIdOf(reg, e);
             if (unitId.empty()) continue;
+            if (!CreatureIdOfUnit(unitId).empty()) continue;   // creature: le anima UpdateCreatures
             const AnimatedBodyKind kind = BodyKindForUnit(unitId);
             if (!AnimatedBodyReady(kind)) continue;
             auto it = m_UnitAnims.find(e);
@@ -4225,13 +4226,14 @@ namespace SunEngine {
                      && !controller.HasClip(meleeClip)) {
                 const auto* wbp = DamageResolver::ResolveMeleeWeapon(reg, e);
                 MeleeTiming tm;
+                int swing = -1;
                 if (wbp && wbp->hasMoveset) {
                     auto it = wbp->moveset.nodes.find(melee->currentAttackNode);
-                    if (it != wbp->moveset.nodes.end()) tm = DamageResolver::EffectiveTiming(it->second, melee->currentAttack, melee->currentAttackNode);
+                    if (it != wbp->moveset.nodes.end()) { tm = DamageResolver::EffectiveTiming(it->second, melee->currentAttack, melee->currentAttackNode); swing = it->second.swing; }
                 }
                 const int phase = melee->currentPhase == MeleePhase::Windup ? 0 : (melee->currentPhase == MeleePhase::Active ? 1 : 2);
                 const float dur = phase == 0 ? tm.windup : (phase == 1 ? tm.active : tm.recovery + melee->whiffPenalty);
-                const int type = melee->currentAttack == MeleeAttackType::Light ? 0 : (melee->currentAttack == MeleeAttackType::Heavy ? 2 : 1);
+                const int type = swing >= 0 ? swing : (melee->currentAttack == MeleeAttackType::Light ? 0 : (melee->currentAttack == MeleeAttackType::Heavy ? 2 : 1));
                 PoseLib::Melee(pose, type, phase, melee->stateTimer / std::max(0.01f, dur),
                                wbp && wbp->hand_type == HandType::TwoHanded);
             }
@@ -5063,6 +5065,12 @@ namespace SunEngine {
     // segue il player (posizione + direzione del corpo), nasconde i cubi (che restano hitbox).
     void GameLayer::UpdateAnimatedPlayer(float deltaTime, const RifleAnimInput& input) {
         auto& reg = m_Scene.GetRegistry();
+        // Creatura (Sciame): niente corpo umano animato, la disegna UpdateCreatures
+        if (IsCreatureEntity(m_PlayerEntity)) {
+            if (reg.valid(m_AnimatedPlayerEntity)) { m_Scene.DestroyEntity(m_AnimatedPlayerEntity); m_AnimatedPlayerEntity = entt::null; }
+            m_AnimatedBodyAssigned = false;
+            return;
+        }
 
         // Corpo dell'unita' corrente: footman, vrepigh (tusker/capozanna) oppure ogre
         const AnimatedBodyKind kind = CurrentAnimatedBodyKind();
@@ -5614,6 +5622,7 @@ namespace SunEngine {
             if (vs != m_AppliedVSync && glfwGetCurrentContext()) { glfwSwapInterval(vs); m_AppliedVSync = vs; }
         }
         UpdateCodexShots();   // SUN_CODEX_SHOTS: foto delle unita' per il Codex
+        UpdateSwarmTest(deltaTime);   // SUN_TEST_VSBOT: partita di prova dello Sciame
         m_DeferredRenderer.SetFrameDelta(deltaTime);
         GLFWwindow* window = glfwGetCurrentContext();
         UpdateWindowSize();
@@ -6078,6 +6087,7 @@ namespace SunEngine {
             }
             m_GrugnSystem.Update(m_Scene, m_NavQuery, deltaTime, m_GrugnSkeleton ? &*m_GrugnSkeleton : nullptr);
             UpdateGrugnVisuals();
+            UpdateSwarm(deltaTime);   // Sciame: legami, bandiere, Coeso/Istinto, bonus di Sciame
             m_RepairSystem.Update(m_Scene, m_PlayerEntity, deltaTime);
             if (auto* ap = m_Scene.GetRegistry().try_get<ActionPoseComponent>(m_PlayerEntity)) ap->repairing = m_RepairSystem.repairing;
             ActionPose::Update(m_Scene, deltaTime);   // azioni di tutte le unita' (granate, oggetti, costruzione...)
@@ -6610,6 +6620,7 @@ namespace SunEngine {
         SyncWeaponActions();   // pompe dei fucili (prima delle mani, che la seguono)
         SyncWeaponAttachment();
         UpdateUnitAnimations(m_IsPaused && !m_Net.active ? 0.0f : deltaTime);   // corpi animati di bot, orda e manichini
+        UpdateCreatures(m_IsPaused && !m_Net.active ? 0.0f : deltaTime);         // creature a zampe procedurali (Sciame)
         SyncCloakVisuals();
         if (!m_IsPaused && m_GameState == GameState::Gameplay) m_MovementSystem.UpdateAiVaulting(m_Scene, m_PhysicsSystem, deltaTime);   // bot e orda scavalcano
         if (!m_IsPaused) FeralCharge::UpdateFeralCharges(m_Scene, deltaTime);   // zanne di chi corre lanciato (Feral Pig)
@@ -6944,7 +6955,8 @@ namespace SunEngine {
     {
         GLFWwindow* window = glfwGetCurrentContext();
         if (!window) return;
-        if (m_CodexShotNow) CaptureCodexShot();   // foto per il Codex: la scena e' gia' disegnata, l'interfaccia non ancora
+        if (m_CodexShotNow) CaptureCodexShot();
+        if (m_SwarmTestShot) CaptureSwarmTestShot();   // SUN_TEST_VSBOT   // foto per il Codex: la scena e' gia' disegnata, l'interfaccia non ancora
 
         ImGui_ImplOpenGL3_NewFrame();
         ImGui_ImplGlfw_NewFrame();
@@ -7026,6 +7038,7 @@ namespace SunEngine {
                 }
             }
 
+            if (!isPlayerDead) RenderSwarmHud();   // Sciame: legame, ordini, bonus
             if (m_VsBotActive && m_VsBotResult == 0 && Input::IsKeyPressed(GLFW_KEY_TAB)) RenderVsBotScoreboard();
 
             if (m_VsBotActive && m_VsBotResult != 0) {
@@ -8586,10 +8599,14 @@ namespace SunEngine {
                     m_SelectedFaction = "Vrepighs";
                     m_RecruitStep = 1;
                 }
+                if (Ui::PlainButton("THE INFESTATION", ImVec2(280, 45))) {
+                    m_SelectedFaction = "Sciame";
+                    m_RecruitStep = 1;
+                }
             }
             else if (m_RecruitStep == 1) {
                 // nome mostrato della fazione (l'id interno resta Kingship / Vanguard / Vrepighs)
-                const char* factionLabel = m_SelectedFaction == "Kingship" ? "Kingship" : m_SelectedFaction == "Vanguard" ? "Vanguard Armors" : "Vrepighs";
+                const char* factionLabel = m_SelectedFaction == "Kingship" ? "Kingship" : m_SelectedFaction == "Vanguard" ? "Vanguard Armors" : m_SelectedFaction == "Sciame" ? "The Infestation" : "Vrepighs";
                 ImGui::TextColored(ImVec4(0.95f, 0.77f, 0.36f, 1.0f), "FASE 2: SELEZIONA TRUPPA (%s)", factionLabel);
                 ImGui::Separator(); ImGui::Spacing();
 
@@ -8619,6 +8636,11 @@ namespace SunEngine {
                 else if (m_SelectedFaction == "Vrepighs") {
                     if (Ui::PlainButton("Vrepigh (15 Pti)\n(Fante Vrepigh)", ImVec2(280, 50))) {
                         recruitAction("vrepighs_tusker", "Brakk", glm::vec4(kVrepighSkin[2], 1.0f));
+                    }
+                }
+                else if (m_SelectedFaction == "Sciame") {
+                    if (Ui::PlainButton("Sciamante (3 Pti)\n(Covata)", ImVec2(280, 50))) {
+                        recruitAction("sciame_sciamante", "Ssirk", glm::vec4(0.45f, 0.2f, 0.62f, 1.0f));
                     }
                 }
 
@@ -10263,7 +10285,7 @@ namespace SunEngine {
             tryUpgrade(0.25f, u.equipmentSlots[1], "levy_impulse_cannon");
         }
         else if (u.blueprintId == "kingship_footman") {
-            tryUpgrade(0.40f, u.primaryWeaponId, "footman_auto_rifle");        // alternative base
+            tryUpgrade(0.40f, u.primaryWeaponId, "impulse_rifle_standard");    // alternativa base al Fucile Automatico Standard
             tryUpgrade(0.35f, u.secondaryWeaponId, "footman_auto_pistol");
             const float r = Random::Float01();                                  // armi speciali (una al massimo)
             if (r < 0.10f) tryUpgrade(1.0f, u.primaryWeaponId, "footman_shotgun");
@@ -10280,7 +10302,7 @@ namespace SunEngine {
             tryUpgrade(0.25f, u.equipmentSlots[1], "footman_field_radio");
         }
         else if (u.blueprintId == "league_security") {
-            tryUpgrade(0.40f, u.primaryWeaponId, "footman_auto_rifle");          // alternative base (come il footman)
+            tryUpgrade(0.40f, u.primaryWeaponId, "footman_auto_rifle");          // alternativa base al Fucile ad Impulsi Standard
             tryUpgrade(0.35f, u.secondaryWeaponId, "footman_auto_pistol");
             tryUpgrade(0.35f, u.primaryWeaponId, "cadet_high_power_rifle");
             tryUpgrade(0.30f, u.secondaryWeaponId, "cadet_high_power_pistol");
@@ -10293,7 +10315,7 @@ namespace SunEngine {
         else if (u.blueprintId == "vanguard_defender") {
             tryUpgrade(0.40f, u.primaryWeaponId, "defender_auto_heavy_round_rifle");   // alternative base
             tryUpgrade(0.30f, u.meleeWeaponId, "defender_knife");
-            tryUpgrade(0.25f, u.primaryWeaponId, "defender_heavy_round_mg");
+            tryUpgrade(0.25f, u.primaryWeaponId, "explorer_heavy_round_mg");
             tryUpgrade(0.30f, u.equipmentSlots[0], "defender_piercing_grenade");
             tryUpgrade(0.30f, u.equipmentSlots[2], "defender_house_banner");
         }
@@ -10307,8 +10329,6 @@ namespace SunEngine {
             tryUpgrade(0.25f, u.equipmentSlots[1], "explorer_camo_cloak");      // al posto dell'scanner (inutile per l'IA)
         }
         else if (u.blueprintId == "vanguard_candidate") {
-            tryUpgrade(0.50f, u.primaryWeaponId, "candidate_auto_rifle");      // alternativa base al impulse_rifle
-            tryUpgrade(0.25f, u.primaryWeaponId, "candidate_shotgun");
             tryUpgrade(0.35f, u.secondaryWeaponId, "candidate_impulse_pistol");
             tryUpgrade(0.30f, u.meleeWeaponId, "candidate_toothsword");
         }
@@ -10430,7 +10450,13 @@ namespace SunEngine {
         const VsBotQueueTier& tier = kVsBotTiers[std::clamp(tierIdx, 0, 2)];
         std::vector<VsBotCandidate> all;
         // Costo di un candidato = unita' con la sua dotazione base (punti battaglia)
+        const char* testBots = std::getenv("SUN_TEST_BOTS");   // prova: solo unita' con questi prefissi
         for (const auto& [id, bp] : BlueprintManager::Get().GetUnits()) {
+            if (testBots && *testBots) {
+                bool ok = false; std::string list = testBots; size_t a = 0;
+                while (a <= list.size()) { size_t b = list.find(',', a); if (b == std::string::npos) b = list.size(); const std::string pre = list.substr(a, b - a); if (!pre.empty() && id.rfind(pre, 0) == 0) ok = true; a = b + 1; }
+                if (!ok) continue;
+            }
             const ResearchNode* rn = m_ResearchTree.FindNodeByUnit(id);
             if (!rn || rn->premium) continue;   // le unita' d'elite (Konrad) e i personaggi delle storie (Kragh, Gorvakh) non le usano i bot
             if (m_ResearchTree.IsHiddenUnit(id)) continue;   // oltre il grado mostrato nell'albero: la storia non c'e' ancora arrivata
@@ -10786,6 +10812,7 @@ namespace SunEngine {
                 }
                 if (dead) {
                     if (p.local && !m_Story.active) MarkSpecialFallen(s.rosterIdx);   // personaggio speciale: si ricostruisce
+                    m_SwarmNodeOfPlayer[static_cast<int>(&p - m_VsBotPlayers.data())] = SwarmNodeOf(p.local ? m_PlayerEntity : s.entity);   // Sciame: rinasce dal nodo
                     m_VsBotUnits.erase(s.entity);
                     s.state = VsBotSlotState::Fallen;
                     s.entity = entt::null;
@@ -10811,7 +10838,9 @@ namespace SunEngine {
             }
             const int pick = reserve[Random::RangeInt(0, static_cast<int>(reserve.size()) - 1)];
             const int nPts = static_cast<int>(m_VsBotSpawns[p.team == 1 ? 1 : 0].size());
-            VsBotSpawnAi(p, pick, VsBotSpawnPoint(p.team, Random::RangeInt(0, std::max(0, nPts - 1)), true));
+            const glm::vec3 spawnAt = VsBotSpawnPoint(p.team, Random::RangeInt(0, std::max(0, nPts - 1)), true);
+            const auto nodeIt = m_SwarmNodeOfPlayer.find(static_cast<int>(&p - m_VsBotPlayers.data()));
+            VsBotSpawnAi(p, pick, nodeIt == m_SwarmNodeOfPlayer.end() ? spawnAt : SwarmRespawnPoint(nodeIt->second, p.squad[pick].unit.blueprintId, spawnAt));
             m_PhysicsSystem.RefreshBodies(m_Scene);
         }
         if (me < 0 || m_VsBotPlayers[me].active < 0) m_VsBotDeadTime += deltaTime;
@@ -10924,6 +10953,11 @@ namespace SunEngine {
         ApplyUnitVisuals(s.unit);  // statistiche, armatura, armi, munizioni piene, vesti
         reg.emplace_or_replace<TeamComponent>(m_PlayerEntity, TeamComponent{ m_VsBotMyTeam });
         VsBotPlaceMe(true);
+        if (auto nit = m_SwarmNodeOfPlayer.find(meIdx); nit != m_SwarmNodeOfPlayer.end())   // Sciame: rientra vicino al suo nodo
+            if (auto* pt = reg.try_get<TransformComponent>(m_PlayerEntity)) {
+                const glm::vec3 p = SwarmRespawnPoint(nit->second, s.unit.blueprintId, pt->Position);
+                if (p != pt->Position) { pt->Position = p; m_PhysicsSystem.SetBodyPosition(m_Scene, m_PlayerEntity, p); }
+            }
         if (auto* hp = reg.try_get<HealthComponent>(m_PlayerEntity)) hp->currentHealth = hp->maxHealth;
         if (auto* melee = reg.try_get<MeleeStateComponent>(m_PlayerEntity)) {
             melee->currentPhase = MeleePhase::None; melee->currentAttack = MeleeAttackType::None;
@@ -10961,6 +10995,7 @@ namespace SunEngine {
         m_MeleeCombat.Update(m_Scene, deltaTime);
         m_GrugnSystem.Update(m_Scene, m_NavQuery, deltaTime, m_GrugnSkeleton ? &*m_GrugnSkeleton : nullptr);
         UpdateGrugnVisuals();
+        UpdateSwarm(deltaTime);
         CheckUnitDeaths();
         CollectMatchXp(deltaTime, false);   // a terra niente sopravvivenza
         glm::vec3 playerPos(0.0f);

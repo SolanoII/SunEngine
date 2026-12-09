@@ -322,6 +322,7 @@ namespace SunEngine {
         float weightCapacity = 60.0f;
         float currentWeight = 0.0f;
         float damageTakenMult = 1.0f;   // danni subiti (0.85 = -15%, ordine "Take Cover")
+        float swarmDamageTakenMult = 1.0f;   // Sciame: danni subiti in Istinto (senza nodo), lo imposta GameLayerSwarm.cpp
         float runDamageTakenMult = 1.0f;   // danni subiti per gli oggetti dell'Incursione Profonda (Piastra di Ferro)
         float moraleCombatMult = 1.0f;  // morale (MoraleSystem.h): tiro, mischia e forza x questo (1 / 0.95 / 0.85 / 0.5)
         // Corsa e fiato: mentre si corre la stamina scende (di piu' con piu' peso addosso) e non si rigenera;
@@ -373,6 +374,7 @@ namespace SunEngine {
         bool isScopeActive = false;
         float beamAmmoDebt = 0.0f;        // raggio continuo: frazione di carica gia' consumata
         float cycleTime = 0.0f;           // durata dell'ultimo ciclo di sparo (per la pompa che arretra e torna)
+        float livingAmmoAcc = 0.0f;       // armi vive (Sciame): frazione di colpo gia' rigenerata
 
         // --- Trigger tracking per fire modes ---
         // wasFiringLastFrame: stato del grilletto al frame precedente.

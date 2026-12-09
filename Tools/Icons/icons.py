@@ -322,12 +322,49 @@ def wrench():
     b += hatch(-90, -8, 20, 8, 5)
     return group(b, s=1.0)
 
+def lead_pipe():
+    b = rect(-130, -11, 200, 22, rx=4)
+    b += rect(-30, -15, 26, 30, fill=G, rx=3)
+    b += path('M66,-15 L96,-15 Q118,-15 118,-38 L118,-52 L94,-52 L94,-40 Q94,15 66,15 Z')
+    b += rect(-150, -14, 60, 28, fill=G, rx=6)
+    b += hatch(-146, -12, -94, 12, 4)
+    return group(b, s=0.95)
+
 def claws():
     b = ''
     for dy in (-40, 0, 40):
         b += path(f'M-80,{dy-10} Q20,{dy-40} 100,{dy-30} Q30,{dy-14} -70,{dy+12} Z')
     b += rect(-110, -56, 40, 112, fill=G, rx=12)
     return group(b, rot=-20, s=0.9)
+
+def mandibles():
+    b = ''
+    for sy in (-1, 1):
+        b += path(f'M-90,{sy*20} Q10,{sy*80} 100,{sy*10} Q40,{sy*40} -60,{sy*6} Z')
+        for k in range(3): b += poly([(-20 + k * 34, sy * (34 - k * 6)), (-8 + k * 34, sy * (14 - k * 4)), (2 + k * 34, sy * (36 - k * 7))], fill=G, w=3)
+    b += ell(-100, 0, 26, 40, fill=G2)
+    return group(b, rot=-25, s=0.95)
+
+def scythe():
+    b = path('M-110,90 L-80,96 L-20,-10 L-40,-20 Z', fill=G2)
+    b += path('M-40,-20 Q20,-110 110,-90 Q40,-70 -10,4 Z')
+    for k in range(4): b += poly([(-14 + k * 26, -26 - k * 15), (0 + k * 26, -8 - k * 14), (6 + k * 26, -30 - k * 16)], fill=G, w=3)
+    return group(b, rot=0, s=0.95)
+
+def spine_launcher():
+    b = path('M-110,-24 Q-40,-44 60,-26 L60,26 Q-40,44 -110,24 Z')
+    for x in (-80, -50, -20, 10, 40): b += path(f'M{x},-28 L{x+10},-60 L{x+18},-26', fill=G, w=3)
+    b += ell(70, 0, 18, 26, fill=G2)
+    for dy in (-10, 0, 10): b += line(90, dy, 130, dy * 1.6)
+    return group(b, rot=-20, s=0.95)
+
+def bile_sac():
+    b = ell(-30, 20, 76, 62, fill=G)
+    b += path('M-80,-10 Q-30,-40 20,-10 M-96,30 Q-30,0 40,30 M-80,64 Q-30,44 20,70', fill='none', w=4)
+    b += path('M30,-20 L90,-92 L112,-74 L50,-4 Z')
+    b += ell(102, -84, 14, 10, fill=K, w=2)
+    for x, y in ((118, -104), (130, -86), (126, -120)): b += circ(x, y, 5, fill=G2, w=2)
+    return group(b, rot=0, s=0.9)
 
 def rifle_bash():
     b = poly([(-120, -20), (20, -16), (20, 20), (-110, 40), (-126, 34)])
@@ -662,6 +699,16 @@ def faction(kind):
         b += path('M-44,60 Q-84,70 -78,20 Q-66,52 -40,44 Z'); b += path('M44,60 Q84,70 78,20 Q66,52 40,44 Z')   # zanne
         b += lines((-20, -60, -10, -40), (20, -60, 10, -40), w=3)
         return group(b, rot=0, dy=0)
+    if kind == 'sciame':                         # testa di aracnide dall'alto: carapace, occhi, mandibole a falce
+        for sx in (-1, 1):
+            for k, (a0, a1) in enumerate(((-40, -100), (-5, -110), (30, -100))):   # zampe
+                b += path(f'M{sx*40},{a0+60} L{sx*96},{a0+10} L{sx*112},{a1+130}', fill='none', w=SW)
+            b += path(f'M{sx*22},-58 Q{sx*70},-90 {sx*40},-118 Q{sx*44},-92 {sx*8},-70 Z', fill=G)     # mandibole
+        b += path('M0,-70 Q60,-64 56,-6 Q50,52 0,64 Q-50,52 -56,-6 Q-60,-64 0,-70 Z')                      # cefalotorace
+        b += path('M0,58 Q70,70 62,112 Q0,130 -62,112 Q-70,70 0,58 Z', fill=G)                             # addome
+        for x, y, r in ((-16, -40, 9), (16, -40, 9), (-34, -26, 6), (34, -26, 6)): b += circ(x, y, r, fill=K, w=2)
+        b += path('M-30,0 Q0,16 30,0 M-36,26 Q0,42 36,26', fill='none', w=3)   # solchi del carapace
+        return group(b, rot=0, dy=-2)
     return ''
 
 
@@ -679,8 +726,9 @@ ARCH = {
     'flamer': flamer, 'plasma': plasma, 'fusion': fusion, 'grenade_launcher': lambda: launcher('grenade'),
     'rocket_launcher': lambda: launcher('rocket'), 'gravity_cannon': gravity_cannon, 'psionic_cannon': psionic_cannon, 'turret': turret,
     'knife': knife, 'toothsword': toothsword, 'toothsword_2h': lambda: toothsword(True), 'cleaver': cleaver,
-    'heavy_cleaver': lambda: cleaver(True), 'longsword': longsword, 'pike': pike, 'shovel': shovel, 'wrench': wrench,
+    'heavy_cleaver': lambda: cleaver(True), 'longsword': longsword, 'pike': pike, 'shovel': shovel, 'wrench': wrench, 'lead_pipe': lead_pipe,
     'claws': claws, 'rifle_bash': rifle_bash,
+    'mandibles': mandibles, 'scythe': scythe, 'spine_launcher': spine_launcher, 'bile_sac': bile_sac,
     'grenade': grenade_frag, 'nail_grenade': grenade_spiky, 'piercing_grenade': grenade_piercing, 'scrap_grenade': grenade_scrap,
     'bomb': bomb, 'mine': mine, 'ammo_box': ammo_box, 'ammo_crate': lambda: ammo_box(True), 'backpack': backpack,
     'banner': banner, 'power_pack': power_pack, 'cloak': cloak, 'scanner': scanner, 'radio': radio, 'medkit': medkit,
@@ -693,19 +741,21 @@ for k in ('fatigues', 'rags', 'plate', 'power', 'scrap'): ARCH['leg_' + k] = (la
 
 ITEM_ARCH = {
     # armi da fuoco
-    'footman_auto_pistol': 'pistol', 'kragh_pistol': 'pistol', 'pighcib_pistol': 'pistol',
+    'sciame_mandibole': 'mandibles', 'sciame_uncini': 'claws', 'sciame_falci_uncinate': 'scythe', 'sciame_falci_seghettate': 'scythe',
+    'sciame_grandi_falci': 'scythe', 'sciame_lanciaspine': 'spine_launcher', 'sciame_sacca_acida': 'bile_sac', 'sciame_spruzzo_corrosivo': 'bile_sac',
+    'footman_auto_pistol': 'pistol', 'meatshield_scrap_pistol': 'pistol', 'footman_revolver': 'pistol', 'kragh_pistol': 'pistol', 'pighcib_pistol': 'pistol',
     'tusker_crude_pistol': 'pistol', 'cadet_high_power_pistol': 'laser_pistol', 'candidate_impulse_pistol': 'laser_pistol',
-    'footman_impulse_pistol': 'laser_pistol', 'levy_impulse_pistol': 'laser_pistol',
+    'footman_impulse_pistol': 'laser_pistol',
     'defender_heavy_round_pistol': 'heavy_pistol', 'explorer_heavy_round_pistol': 'heavy_pistol',
-    'auto_rifle_mg': 'mg', 'candidate_auto_rifle': 'auto_rifle', 'footman_auto_rifle': 'auto_rifle',
-    'raider_burst_rifle': 'auto_rifle', 'zhelvar_rifle': 'rifle',
+    'auto_rifle_mg': 'mg', 'footman_auto_rifle': 'auto_rifle',
+    'raider_burst_rifle': 'auto_rifle', 'zhelvar_rifle': 'rifle', 'meatshield_scrap_rifle': 'rifle',
     'cadet_high_power_rifle': 'laser_rifle', 'footman_precision_rifle': 'precision_rifle',
     'candidate_impulse_rifle': 'laser_rifle', 'impulse_rifle_standard': 'laser_rifle', 'raider_beam_rifle': 'laser_rifle',
-    'candidate_shotgun': 'shotgun', 'explorer_shotgun': 'shotgun', 'footman_shotgun': 'shotgun',
+    'explorer_shotgun': 'shotgun', 'footman_shotgun': 'shotgun',
     'pighcib_blunderbuss': 'blunderbuss', 'explorer_sniper': 'sniper',
     'defender_auto_heavy_round_rifle': 'heavy_auto_rifle', 'konrad_auto_heavy_round_rifle': 'heavy_auto_rifle',
-    'defender_heavy_round_rifle': 'heavy_rifle', 'explorer_heavy_round_rifle': 'heavy_rifle', 'heavy_round_rifle_ordo': 'heavy_rifle',
-    'defender_heavy_round_mg': 'heavy_mg', 'explorer_heavy_round_mg': 'heavy_mg',
+    'defender_heavy_round_rifle': 'heavy_rifle',
+    'explorer_heavy_round_mg': 'heavy_mg', 'defender_ultra_heavy_round_mg': 'heavy_mg',
     'gunner_crude_rifle': 'crude_gun', 'gunner_heavy_crude_gun': 'heavy_crude_gun', 'tusker_heavy_crude_gun': 'heavy_crude_gun',
     'footman_flamer': 'flamer', 'footman_flamer_heavy': 'flamer', 'footman_discharge_rifle': 'plasma',
     'raider_discharge_rifle': 'plasma', 'footman_fusion_rifle': 'fusion',
@@ -713,7 +763,7 @@ ITEM_ARCH = {
     'levy_impulse_cannon': 'turret',
     # armi bianche
     'candidate_toothsword': 'toothsword_2h', 'meatshield_pike': 'pike', 'tusker_heavy_cleaver': 'heavy_cleaver',
-    'konrad_longsword': 'longsword', 'entrenching_shovel_1h': 'shovel', 'pighcib_wrench': 'wrench', 'raider_rifle_bash': 'rifle_bash',
+    'konrad_longsword': 'longsword', 'entrenching_shovel_1h': 'shovel', 'pighcib_wrench': 'wrench', 'meatshield_lead_pipe': 'lead_pipe', 'raider_rifle_bash': 'rifle_bash',
     # equipaggiamento
     'cadet_ammo_crate': 'ammo_crate', 'pighcib_ammo_box': 'ammo_box', 'gunner_ammo_backpack': 'backpack',
     'defender_house_banner': 'banner', 'defender_power_pack': 'power_pack', 'explorer_camo_cloak': 'cloak',
@@ -766,7 +816,7 @@ def render(svg_text, png_path, size=128):
 def main():
     save_svg = '--svg' in sys.argv
     made = {}
-    for f in ('kingship', 'vanguard', 'ordo', 'vrepighs'):
+    for f in ('kingship', 'vanguard', 'ordo', 'vrepighs', 'sciame'):
         s = svg(faction(f))
         render(s, os.path.join(OUT, 'Factions', f + '.png'), 128)
         if save_svg: open(os.path.join(HERE, 'svg', 'faction_' + f + '.svg'), 'w').write(s)

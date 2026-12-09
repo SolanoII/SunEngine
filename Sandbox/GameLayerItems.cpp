@@ -41,7 +41,9 @@ namespace SunEngine {
             ItemInstance it;
             it.uid = j.value("uid", static_cast<uint64_t>(0));
             it.itemId = j.value("item", std::string());
-            it.rarity = std::clamp(j.value("rarity", 0), 0, 4);
+            it.rarity = j.value("rarity", 0);
+            if (j.value("rv", 1) < kRarityFormatVersion && it.rarity == 4) it.rarity = static_cast<int>(ItemRarity::Legendary);   // salvataggi coi 5 livelli
+            it.rarity = std::clamp(it.rarity, 0, kMaxRarity);
             it.condition = std::clamp(j.value("condition", 100.0f), 0.0f, 100.0f);
             it.insured = std::max(0, j.value("insured", 0));
             if (j.contains("traits") && j["traits"].is_array())
@@ -56,7 +58,7 @@ namespace SunEngine {
     void GameLayer::InventoryToProfile() {
         m_Profile.inventory = nlohmann::json::array();
         for (const auto& it : m_Inventory)
-            m_Profile.inventory.push_back({ {"uid", it.uid}, {"item", it.itemId}, {"rarity", it.rarity}, {"condition", it.condition}, {"traits", it.traits}, {"insured", it.insured} });
+            m_Profile.inventory.push_back({ {"uid", it.uid}, {"item", it.itemId}, {"rarity", it.rarity}, {"rv", kRarityFormatVersion}, {"condition", it.condition}, {"traits", it.traits}, {"insured", it.insured} });
         m_Profile.nextItemUid = m_NextItemUid;
     }
 
@@ -190,9 +192,9 @@ namespace SunEngine {
     // Bottino di fine missione: un oggetto a caso fra quelli che le unita' della fazione possono usare
     uint64_t GameLayer::GrantMissionLoot(const std::string& faction, int minRarity) {
         auto& bpm = BlueprintManager::Get();
-        std::string prefix = faction == "Kingship" ? "kingship_" : faction == "Vanguard" ? "vanguard_" : faction == "Vrepighs" ? "vrepighs_" : "";
+        std::string prefix = faction == "Kingship" ? "kingship_" : faction == "Vanguard" ? "vanguard_" : faction == "Vrepighs" ? "vrepighs_" : faction == "Sciame" ? "sciame_" : "";
         auto forFaction = [&](const std::vector<std::string>& allowed) {
-            for (const auto& a : allowed) if (prefix.empty() || a.rfind(prefix, 0) == 0) return true;
+            for (const auto& a : allowed) if (prefix.empty() || a.rfind(prefix, 0) == 0 || (faction == "Kingship" && a.rfind("league_", 0) == 0)) return true;   // la Courier's League e' del Kingship
             return false;
         };
         std::vector<std::string> pool;
@@ -405,7 +407,7 @@ namespace SunEngine {
         if (!sel) {
             Ui::Title("Rarita'");
             ImGui::Spacing();
-            for (int r = 0; r < 5; ++r) {
+            for (int r = 0; r < kRarityCount; ++r) {
                 const RarityInfo& ri = Rarity(r);
                 ImGui::TextColored(ri.color, "%-12s", ri.name);
                 ImGui::SameLine(160.0f);
@@ -521,7 +523,7 @@ namespace SunEngine {
         ImGui::Spacing(); Ui::Divider(); ImGui::Spacing();
         const int64_t value = ItemValue(sel->itemId);
         auto say = [&](const std::string& m) { m_StoreMessage = m; m_StoreMessageTimer = 4.0f; };
-        if (sel->rarity < 4) {
+        if (sel->rarity < kMaxRarity) {
             const int64_t up = UpgradeCost(value, sel->rarity);
             const std::string lab = std::string("POTENZIA A ") + Rarity(sel->rarity + 1).name + "  (" + std::to_string(static_cast<long long>(up)) + " energia)";
             if (Ui::Button(lab.c_str(), ImVec2(380.0f, 36.0f), Ui::Btn::Primary, m_Profile.energy >= up && !sel->Broken())) {

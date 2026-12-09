@@ -21,7 +21,7 @@
   "weight_capacity": 80.0,
   "comment": "Candidato: un essere umano eccezionalmente dotato, scelto dal Capitolo perche' potrebbe sopravvivere alla trasformazione in Vanguard Armors. Ancora umano: poco piu' forte di un buon soldato della Guardia. Dotazione base: auto_rifle (30+60) o fucile a impulsi (20+40), coltello da combattimento, abiti da addestramento rinforzati con protezioni leggere, 1 granata frag. Sbloccabili: fucile a pompa, pistola a impulsi, spada a denti meccanici da Vanguard Armors (a due mani per un Candidato).",
   "default_loadout": {
-    "primary": "candidate_impulse_rifle",
+    "primary": "impulse_rifle_standard",
     "secondary": "",
     "melee": "candidate_knife",
     "equipment": [
@@ -39,5 +39,5 @@
     }
   },
   "strict_loadout": true,
-  "loadout_version": 3
+  "loadout_version": 4
 }

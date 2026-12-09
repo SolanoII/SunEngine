@@ -2,7 +2,7 @@
   "id": "league_security",
   "race": "human",
   "displayName": "Courier's League Security",
-  "comment": "Agente di sicurezza della Courier's League, l'istituzione della Kingship che registra Courier e corporazioni: protegge sedi, convogli e contratti, scorta i bersagli delle taglie (vivi valgono il doppio) e fa rispettare le sanzioni della Lega. Dotazione base: giubba di cuoio con corazza a piastre, elmetto con la visiera sopra la maschera dalle lenti ambrate, fucile a impulsi o auto_rifle, pistola, coltello, frag. Sbloccabili: corazza rigida, ad alta potenza fucile a impulsi, ad alta potenza pistola a impulsi, cassa di munizioni. Modello d'autore: Models/Characters/footman/variants/league_security.glb (Tools/ModelForge/security).",
+  "comment": "Agente di sicurezza della Courier's League, l'istituzione della Kingship che registra Courier e corporazioni: protegge sedi, convogli e contratti, scorta i bersagli delle taglie (vivi valgono il doppio) e fa rispettare le sanzioni della Lega. Dotazione base: giubba di cuoio con corazza a piastre, elmetto con la visiera sopra la maschera dalle lenti ambrate, Fucile ad Impulsi Standard (o il Fucile Automatico Standard), pistola, coltello, frag. Sbloccabili: corazza rigida, ad alta potenza fucile a impulsi, ad alta potenza pistola a impulsi, cassa di munizioni. Modello d'autore: Models/Characters/footman/variants/league_security.glb (Tools/ModelForge/security).",
   "ai_role": "ranged",
   "skeleton": "kingship_footman",
   "animated_body": "human",
@@ -22,7 +22,7 @@
   "base_speed": 2.9,
   "health": 110.0,
   "default_loadout": {
-    "primary": "footman_auto_rifle",
+    "primary": "impulse_rifle_standard",
     "secondary": "footman_impulse_pistol",
     "melee": "footman_knife",
     "equipment": [
@@ -40,5 +40,5 @@
     }
   },
   "strict_loadout": true,
-  "loadout_version": 5
+  "loadout_version": 6
 }

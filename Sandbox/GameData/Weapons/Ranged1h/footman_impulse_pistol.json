@@ -2,7 +2,7 @@
   "id": "footman_impulse_pistol",
   "look_type": "impulse_pistol",
   "damage_types": {"energy": 100},
-  "displayName": "Pistola a Impulsi del Presidio",
+  "displayName": "Pistola a Impulsi da Fanteria",
   "faction": "Kingship",
   "manufacturer": "zeughaus",
   "slot_type": "secondary",
@@ -18,8 +18,8 @@
     "semi"
   ],
   "rate_of_fire": 300.0,
-  "base_damage": 16.0,
-  "armor_penetration": 1,
+  "base_damage": 20.0,
+  "armor_penetration": 3,
   "impact_force": 10.0,
   "toughness_bypass": 0.3,
   "range_effective": 25.0,
@@ -67,8 +67,9 @@
   ],
   "heat_recoil_multiplier": 1.1,
   "spare_magazines": 5,
-  "comment": "Secondaria base del Fante del Regno (in alternativa all'pistola automatica): 10 colpi e 50 di riserva.",
+  "comment": "Pistola a Impulsi da Fanteria (Zeughaus): secondaria base di Reclute e Fanti del Regno e della Security della Courier League. 10 colpi; riserva 50.",
   "allowed_units": [
+    "kingship_recruit",
     "kingship_footman",
     "league_security"
   ]

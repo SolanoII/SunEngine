@@ -2371,3 +2371,1491 @@ def pistol_infantry(B, lay, st, rng):
     # cane esterno
     B.add(transform(box((0, 0, 0), (0.008, 0.016, 0.006), 0.0015), Matrix.Translation((0, st_bot + 0.002, zs1 + 0.006)) @ Matrix.Rotation(math.radians(-25), 4, 'X')), 'bare')
     B.grip_r = (0.0, fr_bot - 0.04, gp(fr_bot - 0.04, 0.004)[0])
+
+
+def heavy_pistol_vanguard(B, lay, st, rng, energy=False):
+    """Pistola a Proiettili Pesanti (Vanguard, per le Vanguard Armor). Disegno proprio da idee generali delle pistole
+    pesanti: corpo a blocco unico (niente carrello sottile) con la guida a feritoie sul dorso e le piastre rivettate,
+    blocco di bocca squadrato col foro grande e il foro di sfiato, fessure di raffreddamento sul fianco, torcia
+    cilindrica sotto la canna, caricatore dritto che sporge sotto davanti all'impugnatura, impugnatura larga con le
+    scanalature per le dita e il caricatore dentro, cane a sperone e coda alta. Calibro .50: compensatore forato e
+    anello di bocca d'ottone.
+    energy=True (Pistola a Impulsi del Candidato): la stessa pistola pesante a energia, a misura d'uomo (niente x1,35):
+    fessure, scanalature e sfoghi accesi, bobina accesa nella finestra, lente accesa in bocca, condensatore acceso
+    sotto la canna al posto della torcia, e la BATTERIA da cambiare che entra dal fondo dell'impugnatura e sporge
+    sotto, con le tacche di carica accese e i cavi di rame che risalgono al corpo."""
+    B.bore = bore = 0.0275                     # fisso: la forgia riscrive la bocca (scalata) nel modello a blocchi
+    gz, gy = 0.055, -0.077                   # fisso: le prese le scrive la forgia
+    zm = gz - 0.37                           # canna lunga
+    B.muzzle = (0.0, bore, zm - 0.004)
+    met, paint, bar = 'gunmetal', 'paint_v', 'blued'
+    if energy:
+        col = lay.emissive_color()
+        B.glow_color = tuple(min(1.0, c * 1.4) for c in col) if col else (1.0, 0.35, 0.1)
+    W = 0.068
+    top, bot = bore + 0.046, bore - 0.04
+    zr = gz + 0.06                                     # coda del corpo
+    zf = zm + 0.11                                     # davanti del corpo (dietro il compensatore lungo)
+    # corpo a blocco con la coda alta e il gradino davanti
+    body = P([(zf, bot), (zf, top - 0.012), (zf + 0.01, top), (zr - 0.03, top), (zr - 0.012, top + 0.006), (zr + 0.004, top + 0.006),
+              (zr + 0.006, top - 0.01), (zr, bore - 0.004), (zr - 0.01, bot), ], W, 0.004, 2)
+    cuts = []
+    for s in (1, -1):
+        for k in range(3):   # fessure verticali di raffreddamento dietro
+            cuts.append(box((s * W / 2, bore + 0.012, zr - 0.035 - k * 0.012), (0.008, 0.03, 0.005), 0.002))
+        for y in (bore - 0.008, bore - 0.022):   # scanalature orizzontali davanti
+            cuts.append(box((s * W / 2, y, zf + 0.06), (0.006, 0.006, 0.09), 0.002))
+    cuts.append(box((W / 2, bore + 0.018, gz - 0.06), (0.012, 0.014, 0.05), 0.002))      # finestra d'espulsione
+    B.add(boolean_bm(body, cuts), met)
+    B.add(box((W / 2 - 0.004, bore + 0.018, gz - 0.06), (0.006, 0.012, 0.046), 0.001), 'bare' if not energy else 'glow')   # otturatore / bobina accesa
+    if energy:
+        for s in (1, -1):
+            B.add(box((s * (W / 2 - 0.003), bore + 0.012, zr - 0.047), (0.002, 0.028, 0.036), 0.0), 'glow')     # dietro le fessure
+            for y in (bore - 0.008, bore - 0.022):
+                B.add(box((s * (W / 2 - 0.0026), y, zf + 0.06), (0.002, 0.004, 0.086), 0.0), 'glow')         # nelle scanalature
+    # piastre verniciate rivettate sui fianchi
+    for s in (1, -1):
+        B.add(box((s * (W / 2 + 0.002), bore + 0.02, (zf + gz - 0.03) / 2), (0.004, 0.026, gz - 0.03 - zf - 0.02), 0.0015), paint)
+        screws(B, [(s * (W / 2 + 0.004), y, z) for y in (bore + 0.03, bore + 0.01) for z in (zf + 0.02, gz - 0.06)], 0.0035, s)
+        B.add(cyl((s * (W / 2 + 0.002), bore + 0.0, zr - 0.02), 0.012, 0.004, 'x', 24, 0.001), met)   # mozzo tondo dietro
+        B.add(cyl((s * (W / 2 + 0.004), bore + 0.0, zr - 0.02), 0.006, 0.003, 'x', 16), 'bare')
+        B.add(box((s * (W / 2 + 0.002), bot + 0.008, gz - 0.02), (0.004, 0.008, 0.02), 0.001), 'bare')   # sicura
+    # guida a feritoie sul dorso
+    rz0, rz1 = zf + 0.02, gz - 0.035
+    rail = box((0, top + 0.006, (rz0 + rz1) / 2), (0.028, 0.012, rz1 - rz0), 0.002)
+    rc = [box((0, top + 0.009, z), (0.034, 0.008, 0.014), 0.002) for z in np.arange(rz0 + 0.02, rz1 - 0.01, 0.026)]
+    B.add(boolean_bm(rail, rc), met)
+    B.add(box((0, top + 0.011, zf + 0.008), (0.006, 0.022, 0.008), 0.001), met)               # mirino
+    B.add(box((0, top + 0.01, rz1 + 0.012), (0.024, 0.02, 0.012), 0.002), met)                # tacca
+    # blocco di bocca squadrato col foro grande e lo sfiato
+    mb = box((0, bore + 0.002, zm + 0.055), (W + 0.004, top - bot + 0.004, 0.112), 0.007)
+    mc = [cyl((0, bore, zm), 0.0095, 0.2, 'z', 24)]
+    for z in (zm + 0.016, zm + 0.034, zm + 0.052, zm + 0.07, zm + 0.088):   # sfoghi del compensatore lungo, sopra e sui fianchi
+        mc.append(box((0, top + 0.004, z), (0.02, 0.03, 0.008), 0.002))
+        mc.append(box((0, bore + 0.004, z), (W + 0.03, 0.012, 0.008), 0.002))
+    B.add(boolean_bm(mb, mc), met)
+    B.add(lathe([(zm + 0.004, 0.0095), (zf + 0.01, 0.0095)], 'z', 24, (0, bore, 0)), 'blued')
+    B.add(lathe([(zm - 0.003, 0.0105), (zm + 0.003, 0.0135), (zm + 0.006, 0.0135)], 'z', 28, (0, bore, 0)), 'brass')   # anello di bocca d'ottone
+    if energy:
+        B.add(cyl((0, bore, zm + 0.004), 0.009, 0.003, 'z', 24), 'glow')                                     # lente
+        for z in (zm + 0.016, zm + 0.034, zm + 0.052, zm + 0.07, zm + 0.088):
+            B.add(box((0, bore + 0.004, z), (W - 0.004, 0.008, 0.005), 0.0), 'glow')                         # sfoghi accesi
+    for s in (1, -1):
+        screws(B, [(s * (W / 2 + 0.003), bot + 0.008, zm + 0.015), (s * (W / 2 + 0.003), bot + 0.008, zm + 0.045)], 0.003, s)
+    # torcia cilindrica sotto la canna
+    ty = bot - 0.016
+    B.add(box((0, bot - 0.004, zf + 0.03), (0.022, 0.012, 0.06), 0.002), met)
+    if not energy:
+        B.add(lathe([(zm + 0.004, 0.012), (zm + 0.008, 0.0145), (zf + 0.07, 0.0145), (zf + 0.076, 0.011)], 'z', 24, (0, ty, 0)), bar)
+        B.add(cyl((0, ty, zm + 0.003), 0.011, 0.002, 'z', 20), 'glass')
+        B.add(box((0.0145, ty, zf + 0.035), (0.004, 0.008, 0.022), 0.001), 'rubber')            # pulsante
+    else:   # condensatore acceso sotto la canna, con i tappi e gli anelli di rame
+        B.add(lathe([(zm + 0.014, 0.0095), (zf + 0.064, 0.0095)], 'z', 18, (0, ty, 0)), 'glow')
+        for z in (zm + 0.01, zf + 0.07):
+            B.add(lathe([(z - 0.008, 0.0145), (z + 0.008, 0.0145)], 'z', 24, (0, ty, 0)), bar)
+        for z in np.linspace(zm + 0.035, zf + 0.045, 4):
+            B.add(lathe([(z - 0.002, 0.0115), (z + 0.002, 0.0115)], 'z', 18, (0, ty, 0)), 'copper')
+    # ponticello squadrato e grilletto
+    tz0, tz1 = gz - 0.085, gz - 0.008
+    tyb = bot - 0.034
+    tg = P([(tz0, bot), (tz0, tyb + 0.004), (tz0 + 0.004, tyb), (tz1, tyb), (tz1, bot)], 0.014, 0.002, 1)
+    tg = boolean_bm(tg, [box((0, (bot + tyb) / 2 + 0.002, (tz0 + tz1) / 2), (0.03, bot - tyb - 0.008, tz1 - tz0 - 0.01), 0.002)])
+    B.add(tg, met)
+    B.add(transform(box((0, 0, 0), (0.008, 0.022, 0.007), 0.0015), Matrix.Translation((0, bot - 0.014, gz - 0.035)) @ Matrix.Rotation(math.radians(10), 4, 'X')), 'bare')
+    # impugnatura larga inclinata con le scanalature per le dita
+    ga = math.radians(14)
+    gh = 0.12
+    GW = W + 0.016                                     # impugnatura piu' larga del corpo
+    def gp(y, z): return (gz + (bot - y) * math.tan(ga) + z, y)
+    gpts = [gp(bot, -0.016), gp(bot - gh, -0.026), gp(bot - gh, 0.04), gp(bot - gh * 0.5, 0.058), gp(bot, 0.064)]
+    grip_bm = P([(z, y) for z, y in gpts], GW, 0.008, 3)
+    fc = []
+    for k in range(3):   # scanalature per le dita davanti
+        y = bot - 0.022 - k * 0.026
+        z, _ = gp(y, -0.026)
+        fc.append(cyl((0, y, z - 0.004), 0.0095, 0.1, 'x', 16))
+    B.add(boolean_bm(grip_bm, fc), 'rubber')
+    for s in (1, -1):   # guance a quadretti
+        pan = [gp(bot - 0.012, -0.004), gp(bot - gh + 0.014, -0.012), gp(bot - gh + 0.014, 0.032), gp(bot - 0.012, 0.05)]
+        B.add(P(pan, 0.004, 0.001, 1, s * (GW / 2 - 0.001)), paint)
+        for k in range(9):
+            y = bot - 0.02 - k * 0.011
+            z0, _ = gp(y, -0.002); z1, _ = gp(y, 0.036)
+            B.add(box((s * (GW / 2 + 0.0014), y, (z0 + z1) / 2), (0.0016, 0.0035, z1 - z0), 0.0004), 'rubber')
+    zfb, yfb = gp(bot - gh, 0.007)
+    B.add(transform(box((0, 0, 0), (GW + 0.002, 0.012, 0.074), 0.003), Matrix.Translation((0, yfb - 0.004, zfb)) @ Matrix.Rotation(-ga, 4, 'X')), met)   # fondello
+    # calcio della pistola: coda massiccia sopra la mano (beavertail) con il dorso rinforzato
+    bz = gp(bot, 0.064)[0]
+    B.add(P([(zr - 0.02, top - 0.004), (zr + 0.012, top - 0.004), (bz + 0.03, bot + 0.012), (bz + 0.028, bot - 0.006), (bz - 0.004, bot - 0.014), (zr - 0.02, bot)], GW - 0.004, 0.006, 3), met)
+    for s in (1, -1):
+        screws(B, [(s * (GW / 2 - 0.002), bot + 0.012, bz - 0.01), (s * (GW / 2 - 0.002), bore - 0.004, zr - 0.004)], 0.0035, s)
+    B.add(transform(box((0, 0, 0), (GW - 0.008, 0.07, 0.01), 0.003), Matrix.Translation(Vector(gp(bot - 0.045, 0.062)[::-1] if False else (0, bot - 0.045, gp(bot - 0.045, 0.062)[0]))) @ Matrix.Rotation(-ga, 4, 'X')), met)   # dorso rinforzato
+    # cane a sperone
+    B.add(transform(box((0, 0, 0), (0.012, 0.024, 0.008), 0.002), Matrix.Translation((0, top - 0.008, zr + 0.016)) @ Matrix.Rotation(math.radians(-30), 4, 'X')), 'bare')
+    # caricatore dentro l'impugnatura: fondello largo che sporge sotto e finestra dei colpi .50 sul fianco
+    if not energy:
+        zmg, ymg = gp(bot - gh - 0.014, 0.008)
+        B.add(transform(box((0, 0, 0), (GW + 0.004, 0.016, 0.08), 0.004), Matrix.Translation((0, ymg, zmg)) @ Matrix.Rotation(-ga, 4, 'X')), met)
+        B.add(transform(box((0, 0, 0), (GW - 0.01, 0.004, 0.06), 0.001), Matrix.Translation((0, ymg - 0.009, zmg)) @ Matrix.Rotation(-ga, 4, 'X')), 'brass')
+        zw, yw = gp(bot - 0.06, 0.044)
+        B.add(transform(box((0, 0, 0), (0.0014, 0.05, 0.008), 0.0004), Matrix.Translation((-GW / 2 - 0.0005, yw, zw)) @ Matrix.Rotation(-ga, 4, 'X')), 'brass')
+    else:
+        # batteria da cambiare: entra dal fondo dell'impugnatura e sporge sotto, rossa con le fasce, tacche accese,
+        # linguetta di gomma per estrarla; cavi di rame dal fianco della batteria al corpo
+        bh = 0.05
+        zb_, yb_ = gp(bot - gh - bh / 2 + 0.006, 0.008)
+        Mb = Matrix.Translation((0, yb_, zb_)) @ Matrix.Rotation(-ga, 4, 'X')
+        B.add(transform(box((0, 0, 0), (GW + 0.006, bh, 0.084), 0.006), Mb), paint)
+        for dy in (bh / 2 - 0.006, -bh / 2 + 0.006):
+            B.add(transform(box((0, dy, 0), (GW + 0.01, 0.007, 0.088), 0.002), Mb), met)
+        for s in (1, -1):
+            for k in range(4):
+                B.add(transform(box((s * (GW / 2 + 0.0036), 0.006 - k * 0.0, -0.026 + k * 0.016), (0.0012, 0.014, 0.01), 0.0), Mb), 'glow')
+            B.add(transform(box((s * (GW / 2 + 0.0036), -0.012, 0.0), (0.0012, 0.005, 0.06), 0.0), Mb), 'hazard')
+        B.add(transform(box((0, -bh / 2 - 0.006, 0.0), (0.018, 0.01, 0.04), 0.003), Mb), 'rubber')   # linguetta
+        for x in (-0.018, 0.018):
+            p0 = Mb @ Vector((x * 1.9, 0.012, 0.04))
+            pts = [tuple(p0), (x * 2.1, bot - gh * 0.45, gp(bot - gh * 0.45, 0.07)[0]), (x * 1.6, bot - 0.004, zr - 0.03)]
+            B.add(tube(pts, 0.0032, segs=8), 'copper')
+    # costola di rinforzo e targhetta d'ottone incisa sul fianco destro
+    B.add(box((W / 2 + 0.0045, bore + 0.034, (zf + gz - 0.03) / 2), (0.002, 0.008, 0.05), 0.0005), 'brass')
+    B.add(box((0, top + 0.001, zr - 0.012), (W - 0.01, 0.004, 0.03), 0.001), met)
+    B.grip_r = (0.0, bot - 0.045, gp(bot - 0.045, 0.018)[0])
+    # pistola da armatura potenziata: tutto il pezzo piu' grosso, attorno all'impugnatura (la mano resta li')
+    SC = 1.35 if not energy else 1.0
+    c = Vector(B.grip_r)
+    M = Matrix.Translation(c) @ Matrix.Diagonal((SC, SC, SC, 1.0)) @ Matrix.Translation(-c)
+    for bm_, _, _ in B.parts: transform(bm_, M)
+    for bm_ in B.glow: transform(bm_, M)
+    B.muzzle = tuple(M @ Vector(B.muzzle))
+
+
+def revolver(B, lay, st, rng, heavy=False):
+    """Revolver Standard (Zeughaus) e Revolver Pesante (Vanguard Armor). Disegno proprio da idee generali dei revolver
+    classici e moderni: telaio pieno col ponte sopra il tamburo, tamburo scanalato, canna con la bindella a finestre e
+    il sottocanna pieno lungo tutta la canna, cane a sperone, ponticello tondo, impugnatura con le scanalature per le
+    dita. Il Pesante e' un revolver da armatura potenziata: enorme, tamburo da 5 con le cartucce-razzo che si vedono
+    davanti, canna a bocca larga con il compensatore e le prese d'aria, piastre rivettate."""
+    B.bore = bore = lay.bore
+    gz, gy = 0.05, -0.07                     # fisso: le prese le scrive la forgia
+    K = 1.0                                  # misure del revolver standard; il pesante e' scalato alla fine
+    met = 'gunmetal' if heavy else 'parkerized'
+    paint = 'paint_v' if heavy else 'paint_k'
+    bar = 'blued'
+    W = 0.034 if not heavy else 0.04
+    top = bore + 0.022
+    bot = bore - 0.03
+    cr = 0.0215 if not heavy else 0.026      # raggio del tamburo
+    cyl_y = bore - 0.004
+    cz0, cz1 = gz - 0.1, gz - 0.035          # tamburo
+    zm = gz - (0.27 if not heavy else 0.3)   # bocca
+    nch = 6 if not heavy else 5
+    chr_ = 0.0055 if not heavy else 0.0085   # camere
+    # --- telaio: ponte sopra il tamburo, finestra del tamburo, coda verso il cane
+    fr = P([(cz0 - 0.008, bot + 0.002), (cz0 - 0.008, top), (gz + 0.006, top), (gz + 0.024, top - 0.012), (gz + 0.028, bore - 0.004),
+            (gz + 0.02, bot - 0.008), (gz - 0.01, bot - 0.012), (cz1 + 0.004, bot - 0.012), (cz0 - 0.008, bot - 0.012)], W, 0.003, 2)
+    fr = boolean_bm(fr, [box((0, cyl_y, (cz0 + cz1) / 2), (W + 0.02, cr * 2 + 0.004, cz1 - cz0 + 0.002), 0.004)])
+    B.add(fr, met)
+    B.add(box((0, top - 0.003, (cz0 + cz1) / 2), (W - 0.004, 0.006, cz1 - cz0 + 0.004), 0.002), met)   # ponte
+    for s in (1, -1):
+        screws(B, [(s * W / 2, bot + 0.002, gz - 0.008), (s * W / 2, top - 0.008, gz + 0.008), (s * W / 2, bot - 0.004, cz1 + 0.012)], 0.0028, s)
+    B.add(box((-W / 2 - 0.001, top - 0.012, gz - 0.012), (0.004, 0.008, 0.012), 0.001), 'bare')          # sgancio del tamburo (sinistra)
+    # --- tamburo scanalato
+    drum = lathe([(cz0 + 0.002, cr * 0.92), (cz0 + 0.006, cr), (cz1 - 0.004, cr), (cz1, cr * 0.94)], 'x' if False else 'z', 36)
+    dc = []
+    for k in range(nch):
+        a = k * 2 * math.pi / nch + math.pi / nch
+        dc.append(transform(cyl((0, 0, (cz0 + cz1) / 2 + 0.006), (0.004 if not heavy else 0.006), cz1 - cz0 - 0.018, 'z', 12),
+                            Matrix.Translation((math.cos(a) * cr * 1.02, math.sin(a) * cr * 1.02, 0))))   # scanalature
+        b = k * 2 * math.pi / nch
+        dc.append(transform(cyl((0, 0, cz0), chr_, 0.03, 'z', 14), Matrix.Translation((math.cos(b + math.pi / 2) * cr * 0.55, math.sin(b + math.pi / 2) * cr * 0.55, 0))))   # camere
+    B.add(translate(boolean_bm(drum, dc), (0, cyl_y, 0)), met if not heavy else bar)
+    B.add(lathe([(cz0 - 0.004, 0.005), (cz1 + 0.004, 0.005)], 'z', 14, (0, cyl_y, 0)), 'bare')          # perno
+    # cartucce nelle camere (davanti): ottone, nel pesante la punta-razzo
+    for k in range(nch):
+        b = k * 2 * math.pi / nch
+        x, y = math.cos(b + math.pi / 2) * cr * 0.55, cyl_y + math.sin(b + math.pi / 2) * cr * 0.55
+        if heavy:
+            B.add(lathe([(cz0 + 0.003, chr_ * 0.9), (cz0 + 0.012, chr_ * 0.9)], 'z', 14, (x, y, 0)), 'brass')
+            B.add(lathe([(cz0 - 0.006, 0.0), (cz0 - 0.002, chr_ * 0.6), (cz0 + 0.004, chr_ * 0.86)], 'z', 14, (x, y, 0)), 'copper')
+        else:
+            B.add(cyl((x, y, cz0 + 0.004), chr_ * 0.85, 0.002, 'z', 12), 'brass')
+    # --- canna, bindella a finestre, sottocanna pieno
+    br = 0.0095 if not heavy else 0.014
+    bz1 = cz0 - 0.008
+    B.add(lathe([(zm, br), (bz1, br)], 'z', 24, (0, bore, 0)), bar)
+    rib = box((0, top - 0.002, (zm + bz1) / 2 + 0.004), (0.016 if not heavy else 0.024, 0.014, bz1 - zm - 0.004), 0.003)
+    rc = [box((0, top, zm + 0.04 + k * 0.05), (0.04, 0.006, 0.032), 0.002) for k in range(int((bz1 - zm - 0.06) / 0.05))]
+    B.add(boolean_bm(rib, rc), met)
+    ul_h = 0.026 if not heavy else 0.034
+    ul = box((0, bore - br - ul_h / 2 + 0.004, (zm + bz1) / 2 + 0.002), (W - 0.004, ul_h, bz1 - zm - 0.002), 0.004)
+    uc = []
+    for s in (1, -1):   # scanalatura lunga sul fianco del sottocanna
+        uc.append(box((s * (W / 2), bore - br - ul_h / 2 + 0.004, (zm + bz1) / 2 + 0.01), (0.006, 0.007, bz1 - zm - 0.05), 0.002))
+    B.add(boolean_bm(ul, uc), paint)
+    B.add(lathe([(zm + 0.004, 0.006), (bz1 - 0.01, 0.006)], 'z', 12, (0, bore - br - ul_h * 0.6, 0)), 'bare')   # asta dell'estrattore
+    # mire
+    B.add(box((0, top + 0.009, zm + 0.008), (0.004, 0.01, 0.01), 0.0006), met)
+    B.add(box((0, top + 0.004, gz - 0.008), (0.014, 0.008, 0.012), 0.001), met)
+    # --- cane a sperone, grilletto, ponticello tondo
+    B.add(transform(box((0, 0, 0), (0.008, 0.026, 0.01), 0.002), Matrix.Translation((0, top - 0.004, gz + 0.022)) @ Matrix.Rotation(math.radians(-35), 4, 'X')), 'bare')
+    for k in range(3):
+        B.add(transform(box((0, 0, 0), (0.0085, 0.002, 0.004), 0.0), Matrix.Translation((0, top + 0.006 + k * 0.003, gz + 0.028 + k * 0.002)) @ Matrix.Rotation(math.radians(-35), 4, 'X')), met)
+    tg = []
+    for t in np.linspace(0, 1, 16):
+        a = math.pi * (0.05 + 0.95 * t)
+        tg.append((0, bot - 0.012 - 0.024 * math.sin(a), gz - 0.03 + 0.03 * math.cos(a)))
+    B.add(tube(tg, 0.0032, segs=8), met)
+    B.add(transform(box((0, 0, 0), (0.006, 0.022, 0.006), 0.0012), Matrix.Translation((0, bot - 0.022, gz - 0.028)) @ Matrix.Rotation(math.radians(12), 4, 'X')), 'bare')
+    # --- impugnatura curva con le scanalature per le dita
+    ga = math.radians(22)
+    gh = 0.095
+    def gp(y, z): return (gz + 0.012 + (bot - 0.012 - y) * math.tan(ga) + z, y)
+    y0 = bot - 0.008
+    gpts = [gp(y0, -0.016), gp(y0 - gh, -0.022), gp(y0 - gh - 0.008, 0.002), gp(y0 - gh, 0.03), gp(y0 - gh * 0.45, 0.034), gp(y0, 0.024)]
+    g_ = P([(z, y) for z, y in gpts], W + 0.006, 0.007, 3)
+    gc = [cyl((0, y0 - 0.018 - k * 0.022, gp(y0 - 0.018 - k * 0.022, -0.022)[0] - 0.004), 0.0075, 0.1, 'x', 14) for k in range(3)]
+    B.add(boolean_bm(g_, gc), 'rubber')
+    for s in (1, -1):
+        pan = [gp(y0 - 0.008, -0.008), gp(y0 - gh + 0.01, -0.014), gp(y0 - gh + 0.01, 0.02), gp(y0 - 0.008, 0.016)]
+        B.add(P(pan, 0.004, 0.001, 1, s * ((W + 0.006) / 2)), paint)
+        for k in range(8):
+            y = y0 - 0.014 - k * 0.0095
+            z0, _ = gp(y, -0.006); z1, _ = gp(y, 0.016)
+            B.add(box((s * ((W + 0.006) / 2 + 0.0024), y, (z0 + z1) / 2), (0.0014, 0.003, z1 - z0), 0.0003), 'rubber')
+        zs, ys = gp(y0 - gh * 0.5, 0.004)
+        B.add(cyl((s * ((W + 0.006) / 2 + 0.003), ys, zs), 0.0035, 0.002, 'x', 12), 'bare')
+    zb_, yb_ = gp(y0 - gh - 0.004, 0.004)
+    B.add(transform(box((0, 0, 0), (W + 0.008, 0.008, 0.05), 0.003), Matrix.Translation((0, yb_, zb_)) @ Matrix.Rotation(-ga, 4, 'X')), met)   # tallone
+    B.grip_r = (0.0, y0 - 0.035, gp(y0 - 0.035, 0.006)[0])
+    B.muzzle = (0.0, bore, zm - 0.002)
+    if heavy:
+        # --- compensatore a bocca larga con le prese d'aria e piastre rivettate
+        mb = box((0, bore + 0.002, zm + 0.03), (W + 0.012, br * 2 + 0.024, 0.06), 0.006)
+        mc = [cyl((0, bore, zm), br - 0.002, 0.2, 'z', 24)]
+        for z in (zm + 0.014, zm + 0.03, zm + 0.046):
+            mc.append(box((0, bore + br + 0.012, z), (0.026, 0.02, 0.008), 0.002))
+            mc.append(box((0, bore, z), (W + 0.04, 0.01, 0.008), 0.002))
+        B.add(boolean_bm(mb, mc), met)
+        B.add(lathe([(zm - 0.003, br + 0.002), (zm + 0.004, br + 0.006), (zm + 0.006, br + 0.006)], 'z', 28, (0, bore, 0)), 'brass')
+        B.add(cyl((0, bore, zm + 0.05), br - 0.003, 0.002, 'z', 20), 'blued')
+        for s in (1, -1):
+            B.add(box((s * (W / 2 + 0.0025), bore + 0.004, (zm + 0.07 + bz1) / 2), (0.004, 0.022, bz1 - zm - 0.09), 0.0015), paint)
+            screws(B, [(s * (W / 2 + 0.005), y, z) for y in (bore + 0.012, bore - 0.004) for z in (zm + 0.08, bz1 - 0.012)], 0.003, s)
+            B.add(box((s * (W / 2 + 0.003), top - 0.006, (cz0 + cz1) / 2), (0.003, 0.008, cz1 - cz0), 0.001), 'brass')   # bordo del ponte
+        # tutto piu' grosso, attorno all'impugnatura
+        SC = 1.45
+        c = Vector(B.grip_r)
+        M = Matrix.Translation(c) @ Matrix.Diagonal((SC, SC, SC, 1.0)) @ Matrix.Translation(-c)
+        for bm_, _, _ in B.parts: transform(bm_, M)
+        for bm_ in B.glow: transform(bm_, M)
+        B.muzzle = tuple(M @ Vector(B.muzzle))
+
+
+def revolver2(B, lay, st, rng, heavy=False):
+    """Revolver Standard (Zeughaus) e Revolver Pesante (Vanguard Armor). Disegno proprio da idee generali dei revolver
+    moderni a canna lunga: tamburo grande e tondo ben in vista, telaio col ponte, canna dentro una camicia alta e
+    squadrata (sopra la canna, sotto il sottocanna pieno) con la lunga scanalatura incassata sul fianco, mire alte,
+    cane a sperone, ponticello squadrato, impugnatura di gomma a costole orizzontali, torcia sotto la canna.
+    Il Pesante e' lo stesso revolver molto piu' grosso, tamburo da 5 con le cartucce-razzo e bocca larga."""
+    B.bore = bore = 0.025                     # fisso: la forgia riscrive la bocca (scalata) nel modello a blocchi
+    gz, gy = 0.05, -0.07                     # fisso: le prese le scrive la forgia
+    met = 'gunmetal' if heavy else 'bare'
+    frame = 'gunmetal' if heavy else 'parkerized'
+    paint = 'paint_v' if heavy else 'paint_k'
+    bar = 'blued'
+    W = 0.032 if not heavy else 0.038
+    cr = 0.026 if not heavy else 0.03          # raggio del tamburo
+    cyl_y = bore - 0.006
+    top = cyl_y + cr + 0.006                   # ponte
+    bot = cyl_y - cr - 0.002                   # sotto il tamburo
+    cz0, cz1 = gz - 0.115, gz - 0.04           # tamburo
+    zm = gz - (0.31 if not heavy else 0.33)    # bocca
+    nch = 6 if not heavy else 5
+    chr_ = 0.0058 if not heavy else 0.0095
+    # --- telaio: ponte, piastra di rinculo, coda del cane, parte sotto il tamburo
+    ylow = cyl_y - cr * 0.45                    # sotto il tamburo il telaio e' aperto: il tamburo sporge in basso
+    fr = P([(cz0 - 0.01, ylow), (cz0 - 0.01, top), (gz + 0.002, top), (gz + 0.02, top - 0.006), (gz + 0.028, cyl_y),
+            (gz + 0.02, bot - 0.004), (gz - 0.012, bot - 0.012), (cz1 + 0.002, bot - 0.012), (cz1 + 0.002, ylow)], W, 0.003, 2)
+    fr = boolean_bm(fr, [box((0, cyl_y, (cz0 + cz1) / 2), (W + 0.02, cr * 2 + 0.003, cz1 - cz0 + 0.003), 0.004)])
+    B.add(fr, frame)
+    B.add(box((0, top - 0.003, (cz0 + cz1) / 2), (W - 0.006, 0.006, cz1 - cz0 + 0.006), 0.002), frame)    # ponte
+    for s in (1, -1):
+        screws(B, [(s * W / 2, bot - 0.004, gz - 0.006), (s * W / 2, top - 0.008, gz + 0.006), (s * W / 2, top - 0.008, cz0 - 0.004)], 0.0028, s)
+        for k in range(3):   # tacche del selettore sul fianco dietro il tamburo
+            B.add(box((s * (W / 2 + 0.0005), cyl_y + 0.004, gz - 0.026 + k * 0.006), (0.002, 0.004, 0.003), 0.0), 'bare')
+    B.add(box((-W / 2 - 0.001, top - 0.012, gz - 0.016), (0.004, 0.008, 0.012), 0.001), 'bare')          # sgancio del tamburo
+    # --- tamburo grande, tondo, scanalato, ben in vista
+    drum = lathe([(cz0 + 0.002, cr * 0.9), (cz0 + 0.007, cr), (cz1 - 0.005, cr), (cz1, cr * 0.92)], 'z', 40)
+    dc = []
+    for k in range(nch):
+        a = k * 2 * math.pi / nch + math.pi / nch
+        dc.append(transform(cyl((0, 0, (cz0 + cz1) / 2 + 0.008), cr * 0.2, cz1 - cz0 - 0.02, 'z', 14),
+                            Matrix.Translation((math.cos(a) * cr * 1.04, math.sin(a) * cr * 1.04, 0))))   # scanalature
+        b = k * 2 * math.pi / nch + math.pi / 2
+        dc.append(transform(cyl((0, 0, cz0), chr_, 0.03, 'z', 14), Matrix.Translation((math.cos(b) * cr * 0.56, math.sin(b) * cr * 0.56, 0))))
+    B.add(translate(boolean_bm(drum, dc), (0, cyl_y, 0)), 'steel' if not heavy else bar)
+    B.add(lathe([(cz0 - 0.004, 0.0055), (cz1 + 0.004, 0.0055)], 'z', 14, (0, cyl_y, 0)), 'bare')
+    for k in range(nch):   # cartucce davanti
+        b = k * 2 * math.pi / nch + math.pi / 2
+        x, y = math.cos(b) * cr * 0.56, cyl_y + math.sin(b) * cr * 0.56
+        if heavy:
+            B.add(lathe([(cz0 + 0.003, chr_ * 0.9), (cz0 + 0.012, chr_ * 0.9)], 'z', 14, (x, y, 0)), 'brass')
+            B.add(lathe([(cz0 - 0.007, 0.0), (cz0 - 0.002, chr_ * 0.6), (cz0 + 0.004, chr_ * 0.86)], 'z', 14, (x, y, 0)), 'copper')
+        else:
+            B.add(cyl((x, y, cz0 + 0.004), chr_ * 0.85, 0.002, 'z', 12), 'brass')
+    # --- camicia alta e squadrata attorno alla canna: parte sopra e sottocanna, scanalatura incassata sul fianco
+    sz0, sz1 = zm, cz0 - 0.008
+    sh_top, sh_bot = top - 0.002, cyl_y - cr * 0.75
+    shell = P([(sz0, sh_bot + 0.004), (sz0, sh_top - 0.004), (sz0 + 0.006, sh_top), (sz1, sh_top), (sz1, sh_bot), (sz0 + 0.006, sh_bot)], W - 0.002, 0.003, 2)
+    cuts = [cyl((0, bore, sz0), (0.0062 if not heavy else 0.011), 0.1, 'z', 20)]
+    ymid = (sh_top + sh_bot) / 2 + 0.004
+    for s in (1, -1):   # lunga scanalatura incassata con la punta a scalpello davanti
+        cuts.append(P([(sz0 + 0.03, ymid + 0.003), (sz0 + 0.045, ymid + 0.011), (sz1 - 0.03, ymid + 0.011), (sz1 - 0.03, ymid + 0.003)], 0.006, 0.0, 1, s * (W - 0.002) / 2))
+        cuts.append(box((s * (W - 0.002) / 2, ymid - 0.007, (sz0 + sz1) / 2 + 0.01), (0.002, 0.0016, sz1 - sz0 - 0.04), 0.0))   # linea fra canna e sottocanna
+    B.add(boolean_bm(shell, cuts), met)
+    for s in (1, -1):
+        B.add(box((s * ((W - 0.002) / 2 - 0.0012), ymid + 0.007, (sz0 + sz1) / 2 + 0.012), (0.002, 0.006, sz1 - sz0 - 0.07), 0.0005), paint)   # fondo della scanalatura
+    B.add(box((0, sh_top + 0.0015, (sz0 + sz1) / 2), (0.012, 0.003, sz1 - sz0 - 0.01), 0.0008), frame)      # bindella
+    B.add(lathe([(zm - 0.002, 0.0075 if not heavy else 0.0125), (zm + 0.003, 0.0085 if not heavy else 0.0145)], 'z', 24, (0, bore, 0)), 'brass' if heavy else 'blued')
+    # mire alte
+    B.add(box((0, sh_top + 0.008, zm + 0.01), (0.006, 0.016, 0.012), 0.001), frame)
+    B.add(box((0, sh_top + 0.0105, zm + 0.0045), (0.004, 0.004, 0.002), 0.0), 'glow')
+    for s in (1, -1):
+        B.add(box((s * 0.005, top + 0.007, gz - 0.006), (0.004, 0.014, 0.012), 0.001), frame)
+    # --- torcia sotto la canna, su un attacco
+    ty = sh_bot - 0.016
+    tz0, tz1 = zm + 0.05, zm + 0.13
+    B.add(box((0, sh_bot - 0.005, (tz0 + tz1) / 2 + 0.01), (0.016, 0.01, 0.04), 0.002), frame)
+    B.add(lathe([(tz0, 0.0105), (tz0 + 0.004, 0.0125), (tz1 - 0.01, 0.0125), (tz1, 0.0095), (tz1 + 0.012, 0.0095)], 'z', 20, (0, ty, 0)), bar)
+    B.add(cyl((0, ty, tz0 - 0.001), 0.009, 0.002, 'z', 18), 'glass')
+    for z in (tz0 + 0.014, tz1 - 0.018):
+        B.add(lathe([(z - 0.002, 0.0132), (z + 0.002, 0.0132)], 'z', 20, (0, ty, 0)), frame)
+    # --- cane a sperone, grilletto, ponticello squadrato
+    B.add(transform(box((0, 0, 0), (0.008, 0.026, 0.01), 0.002), Matrix.Translation((0, top - 0.002, gz + 0.022)) @ Matrix.Rotation(math.radians(-38), 4, 'X')), 'bare')
+    for k in range(3):
+        B.add(transform(box((0, 0, 0), (0.0085, 0.002, 0.004), 0.0), Matrix.Translation((0, top + 0.008 + k * 0.003, gz + 0.03 + k * 0.002)) @ Matrix.Rotation(math.radians(-38), 4, 'X')), frame)
+    g0, g1 = gz - 0.062, gz - 0.006
+    gyb = bot - 0.04
+    tg = P([(g0, bot - 0.012), (g0 + 0.004, gyb + 0.004), (g0 + 0.01, gyb), (g1, gyb), (g1, bot - 0.012)], 0.01, 0.0015, 1)
+    tg = boolean_bm(tg, [P([(g0 + 0.006, bot - 0.01), (g0 + 0.009, gyb + 0.006), (g1 - 0.004, gyb + 0.006), (g1 - 0.004, bot - 0.01)], 0.03, 0.0, 1)])
+    B.add(tg, frame)
+    B.add(transform(box((0, 0, 0), (0.006, 0.022, 0.006), 0.0012), Matrix.Translation((0, bot - 0.024, gz - 0.026)) @ Matrix.Rotation(math.radians(12), 4, 'X')), 'bare')
+    # --- impugnatura di gomma a costole orizzontali
+    ga = math.radians(16)
+    gh = 0.1
+    y0 = bot - 0.004
+    def gp(y, z): return (gz + 0.006 + (y0 - y) * math.tan(ga) + z, y)
+    gpts = [gp(y0, -0.014), gp(y0 - gh, -0.02), gp(y0 - gh - 0.006, 0.0), gp(y0 - gh, 0.03), gp(y0 - gh * 0.5, 0.034), gp(y0 + 0.006, 0.03)]
+    GW = W + 0.008
+    B.add(P([(z, y) for z, y in gpts], GW, 0.008, 3), 'rubber')
+    for k in range(9):   # costole orizzontali che girano attorno
+        y = y0 - 0.016 - k * 0.0092
+        za, _ = gp(y, -0.019); zb, _ = gp(y, 0.033)
+        B.add(transform(box((0, 0, 0), (GW + 0.004, 0.004, zb - za + 0.004), 0.0018), Matrix.Translation((0, y, (za + zb) / 2)) @ Matrix.Rotation(-ga * 0.4, 4, 'X')), 'rubber')
+    B.add(box((0, y0 + 0.002, gz + 0.03), (W - 0.004, 0.014, 0.024), 0.003), frame)                         # coda sopra la mano
+    B.grip_r = (0.0, y0 - 0.035, gp(y0 - 0.035, 0.008)[0])
+    B.muzzle = (0.0, bore, zm - 0.003)
+    if heavy:
+        SC = 1.5
+        c = Vector(B.grip_r)
+        M = Matrix.Translation(c) @ Matrix.Diagonal((SC, SC, SC, 1.0)) @ Matrix.Translation(-c)
+        for bm_, _, _ in B.parts: transform(bm_, M)
+        for bm_ in B.glow: transform(bm_, M)
+        B.muzzle = tuple(M @ Vector(B.muzzle))
+
+
+
+def revolver3(B, lay, st, rng, heavy=False):
+    """Revolver Standard (Zeughaus) e Revolver Pesante (Vanguard Armor). Disegno proprio da idee generali dei revolver
+    a canna lunga: telaio nero sottile che abbraccia un tamburo grande e lucido (scanalato, camere in vista), ponte
+    sopra il tamburo, canna con la bindella a finestre e il sottocanna pieno, scanalatura incassata sul fianco,
+    mira a rampa e tacca, cane a sperone, ponticello tondo, impugnatura curva di gomma con le scanalature per le dita.
+    Il Pesante e' lo stesso revolver x1,5 in acciaio scuro e ottone, tamburo da 5 con le cartucce-razzo."""
+    B.bore = bore = 0.025                     # fisso
+    frame = 'gunmetal' if heavy else 'steel'
+    dark = 'blued'
+    cylm = 'bare'
+    acc = 'brass' if heavy else 'bare'
+    nch = 5 if heavy else 6
+    rcyl = 0.0235
+    rch = 0.0135
+    ay = bore - rch
+    cz0, cz1 = -0.066, -0.006
+    zm = -0.215
+    Wf = 0.022
+    Wb = 0.019
+    ytop = ay + rcyl + 0.0045                 # dorso del ponte
+    yfb = ay - rcyl - 0.002                   # fondo del telaio
+    # --- telaio: ponte sottile, piastra di rinculo, gobba del cane, fondo che scende nel ponticello e nell'impugnatura
+    fpts = [(cz0 - 0.010, ay - 0.004), (cz0 - 0.010, ytop - 0.001), (cz0 - 0.006, ytop), (0.016, ytop), (0.03, ytop + 0.003),
+            (0.04, ytop - 0.002), (0.046, ay - 0.004), (0.05, yfb - 0.006), (0.044, yfb - 0.014), (0.02, yfb - 0.007), (-0.03, yfb - 0.006), (cz0 - 0.006, yfb + 0.004)]
+    fr = P(fpts, Wf, 0.003, 2)
+    fr = boolean_bm(fr, [translate(cyl((0, 0, (cz0 + cz1) / 2), rcyl + 0.0012, cz1 - cz0 + 0.002, 'z', 40), (0, ay, 0))])
+    B.add(fr, frame)
+    for s in (1, -1):
+        screws(B, [(s * Wf / 2, ytop - 0.007, 0.03), (s * Wf / 2, yfb - 0.002, 0.03)], 0.0018, s)
+    B.add(box((-Wf / 2 - 0.0012, ay + 0.004, 0.012), (0.003, 0.006, 0.011), 0.0012), 'bare')   # sgancio del tamburo
+    # --- tamburo grande e lucido
+    drum = lathe([(cz0 + 0.0005, rcyl * 0.86), (cz0 + 0.0045, rcyl), (cz1 - 0.0045, rcyl), (cz1 - 0.0005, rcyl * 0.9)], 'z', 56)
+    dc = []
+    for k in range(nch):
+        a = (k + 0.5) * 2 * math.pi / nch + math.pi / 2
+        dc.append(lathe([(cz0 + 0.012, 0.0), (cz0 + 0.016, rcyl * 0.24), (cz1 - 0.008, rcyl * 0.24), (cz1 - 0.004, 0.0)], 'z', 16,
+                        (math.cos(a) * rcyl * 1.07, math.sin(a) * rcyl * 1.07, 0)))
+        b = k * 2 * math.pi / nch + math.pi / 2
+        dc.append(cyl((math.cos(b) * rch, math.sin(b) * rch, cz0), 0.0055 * (1.3 if heavy else 1.0), 0.02, 'z', 16))
+    B.add(translate(boolean_bm(drum, dc), (0, ay, 0)), cylm)
+    B.add(cyl((0, ay, (cz0 + cz1) / 2), 0.004, cz1 - cz0 + 0.006, 'z', 12), dark)    # asse
+    for k in range(nch):
+        b = k * 2 * math.pi / nch + math.pi / 2
+        x, y = math.cos(b) * rch, ay + math.sin(b) * rch
+        if heavy:
+            B.add(lathe([(cz0 - 0.007, 0.0), (cz0 - 0.003, 0.0042), (cz0 + 0.004, 0.0066), (cz0 + 0.01, 0.0066)], 'z', 14, (x, y, 0)), 'copper')
+        else:
+            B.add(lathe([(cz0 + 0.004, 0.0), (cz0 + 0.0045, 0.0035), (cz0 + 0.008, 0.0046)], 'z', 12, (x, y, 0)), 'copper')
+    # --- canna: camicia con il sottocanna pieno, bindella a finestre, scanalatura incassata
+    sz0, sz1 = zm, cz0 - 0.009
+    sh_top = bore + 0.0085
+    sh_bot = ay - 0.006
+    sh = P([(sz0, sh_bot + 0.004), (sz0, sh_top - 0.0015), (sz0 + 0.002, sh_top), (sz1, sh_top), (sz1, sh_bot - 0.002), (sz1 - 0.012, sh_bot),
+            (sz0 + 0.004, sh_bot)], Wb, 0.0025, 2)
+    sc = [cyl((0, bore, sz0), 0.0048 * (1.4 if heavy else 1.0), 0.05, 'z', 20)]
+    gyy = bore - 0.0045
+    for s in (1, -1):
+        sc.append(P([(sz0 + 0.02, gyy - 0.003), (sz0 + 0.032, gyy + 0.003), (sz1 - 0.012, gyy + 0.003), (sz1 - 0.012, gyy - 0.003)], 0.005, 0.0, 1, s * Wb / 2))
+    B.add(boolean_bm(sh, sc), frame)
+    rib = box((0, sh_top + 0.0025, (sz0 + sz1) / 2 + 0.003), (0.0095, 0.005, sz1 - sz0 - 0.006), 0.0015)
+    rcuts = [box((0, sh_top + 0.003, z), (0.02, 0.003, 0.016), 0.001) for z in np.arange(sz0 + 0.03, sz1 - 0.018, 0.026)]
+    B.add(boolean_bm(rib, rcuts), frame)
+    B.add(lathe([(zm - 0.001, 0.0058 * (1.4 if heavy else 1.0)), (zm + 0.0005, 0.0058 * (1.4 if heavy else 1.0))], 'z', 20, (0, bore, 0)), acc)
+    # --- mire
+    B.add(P([(zm + 0.003, sh_top + 0.005), (zm + 0.003, sh_top + 0.0125), (zm + 0.01, sh_top + 0.0125), (zm + 0.024, sh_top + 0.005)], 0.0038, 0.0005, 1), frame)
+    B.add(box((0, sh_top + 0.0105, zm + 0.0066), (0.0042, 0.0028, 0.004), 0.0), 'hazard' if not heavy else 'brass')
+    B.add(P([(0.006, ytop), (0.006, ytop + 0.006), (0.02, ytop + 0.006), (0.024, ytop)], 0.012, 0.001, 1), dark)
+    B.add(box((0, ytop + 0.0045, 0.007), (0.004, 0.004, 0.003), 0.0), frame)   # tacca
+    # --- cane a sperone che si piega indietro
+    hp = [(0.032, ytop - 0.004), (0.034, ytop + 0.006), (0.041, ytop + 0.013), (0.054, ytop + 0.016), (0.058, ytop + 0.012),
+          (0.046, ytop + 0.007), (0.041, ytop - 0.001), (0.04, ytop - 0.008)]
+    B.add(P(hp, 0.0075, 0.0015, 2), dark)
+    for k in range(4):
+        B.add(transform(box((0, 0, 0), (0.008, 0.0012, 0.0035), 0.0),
+                        Matrix.Translation((0, ytop + 0.0135 + k * 0.0006, 0.044 + k * 0.0032)) @ Matrix.Rotation(math.radians(-70), 4, 'X')), frame)
+    # --- ponticello tondo e grilletto curvo
+    g0, g1 = -0.032, 0.014
+    gb = yfb - 0.03
+    def oval(r0, r1, y0, y1, n=20):
+        pts = []
+        cy, ry = y1, y1 - y0
+        cz, rz = (r0 + r1) / 2, (r1 - r0) / 2
+        for i in range(n + 1):
+            t = math.pi + i * math.pi / n
+            pts.append((cz + math.cos(t) * rz, cy + math.sin(t) * ry))
+        return pts
+    outer = oval(g0, g1, gb, yfb - 0.004) + [(g1, yfb), (g0, yfb)]
+    inner = oval(g0 + 0.004, g1 - 0.004, gb + 0.004, yfb - 0.004) + [(g1 - 0.004, yfb + 0.01), (g0 + 0.004, yfb + 0.01)]
+    B.add(boolean_bm(P(outer, 0.0075, 0.0015, 2), [P(inner, 0.03, 0.0, 1)]), frame)
+    B.add(P([(-0.011, yfb - 0.004), (-0.016, yfb - 0.014), (-0.014, yfb - 0.022), (-0.009, yfb - 0.021), (-0.006, yfb - 0.012), (-0.004, yfb - 0.004)], 0.0055, 0.0015, 2), 'bare')
+    # --- impugnatura: curva, inclinata indietro, scanalature per le dita davanti, gobba sul dorso
+    gt = yfb - 0.004
+    L = 0.088
+    ang = math.radians(20)
+    def gp(u, v):   # u lungo l'impugnatura (0 in alto), v da davanti (0) a dietro
+        return (0.02 + v + math.sin(ang) * u, gt - math.cos(ang) * u)
+    gpts = [gp(0.0, -0.004), gp(0.016, 0.003), gp(0.028, -0.002), gp(0.04, 0.003), gp(0.052, -0.002), gp(0.064, 0.003), gp(0.074, -0.001),
+            gp(0.084, 0.002), gp(L, 0.01), gp(L + 0.002, 0.024), gp(L - 0.004, 0.033), gp(0.06, 0.035), gp(0.02, 0.033),
+            (0.05, gt + 0.004), (0.046, gt + 0.012), (0.036, gt + 0.008)]
+    Wg = 0.029
+    B.add(P(gpts, Wg, 0.008, 3), 'rubber')
+    for s in (1, -1):   # pannello liscio con la vite e la piastra d'ottone/acciaio
+        c = gp(0.05, 0.02)
+        B.add(transform(box((0, 0, 0), (0.002, 0.05, 0.018), 0.003), Matrix.Translation((s * (Wg / 2 - 0.0002), c[1], c[0])) @ Matrix.Rotation(ang, 4, 'X')), 'rubber')
+        B.add(cyl((s * (Wg / 2 + 0.0008), c[1], c[0]), 0.0035, 0.0016, 'x', 14), acc)
+    hb = [gp(L - 0.004, 0.006), gp(L + 0.003, 0.01), gp(L + 0.005, 0.024), gp(L - 0.002, 0.034), gp(L - 0.006, 0.031), gp(L - 0.002, 0.022), gp(L - 0.004, 0.01)]
+    B.add(P(hb, Wg - 0.004, 0.002, 2), frame)   # tallone d'acciaio
+    B.grip_r = (0.0, gt - 0.04, 0.04)
+    B.muzzle = (0.0, bore, zm - 0.002)
+    # --- torcia sotto la canna
+    tz = zm + 0.05
+    B.add(box((0, sh_bot - 0.004, tz + 0.012), (0.012, 0.006, 0.04), 0.0015), dark)
+    B.add(lathe([(tz - 0.012, 0.0085), (tz + 0.03, 0.0085), (tz + 0.036, 0.006)], 'z', 20, (0, sh_bot - 0.013, 0)), dark)
+    B.add(cyl((0, sh_bot - 0.013, tz - 0.0125), 0.0068, 0.001, 'z', 20), 'glass')
+    if heavy:
+        for s in (1, -1):
+            B.add(box((s * (Wb / 2 + 0.0004), sh_top - 0.003, (sz0 + sz1) / 2), (0.0012, 0.0025, sz1 - sz0 - 0.03), 0.0), 'brass')
+        SC = 1.5
+        c = Vector(B.grip_r)
+        M = Matrix.Translation(c) @ Matrix.Diagonal((SC, SC, SC, 1.0)) @ Matrix.Translation(-c)
+        for bm_, _, _ in B.parts: transform(bm_, M)
+        for bm_ in B.glow: transform(bm_, M)
+        B.muzzle = tuple(M @ Vector(B.muzzle))
+
+
+def revolver4(B, lay, st, rng, heavy=False):
+    """Revolver Standard e Revolver Pesante. Disegno proprio da proprieta' generali delle grosse pistole a blocco:
+    un unico blocco superiore a fianchi piatti che corre dal cane alla bocca (spigoli smussati in alto, slitta sopra,
+    tagli obliqui davanti, faccia di bocca a trapezio), tamburo tondo da rivoltella in vista in una finestra del blocco,
+    ponticello squadrato con l'uncino davanti, impugnatura angolare con la guancia avvolgente. Il Pesante e' lo stesso
+    x1,5 in acciaio scuro e ottone, tamburo con 5 camere per le cartucce-razzo."""
+    B.bore = bore = 0.025                     # fisso
+    frame = 'gunmetal' if heavy else 'steel'
+    dark = 'blued'
+    acc = 'brass' if heavy else 'bare'
+    nch = 5 if heavy else 6
+    W = 0.03                                  # larghezza del blocco
+    ytop = bore + 0.02
+    ybot = bore - 0.03
+    zr, zm = 0.05, -0.185 - (0.07 / 1.5 if heavy else 0.07)   # dietro / bocca: canna +7 cm (il pesante x1,5 dopo)
+    # --- blocco superiore: profilo laterale con il dorso dritto, bocca leggermente inclinata, gobba dietro
+    prof = [(zm, ybot + 0.004), (zm - 0.002, ytop - 0.004), (zm + 0.004, ytop), (zr - 0.01, ytop), (zr, ytop - 0.008),
+            (zr + 0.002, ybot + 0.01), (zr - 0.004, ybot), (zm + 0.006, ybot)]
+    blk = P(prof, W, 0.002, 2)
+    # smussi in alto (sezione a trapezio): due tagli obliqui lungo tutta la lunghezza
+    cuts = []
+    for s in (1, -1):
+        cuts.append(transform(box((0, 0, 0), (0.02, 0.02, zr - zm + 0.04), 0.0),
+                              Matrix.Translation((s * (W / 2 + 0.004), ytop + 0.004, (zr + zm) / 2)) @ Matrix.Rotation(math.radians(s * 40), 4, 'Z')))
+    # finestra del tamburo
+    hz0, hz1 = -0.04, 0.012
+    rh = 0.0245                               # apotema dell'esagono
+    ay = bore - 0.012
+    cuts.append(cyl((0, ay, (hz0 + hz1) / 2), rh + 0.0018, hz1 - hz0 + 0.003, 'z', 48))
+    cuts.append(cyl((0, bore, zm), 0.0065 * (1.4 if heavy else 1.0), 0.06, 'z', 6 if heavy else 20))   # anima
+    for s in (1, -1):   # tagli obliqui davanti sui fianchi
+        for k in range(4):
+            z = zm + 0.03 + k * 0.012
+            cuts.append(transform(box((0, 0, 0), (0.006, 0.022, 0.004), 0.0),
+                                  Matrix.Translation((s * W / 2, bore - 0.004, z)) @ Matrix.Rotation(math.radians(30), 4, 'X')))
+        cuts.append(box((s * W / 2, bore - 0.017, (zm + 0.09 + hz0 - 0.01) / 2), (0.004, 0.006, hz0 - 0.01 - zm - 0.09), 0.001))  # scanalatura
+    B.add(boolean_bm(blk, cuts), frame)
+    for s in (1, -1):
+        screws(B, [(s * W / 2, ytop - 0.012, 0.03), (s * W / 2, ybot + 0.008, 0.03), (s * W / 2, ybot + 0.008, hz0 - 0.02)], 0.002, s)
+        B.add(box((s * (W / 2 + 0.0006), ytop - 0.011, (zm + hz0) / 2 - 0.005), (0.0012, 0.003, hz0 - zm - 0.06), 0.0), acc)   # filetto
+    # --- slitta in alto
+    rz0, rz1 = zm + 0.012, zr - 0.012
+    B.add(box((0, ytop + 0.002, (rz0 + rz1) / 2), (0.014, 0.004, rz1 - rz0), 0.0008), dark)
+    for z in np.arange(rz0 + 0.006, rz1 - 0.004, 0.01):
+        B.add(box((0, ytop + 0.0048, z), (0.015, 0.0022, 0.0055), 0.0005), dark)
+    B.add(P([(zm + 0.004, ytop + 0.006), (zm + 0.004, ytop + 0.014), (zm + 0.012, ytop + 0.014), (zm + 0.02, ytop + 0.006)], 0.005, 0.0006, 1), dark)  # mirino
+    B.add(box((0, ytop + 0.0115, zm + 0.0085), (0.005, 0.003, 0.004), 0.0), 'hazard' if not heavy else 'brass')
+    for s in (1, -1):
+        B.add(box((s * 0.006, ytop + 0.01, zr - 0.016), (0.004, 0.012, 0.008), 0.0008), dark)   # tacca
+    # --- tamburo da rivoltella: tondo, bordi smussati, scanalature tra le camere, camere in vista davanti
+    rc = rh + 0.0005
+    clen = hz1 - hz0 - 0.002
+    drum = lathe([(-clen / 2, rc * 0.84), (-clen / 2 + 0.005, rc), (clen / 2 - 0.005, rc), (clen / 2, rc * 0.88)], 'z', 64)
+    hc = []
+    rch = 0.0145
+    for k in range(nch):
+        b = k * 2 * math.pi / nch + math.pi / 2
+        hc.append(cyl((math.cos(b) * rch, math.sin(b) * rch, -clen / 2), 0.0058 * (1.25 if heavy else 1.0), 0.02, 'z', 16))
+        a_ = b + math.pi / nch
+        hc.append(lathe([(-clen / 2 + 0.01, 0.0), (-clen / 2 + 0.016, rc * 0.26), (clen / 2 - 0.009, rc * 0.26), (clen / 2 - 0.004, 0.0)], 'z', 16,
+                        (math.cos(a_) * rc * 1.08, math.sin(a_) * rc * 1.08, 0)))
+    B.add(translate(boolean_bm(drum, hc), (0, ay, (hz0 + hz1) / 2)), 'bare')
+    for k in range(nch):   # tacche d'arresto dietro
+        b = k * 2 * math.pi / nch + math.pi / 2 + math.pi / nch
+        B.add(box((math.cos(b) * rc * 0.995, ay + math.sin(b) * rc * 0.995, hz1 - 0.006), (0.003, 0.003, 0.004), 0.0), dark)
+    B.add(cyl((0, ay, (hz0 + hz1) / 2), 0.005, hz1 - hz0 + 0.006, 'z', 12), dark)   # asse
+    for k in range(nch):
+        b = k * 2 * math.pi / nch + math.pi / 2
+        x, y = math.cos(b) * rch, ay + math.sin(b) * rch
+        r = 0.0058 * (1.25 if heavy else 1.0)
+        if heavy:
+            B.add(lathe([(hz0 - 0.008, 0.0), (hz0 - 0.004, r * 0.6), (hz0 + 0.004, r), (hz0 + 0.01, r)], 'z', 14, (x, y, 0)), 'copper')
+        else:
+            B.add(lathe([(hz0 + 0.003, 0.0), (hz0 + 0.0035, r * 0.6), (hz0 + 0.007, r * 0.85)], 'z', 12, (x, y, 0)), 'copper')
+    # --- corona di bocca
+    B.add(cyl((0, bore, zm - 0.001), 0.009 * (1.4 if heavy else 1.0), 0.0025, 'z', 6 if heavy else 20, 0.0005), acc)
+    # --- cane a sperone squadrato
+    hp = [(zr - 0.006, ytop - 0.012), (zr - 0.002, ytop + 0.002), (zr + 0.008, ytop + 0.01), (zr + 0.016, ytop + 0.009),
+          (zr + 0.012, ytop + 0.002), (zr + 0.006, ytop - 0.012)]
+    B.add(P(hp, 0.01, 0.0012, 1), dark)
+    # --- ponticello squadrato con l'uncino davanti e grilletto
+    g0, g1 = -0.03, 0.018
+    gb = ybot - 0.034
+    outer = [(g1, ybot), (g1, gb + 0.008), (g1 - 0.006, gb), (g0 + 0.004, gb), (g0 - 0.002, gb + 0.004), (g0 - 0.008, gb + 0.004),
+             (g0 - 0.008, gb + 0.008), (g0 - 0.002, gb + 0.012), (g0 - 0.004, ybot)]
+    inner = [(g1 - 0.005, ybot + 0.01), (g1 - 0.005, gb + 0.009), (g1 - 0.009, gb + 0.005), (g0 + 0.006, gb + 0.005),
+             (g0 + 0.002, gb + 0.009), (g0 + 0.001, ybot + 0.01)]
+    B.add(boolean_bm(P(outer, 0.009, 0.0012, 1), [P(inner, 0.03, 0.0, 1)]), frame)
+    B.add(P([(-0.008, ybot), (-0.012, ybot - 0.012), (-0.011, ybot - 0.022), (-0.006, ybot - 0.021), (-0.004, ybot - 0.01), (-0.002, ybot)], 0.006, 0.0012, 2), 'bare')
+    # --- impugnatura angolare
+    ang = math.radians(17)
+    L = 0.092
+    gt = ybot + 0.002
+    def gp(u, v):
+        return (0.012 + v + math.sin(ang) * u, gt - math.cos(ang) * u)
+    gpts = [gp(0.0, 0.0), gp(L - 0.004, 0.0), gp(L, 0.004), gp(L, 0.04), gp(L - 0.004, 0.044), gp(0.02, 0.046), (zr + 0.004, gt - 0.004), (zr, gt + 0.004)]
+    Wg = W + 0.002
+    g = P(gpts, Wg, 0.004, 2)
+    gc = []
+    for s in (1, -1):   # guancia incassata
+        pan = [gp(0.012, 0.008), gp(L - 0.014, 0.008), gp(L - 0.014, 0.036), gp(0.012, 0.038)]
+        gc.append(P(pan, 0.004, 0.0, 1, s * Wg / 2))
+    B.add(boolean_bm(g, gc), frame)
+    for s in (1, -1):
+        pan = [gp(0.013, 0.009), gp(L - 0.015, 0.009), gp(L - 0.015, 0.035), gp(0.013, 0.037)]
+        B.add(P(pan, 0.0035, 0.0008, 1, s * (Wg / 2 - 0.0012)), 'rubber')
+        for k in range(10):
+            u = 0.018 + k * 0.0062
+            a_, b_ = gp(u, 0.011), gp(u, 0.033)
+            B.add(transform(box((0, 0, 0), (0.0012, 0.0024, b_[0] - a_[0]), 0.0002),
+                            Matrix.Translation((s * (Wg / 2 + 0.0006), (a_[1] + b_[1]) / 2, (a_[0] + b_[0]) / 2))), 'rubber')
+        c = gp(0.05, 0.022)
+        B.add(cyl((s * (Wg / 2 + 0.0009), c[1], c[0]), 0.003, 0.0016, 'x', 6), acc)
+    B.add(P([gp(L - 0.002, -0.002), gp(L + 0.006, -0.002), gp(L + 0.006, 0.046), gp(L - 0.002, 0.046)], Wg + 0.002, 0.0015, 1), dark)  # fondello
+    B.grip_r = (0.0, gt - 0.042, 0.03)
+    B.muzzle = (0.0, bore, zm - 0.003)
+    if heavy:
+        SC = 1.5
+        c = Vector(B.grip_r)
+        M = Matrix.Translation(c) @ Matrix.Diagonal((SC, SC, SC, 1.0)) @ Matrix.Translation(-c)
+        for bm_, _, _ in B.parts: transform(bm_, M)
+        for bm_ in B.glow: transform(bm_, M)
+        B.muzzle = tuple(M @ Vector(B.muzzle))
+
+
+def revolver5(B, lay, st, rng, heavy=False):
+    """Revolver Standard e Revolver Pesante. Disegno proprio da proprieta' generali dei revolver tattici moderni:
+    telaio da rivoltella col ponte sopra e la gobba del cane, tamburo grande, tondo e scanalato che sporge dai
+    fianchi e sotto; camicia della canna squadrata a filo del ponte con la slitta sopra, finestre lunghe sui fianchi,
+    canale incassato e sottocanna pieno, fori di sfogo vicino alla bocca, slitta corta sotto; ponticello tondo;
+    impugnatura di gomma tonda e inclinata, scanalature per le dita, gobba sul dorso e fondello svasato.
+    Il Pesante: x1,5, sottocanna profondo che chiude il tamburo davanti, piastre d'ottone e una striscia ardente."""
+    B.bore = bore = 0.025                     # fisso
+    frame = 'gunmetal' if heavy else 'steel'
+    dark = 'blued'
+    acc = 'brass' if heavy else 'bare'
+    nch = 5 if heavy else 6
+    rc = 0.0235
+    rch = 0.0138
+    ay = bore - rch
+    cz0, cz1 = -0.062, -0.004
+    zm = -0.255 + (0.07 - 0.07 / 1.5 if heavy else 0.0)   # canna +7 cm (il pesante x1,5 dopo)
+    Wf = 0.026
+    Wb = 0.025
+    ytop = ay + rc + 0.0055
+    yfb = ay - rc - 0.003
+    # --- telaio
+    fpts = [(cz0 - 0.012, yfb + 0.003), (cz0 - 0.012, ytop), (0.018, ytop), (0.032, ytop - 0.001), (0.042, ytop - 0.008),
+            (0.047, ay - 0.004), (0.046, yfb - 0.004), (0.03, yfb - 0.012), (0.012, yfb - 0.012), (-0.03, yfb - 0.006), (cz0 - 0.006, yfb - 0.002)]
+    fr = P(fpts, Wf, 0.0025, 2)
+    fr = boolean_bm(fr, [cyl((0, ay, (cz0 + cz1) / 2), rc + 0.0012, cz1 - cz0 + 0.0015, 'z', 48)])
+    B.add(fr, frame)
+    for s in (1, -1):
+        screws(B, [(s * Wf / 2, ytop - 0.008, 0.03), (s * Wf / 2, yfb - 0.004, 0.028), (s * Wf / 2, yfb + 0.002, cz0 - 0.007)], 0.0019, s)
+    B.add(P([(0.004, ay + 0.002), (0.004, ay + 0.012), (0.016, ay + 0.012), (0.018, ay + 0.002)], 0.004, 0.001, 1, -Wf / 2 - 0.0015), dark)  # sgancio
+    # --- tamburo da rivoltella
+    clen = cz1 - cz0 - 0.0015
+    drum = lathe([(-clen / 2, rc * 0.84), (-clen / 2 + 0.005, rc), (clen / 2 - 0.006, rc), (clen / 2, rc * 0.9)], 'z', 64)
+    hc = []
+    for k in range(nch):
+        b = k * 2 * math.pi / nch + math.pi / 2
+        hc.append(cyl((math.cos(b) * rch, math.sin(b) * rch, -clen / 2), 0.0058 * (1.25 if heavy else 1.0), 0.02, 'z', 16))
+        a_ = b + math.pi / nch
+        hc.append(lathe([(-clen / 2 + 0.01, 0.0), (-clen / 2 + 0.017, rc * 0.27), (clen / 2 - 0.01, rc * 0.27), (clen / 2 - 0.004, 0.0)], 'z', 16,
+                        (math.cos(a_) * rc * 1.08, math.sin(a_) * rc * 1.08, 0)))
+    B.add(translate(boolean_bm(drum, hc), (0, ay, (cz0 + cz1) / 2)), 'bare' if not heavy else 'steel')
+    for k in range(nch):
+        b = k * 2 * math.pi / nch + math.pi / 2 + math.pi / nch
+        B.add(box((math.cos(b) * rc * 0.995, ay + math.sin(b) * rc * 0.995, cz1 - 0.006), (0.003, 0.003, 0.004), 0.0), dark)
+        b = k * 2 * math.pi / nch + math.pi / 2
+        x, y = math.cos(b) * rch, ay + math.sin(b) * rch
+        r = 0.0058 * (1.25 if heavy else 1.0)
+        if heavy:
+            B.add(lathe([(cz0 - 0.009, 0.0), (cz0 - 0.004, r * 0.6), (cz0 + 0.004, r), (cz0 + 0.01, r)], 'z', 14, (x, y, 0)), 'copper')
+        else:
+            B.add(lathe([(cz0 + 0.003, 0.0), (cz0 + 0.0035, r * 0.6), (cz0 + 0.007, r * 0.85)], 'z', 12, (x, y, 0)), 'copper')
+    B.add(cyl((0, ay, (cz0 + cz1) / 2), 0.0048, cz1 - cz0 + 0.006, 'z', 12), dark)
+    # --- camicia della canna
+    sz0, sz1 = zm, cz0 - 0.011
+    sbot = (ay - rc - 0.002) if heavy else (ay - rc * 0.45)
+    sh = P([(sz0, sbot + 0.003), (sz0, ytop - 0.003), (sz0 + 0.003, ytop), (sz1, ytop), (sz1, sbot), (sz0 + 0.004, sbot)], Wb, 0.0025, 2)
+    cuts = [cyl((0, bore, sz0), 0.0052 * (1.35 if heavy else 1.0), 0.05, 'z', 20)]
+    for s in (1, -1):
+        x = s * Wb / 2
+        # finestre lunghe in alto (due, separate da un ponte)
+        zA, zB = sz0 + 0.025, sz1 - 0.012
+        zmid = (zA + zB) / 2
+        for (a0, a1) in ((zA, zmid - 0.006), (zmid + 0.006, zB)):
+            cuts.append(P([(a0 + 0.004, bore + 0.002), (a0, bore + 0.006), (a0 + 0.004, bore + 0.010), (a1 - 0.004, bore + 0.010), (a1, bore + 0.006),
+                           (a1 - 0.004, bore + 0.002)], 0.006, 0.0, 1, x))
+        # canale incassato sotto
+        cuts.append(P([(zA + 0.01, bore - 0.009), (zA + 0.016, bore - 0.004), (zB, bore - 0.004), (zB, bore - 0.009)], 0.004, 0.0, 1, x))
+        # fori di sfogo vicino alla bocca
+        for k in range(4):
+            cuts.append(cyl((x, bore + 0.005, sz0 + 0.006 + k * 0.0055), 0.0018, 0.006, 'x', 10))
+    B.add(boolean_bm(sh, cuts), frame)
+    for s in (1, -1):   # fondo scuro nelle finestre
+        B.add(box((s * (Wb / 2 - 0.0028), bore + 0.006, (sz0 + 0.025 + sz1 - 0.012) / 2), (0.001, 0.007, sz1 - sz0 - 0.04), 0.0), dark)
+    # slitta sopra (dal ponte alla bocca) e corta sotto
+    rz0, rz1 = zm + 0.004, 0.012
+    B.add(box((0, ytop + 0.002, (rz0 + rz1) / 2), (0.014, 0.004, rz1 - rz0), 0.0008), dark)
+    for z in np.arange(rz0 + 0.005, rz1 - 0.003, 0.01):
+        B.add(box((0, ytop + 0.0048, z), (0.0155, 0.0024, 0.0055), 0.0005), dark)
+    uz0, uz1 = zm + 0.006, zm + 0.07
+    B.add(box((0, sbot - 0.002, (uz0 + uz1) / 2), (0.014, 0.004, uz1 - uz0), 0.0008), dark)
+    for z in np.arange(uz0 + 0.005, uz1 - 0.003, 0.01):
+        B.add(box((0, sbot - 0.0045, z), (0.0155, 0.0022, 0.0055), 0.0005), dark)
+    # mire
+    B.add(P([(zm + 0.006, ytop + 0.007), (zm + 0.006, ytop + 0.015), (zm + 0.013, ytop + 0.015), (zm + 0.022, ytop + 0.007)], 0.004, 0.0005, 1), dark)
+    B.add(box((0, ytop + 0.0125, zm + 0.0095), (0.0045, 0.003, 0.004), 0.0), 'hazard' if not heavy else 'brass')
+    for s in (1, -1):
+        B.add(box((s * 0.0055, ytop + 0.0075, 0.008), (0.0035, 0.007, 0.007), 0.0008), dark)
+    B.add(cyl((0, bore, zm - 0.0008), 0.0085 * (1.35 if heavy else 1.0), 0.002, 'z', 24), acc)
+    # --- cane a sperone
+    hp = [(0.034, ytop - 0.012), (0.036, ytop + 0.004), (0.043, ytop + 0.013), (0.055, ytop + 0.017), (0.059, ytop + 0.013),
+          (0.048, ytop + 0.006), (0.044, ytop - 0.004), (0.043, ytop - 0.012)]
+    B.add(P(hp, 0.0075, 0.0015, 2), dark)
+    for k in range(4):
+        B.add(transform(box((0, 0, 0), (0.008, 0.0012, 0.0035), 0.0),
+                        Matrix.Translation((0, ytop + 0.0145 + k * 0.0006, 0.046 + k * 0.0032)) @ Matrix.Rotation(math.radians(-70), 4, 'X')), frame)
+    # --- ponticello tondo e grilletto curvo
+    g0, g1 = -0.028, 0.016
+    gb = yfb - 0.034
+    def oval(r0, r1, y0, y1, n=22):
+        cz, rz, ry = (r0 + r1) / 2, (r1 - r0) / 2, y1 - y0
+        return [(cz + math.cos(math.pi + i * math.pi / n) * rz, y1 + math.sin(math.pi + i * math.pi / n) * ry) for i in range(n + 1)]
+    outer = oval(g0, g1, gb, yfb - 0.004) + [(g1, yfb), (g0, yfb)]
+    inner = oval(g0 + 0.0045, g1 - 0.0045, gb + 0.0045, yfb - 0.004) + [(g1 - 0.0045, yfb + 0.01), (g0 + 0.0045, yfb + 0.01)]
+    B.add(boolean_bm(P(outer, 0.0075, 0.0015, 2), [P(inner, 0.03, 0.0, 1)]), frame)
+    B.add(P([(-0.009, yfb - 0.006), (-0.014, yfb - 0.016), (-0.012, yfb - 0.025), (-0.007, yfb - 0.024), (-0.004, yfb - 0.014), (-0.002, yfb - 0.006)],
+            0.0055, 0.0015, 2), 'bare')
+    # --- impugnatura di gomma tonda e inclinata
+    ang = math.radians(24)
+    L = 0.085
+    gt = yfb - 0.006
+    def gp(u, v):
+        return (0.018 + v + math.sin(ang) * u, gt - math.cos(ang) * u)
+    gpts = [gp(-0.004, -0.002), gp(0.012, 0.003), gp(0.024, -0.002), gp(0.036, 0.003), gp(0.048, -0.002), gp(0.06, 0.003), gp(0.072, 0.0),
+            gp(L - 0.004, -0.006), gp(L + 0.004, -0.004), gp(L + 0.006, 0.014), gp(L + 0.003, 0.036), gp(L - 0.004, 0.042),
+            gp(0.06, 0.039), gp(0.03, 0.04), gp(0.012, 0.044), (0.058, gt + 0.006), (0.05, gt + 0.014), (0.04, gt + 0.012)]
+    Wg = 0.031
+    B.add(P(gpts, Wg, 0.009, 3), 'rubber')
+    for s in (1, -1):   # zona zigrinata
+        for i in range(7):
+            for j in range(4):
+                c = gp(0.018 + i * 0.0085, 0.01 + j * 0.0075 + (i % 2) * 0.0035)
+                B.add(cyl((s * (Wg / 2 - 0.0004), c[1], c[0]), 0.0017, 0.0024, 'x', 8), 'rubber')
+    B.add(P([gp(L - 0.002, -0.006), gp(L + 0.008, -0.005), gp(L + 0.01, 0.014), gp(L + 0.007, 0.038), gp(L - 0.001, 0.043),
+             gp(L - 0.002, 0.03), gp(L - 0.001, 0.0)], Wg - 0.003, 0.002, 2), frame)   # fondello svasato
+    B.grip_r = (0.0, gt - 0.04, 0.042)
+    B.muzzle = (0.0, bore, zm - 0.002)
+    if heavy:
+        for s in (1, -1):   # piastre d'ottone e striscia ardente sul fianco della camicia
+            B.add(box((s * (Wb / 2 + 0.0006), sbot + 0.006, (sz0 + sz1) / 2), (0.0014, 0.006, sz1 - sz0 - 0.03), 0.0005), 'brass')
+            B.add(box((s * (Wb / 2 + 0.0004), ytop - 0.0025, (sz0 + sz1) / 2 + 0.01), (0.0012, 0.0018, sz1 - sz0 - 0.06), 0.0), 'glow')
+        SC = 1.5
+        c = Vector(B.grip_r)
+        M = Matrix.Translation(c) @ Matrix.Diagonal((SC, SC, SC, 1.0)) @ Matrix.Translation(-c)
+        for bm_, _, _ in B.parts: transform(bm_, M)
+        for bm_ in B.glow: transform(bm_, M)
+        B.muzzle = tuple(M @ Vector(B.muzzle))
+
+
+def impulse_pistol_infantry(B, lay, st, rng, hotshot=False):
+    """Pistola a Impulsi da Fanteria (Zeughaus). Il Fucile ad Impulsi Standard ridotto a pistola, con idee generali da
+    varie pistole a energia: corpo a blocco verde-oliva col dorso a gradino e i pannelli incassati, finestra lunga
+    accesa sul fianco e tagli obliqui davanti; collare smussato in diagonale, poi un tubo emettitore forato con le alette
+    di raffreddamento e la lente accesa in fondo; staffa piatta sotto il tubo; cella d'energia cilindrica incassata sul
+    dorso con la fascia di pericolo e il cavo di rame scoperto che torna dietro; impugnatura inclinata col fondello
+    svasato, ponticello, nottolino di carica dietro.
+    hotshot=True (Pistola a Impulsi ad Alta Potenza): altre due celle accanto a quella centrale sulla culla allargata,
+    ognuna col suo cavo di rame che torna in un collettore sul gradino."""
+    B.bore = bore = 0.025                     # fisso: niente deriva a ogni forgiatura
+    gz, gy = 0.06, -0.052
+    col = lay.emissive_color()
+    B.glow_color = tuple(min(1.0, c * 1.4) for c in col) if col else (1.0, 0.4, 0.15)
+    met, paint = 'parkerized', 'paint_k'
+    W = 0.04
+    top, bot = bore + 0.024, bore - 0.03
+    zr = gz + 0.035
+    zf = -0.11
+    zm = -0.235
+    # --- corpo a blocco col dorso a gradino
+    side = [(zf, bot + 0.008), (zf + 0.008, bot), (zr - 0.012, bot), (zr, bot + 0.012), (zr, top + 0.01), (zr - 0.075, top + 0.01),
+            (zr - 0.085, top), (zf + 0.02, top), (zf, top - 0.01)]
+    body = P(side, W, 0.003, 2)
+    cuts = []
+    zp0, zp1 = zf + 0.025, zr - 0.1
+    for s in (1, -1):
+        x = s * W / 2
+        cuts.append(box((x, bore - 0.004, (zp0 + zp1) / 2), (0.005, 0.03, zp1 - zp0), 0.0015))          # pannello incassato
+        for k in range(4):   # tagli obliqui davanti
+            cuts.append(transform(box((0, 0, 0), (0.005, 0.022, 0.0028), 0.0),
+                                  Matrix.Translation((x, bore + 0.006, zf + 0.008 + k * 0.007)) @ Matrix.Rotation(math.radians(-28), 4, 'X')))
+    for i in range(5):
+        cuts.append(box((0, top + 0.01, zr - 0.065 + i * 0.012), (W * 0.6, 0.006, 0.005)))           # sfoghi sul gradino
+    B.add(boolean_bm(body, cuts), paint)
+    for s in (1, -1):
+        x = s * W / 2
+        B.add(box((s * (W / 2 - 0.002), bore - 0.004, (zp0 + zp1) / 2), (0.003, 0.026, zp1 - zp0 - 0.004), 0.001), met)
+        B.add(box((s * (W / 2 - 0.0002), bore - 0.001, (zp0 + zp1) / 2 - 0.004), (0.003, 0.006, zp1 - zp0 - 0.022), 0.0008), 'glow')   # finestra accesa
+        for k in range(6):
+            B.add(box((s * (W / 2 + 0.0006), bore - 0.001, zp0 + 0.012 + k * (zp1 - zp0 - 0.024) / 5), (0.0016, 0.008, 0.0025), 0.0), met)
+        screws(B, [(x, bot + 0.006, zf + 0.012), (x, bot + 0.006, zr - 0.014), (x, top + 0.004, zr - 0.012), (x, top - 0.005, zp1 + 0.01)], 0.0022, s)
+    B.add(box((W / 2 + 0.0012, top + 0.002, zr - 0.04), (0.002, 0.01, 0.03), 0.0005), 'brass')         # matricola
+    # --- collare smussato in diagonale davanti al corpo
+    cz0, cz1 = zf - 0.03, zf + 0.002
+    ch = 0.036
+    cpro = [(cz0 + 0.01, bore + ch / 2), (cz1, bore + ch / 2), (cz1, bore - ch / 2), (cz0 + 0.022, bore - ch / 2), (cz0, bore - 0.004)]
+    coll = P(cpro, 0.034, 0.0025, 2)
+    B.add(boolean_bm(coll, [cyl((0, bore, cz0), 0.012, 0.03, 'z', 24)]), met)
+    # --- tubo emettitore forato con le alette
+    rt = 0.0125
+    tz0, tz1 = zm + 0.004, cz0 + 0.004
+    tb = lathe([(tz0, rt * 0.94), (tz0 + 0.003, rt), (tz1, rt)], 'z', 32)
+    holes = []
+    for k in range(5):
+        z = tz0 + 0.016 + k * 0.011
+        holes.append(cyl((0, bore + 0.0, z), 0.0028, 0.04, 'x', 12))
+        holes.append(cyl((0, bore + 0.0, z + 0.0055), 0.0024, 0.04, 'y', 12))
+    tb = boolean_bm(translate(tb, (0, bore, 0)), holes + [cyl((0, bore, tz0), rt - 0.0022, 0.2, 'z', 24)])
+    B.add(tb, 'steel')
+    B.add(cyl((0, bore, (tz0 + tz1) / 2), rt - 0.0026, tz1 - tz0 - 0.01, 'z', 20), 'glow')     # anima accesa dietro i fori
+    for k in range(7):   # alette di raffreddamento
+        z = tz1 - 0.006 - k * 0.0042
+        B.add(cyl((0, bore, z), rt + 0.0035, 0.0022, 'z', 28), met)
+    B.add(lathe([(zm - 0.002, rt + 0.0018), (zm + 0.006, rt + 0.0018)], 'z', 28, (0, bore, 0)), met)     # anello di bocca
+    B.add(cyl((0, bore, zm + 0.004), rt - 0.0015, 0.002, 'z', 24), 'glow')                         # lente
+    # --- staffa piatta sotto il tubo
+    sy = bore - rt - 0.007
+    st_ = P([(zm + 0.02, sy + 0.003), (zf + 0.01, sy + 0.003), (zf + 0.02, bot + 0.004), (zf + 0.03, bot + 0.004), (zf + 0.012, sy - 0.004),
+             (zm + 0.022, sy - 0.004)], 0.006, 0.001, 1)
+    st_ = boolean_bm(st_, [box((0, sy - 0.0005, zf - 0.035), (0.02, 0.003, 0.022), 0.001)])
+    B.add(st_, met)
+    B.add(box((0, sy + 0.003 + 0.0045, zm + 0.024), (0.006, 0.009, 0.006), 0.0008), met)          # piede che tiene il tubo
+    # --- celle d'energia sul dorso (una; tre nella versione ad alta potenza)
+    ey = top + 0.006
+    ez0, ez1 = zf + 0.006, zf + 0.07
+    cells = [(0.0, ey)] if not hotshot else [(0.0, ey), (-(W / 2 + 0.0085), top - 0.006), (W / 2 + 0.0085, top - 0.006)]
+    B.add(box((0, top + 0.001, (ez0 + ez1) / 2), (0.022, 0.006, ez1 - ez0 + 0.008), 0.0015), met)   # culla
+    if hotshot:
+        for s_ in (1, -1):   # staffe che reggono le celle sui fianchi
+            for z in (ez0 + 0.008, ez1 - 0.01):
+                B.add(box((s_ * (W / 2 + 0.003), top - 0.006, z), (0.008, 0.02, 0.006), 0.001), met)
+    for (cx, cy) in cells:
+        B.add(lathe([(ez0, 0.0), (ez0, 0.0075), (ez1, 0.0075), (ez1, 0.0)], 'z', 24, (cx, cy, 0)), 'brass')
+        B.add(lathe([(ez0 + 0.012, 0.0081), (ez1 - 0.018, 0.0081)], 'z', 24, (cx, cy, 0)), 'hazard')
+        B.add(lathe([(ez1 - 0.016, 0.0079), (ez1 - 0.006, 0.0079)], 'z', 24, (cx, cy, 0)), 'glow')
+        for z in (ez0 - 0.002, ez1 + 0.002):
+            B.add(cyl((cx, cy, z), 0.0085, 0.004, 'z', 20, 0.0008), met)
+    if hotshot:
+        for s_ in (1, -1):
+            B.add(lathe([(ez0 + 0.003, 0.0088), (ez0 + 0.007, 0.0088)], 'z', 24, (s_ * (W / 2 + 0.0085), top - 0.006, 0)), met)   # fascetta
+    zc = zr - 0.09
+    if not hotshot:
+        cab = []
+        for t in np.linspace(0, 1, 14):
+            z = (ez1 + 0.004) * (1 - t) + zc * t
+            cab.append((0.007, top + 0.009 + 0.008 * math.sin(math.pi * t), z))
+        B.add(tube(cab, 0.003, segs=8), 'copper')
+        B.add(box((0.007, top + 0.006, zc), (0.01, 0.01, 0.01), 0.0015), met)
+    else:
+        B.add(P([(zc - 0.008, top), (zc - 0.008, top + 0.014), (zc + 0.012, top + 0.014), (zc + 0.016, top)], 0.05, 0.002, 2), met)   # collettore
+        for k, (cx, cy) in enumerate(cells):
+            cab = []
+            for t in np.linspace(0, 1, 16):
+                z = (ez1 + 0.004) * (1 - t) + (zc - 0.008) * t
+                x = cx * (1 - 0.7 * t)
+                cab.append((x, cy + 0.004 + (0.012 + 0.004 * k) * math.sin(math.pi * t) + 0.004 * t, z))
+            B.add(tube(cab, 0.0026, segs=8), 'copper')
+            B.add(cyl((cx * 0.3, top + 0.006 + 0.002 * k, zc - 0.009), 0.0042, 0.004, 'z', 12), 'brass')
+        B.add(box((-0.026, top + 0.007, zc + 0.002), (0.002, 0.005, 0.016), 0.0), 'glow')   # spia di carica
+    # --- mire
+    B.add(box((0, top + 0.016, zr - 0.012), (0.02, 0.008, 0.01), 0.0015), met)
+    B.add(box((0, top + 0.022, zr - 0.012), (0.012, 0.005, 0.006), 0.0), met)
+    B.add(box((0, bore + ch / 2 + 0.005, cz0 + 0.018), (0.004, 0.01, 0.006), 0.0006), met)
+    B.add(box((0, bore + ch / 2 + 0.0085, cz0 + 0.018), (0.0045, 0.003, 0.0035), 0.0), 'hazard')
+    # --- nottolino di carica dietro
+    B.add(cyl((0, top - 0.004, zr + 0.004), 0.0075, 0.008, 'z', 16, 0.001), met)
+    for k in range(8):
+        a = k * math.pi / 4
+        B.add(box((math.cos(a) * 0.0078, top - 0.004 + math.sin(a) * 0.0078, zr + 0.004), (0.002, 0.002, 0.007), 0.0), 'steel')
+    # --- impugnatura, fondello svasato, ponticello
+    grip(B, gz, gy, bot, 1.0, 'rubber', 0.35, None, True)
+    hgt = bot - (gy - 0.055)
+    dz = 0.35 * hgt
+    yb = bot - hgt
+    B.add(P([(gz - 0.026 + dz * 0.65, yb + 0.004), (gz + 0.034 + dz * 0.65, yb + 0.004), (gz + 0.038 + dz * 0.65, yb - 0.006),
+             (gz - 0.03 + dz * 0.65, yb - 0.008)], 0.036, 0.0015, 1), met)
+    trigger_guard(B, gz - 0.045, bot, 1.0, met)
+    B.grip_r = (0.0, bot - 0.045, gz + 0.004)
+    B.muzzle = (0.0, bore, zm - 0.004)
+
+
+def cross_pattee(B, x, y, z, size, thick, mat, rot=0.0):
+    """croce patente (bracci che si allargano verso la punta), nel piano z-y, spessa thick lungo x"""
+    a_, b_, L = 0.13 * size, 0.36 * size, size
+    pts = [(a_, a_), (b_, L), (-b_, L), (-a_, a_), (-L, b_), (-L, -b_), (-a_, -a_), (-b_, -L), (b_, -L), (a_, -a_), (L, -b_), (L, b_)]
+    c, s_ = math.cos(rot), math.sin(rot)
+    pts = [(z + pz * c - py * s_, y + pz * s_ + py * c) for pz, py in pts]
+    B.add(P(pts, thick, 0.0006 if thick > 0.002 else 0.0, 1, x), mat)
+
+
+def heavy_rifle_vanguard(B, lay, st, rng, kind=None):
+    """Fucile a Proiettili Pesanti (Difensore Vanguardio). Stesso stile del Fucile a pompa Vanguard e della Pistola a
+    Proiettili Pesanti (acciaio canna di fucile, piastre rosse rivettate, ottone, gomma), con idee generali dai fucili
+    pesanti a blocco: castello massiccio con la maniglia di trasporto sopra; carenatura lunga sopra la canna con la
+    finestra laterale da cui si vede un proiettile pesante in camera di scorta, i denti di raffreddamento sotto e la
+    guida a feritoie sul dorso; blocco di bocca squadrato col foro grande e gli sfoghi; tubo del gas sotto la canna
+    che risale alla bocca con un gomito; caricatore a scatola grande davanti all'impugnatura con i proiettili esplosivi
+    in vista in cima; guardamano a lamelle; impugnatura fasciata di cuoio; calcio angolare a telaio.
+    kind='sniper' (Fucile di Precisione dell'Iniziato): canna lunga, cannocchiale grande al posto della maniglia,
+    caricatore corto, bipiede ripiegato sotto il guardamano, appoggio guancia sul calcio.
+    kind='laser' (Fucile a Impulsi del Candidato): nella finestra la bobina accesa al posto del proiettile, cella
+    d'energia al posto del caricatore con i cavi di rame, bocca a lente accesa e alette, sfoghi accesi sotto la
+    carenatura; tutto x1,12.
+    kind='ordo' (Fucile P.P. di Konrad): colori dell'Ordo Domus Humilitatis (acciaio brunito quasi nero, piastre bianche
+    con la croce nera, finiture d'acciaio nudo), croci sui fianchi, sul caricatore e sul calcio, e una croce teutonica
+    appesa con la catenella sotto la canna."""
+    B.bore = bore = 0.033                       # fisso: niente deriva a ogni forgiatura
+    gz, gy = 0.11, -0.1
+    zm = {'sniper': -0.95, 'laser': -0.7}.get(kind, -0.66)
+    zb = gz + 0.25
+    met, paint, bar = 'gunmetal', 'paint_v', 'blued'
+    if kind == 'ordo':
+        met, paint, bar = 'blued', 'paint_w', 'steel'
+    if kind == 'laser':
+        col = lay.emissive_color()
+        B.glow_color = tuple(min(1.0, c * 1.4) for c in col) if col else (1.0, 0.35, 0.1)
+    W = 0.088
+    top, bot = bore + 0.07, bore - 0.05
+    zr = gz + 0.05                              # dietro del castello
+    zc = gz - 0.2                               # davanti del castello
+    zs = zm + 0.09                              # davanti della carenatura (dietro il blocco di bocca)
+    # ------------------------------------------------------------------ castello massiccio
+    rb = bot - 0.01
+    rec = P([(zc, rb), (zc, top), (zr - 0.03, top), (zr, top - 0.014), (zr, rb + 0.012), (zr - 0.02, rb)], W, 0.005, 3)
+    cuts = [box((W / 2, bore + 0.012, gz - 0.07), (0.014, 0.022, 0.07), 0.002)]                 # finestra d'espulsione
+    for s in (1, -1):
+        for k in range(3):   # fessure verticali dietro
+            cuts.append(box((s * W / 2, bore + 0.01, zr - 0.035 - k * 0.013), (0.008, 0.032, 0.005), 0.002))
+    B.add(boolean_bm(rec, cuts), met)
+    B.add(box((W / 2 - 0.004, bore + 0.012, gz - 0.07), (0.006, 0.019, 0.066), 0.001), 'bare')     # otturatore lucido
+    B.add(box((W / 2 + 0.005, bore + 0.004, gz - 0.025), (0.01, 0.008, 0.016), 0.001), 'bare')     # leva d'armamento
+    for s in (1, -1):
+        x = s * (W / 2 + 0.002)
+        B.add(box((x, bore + 0.006, zc + 0.06), (0.004, 0.05, 0.09), 0.0015), paint)                # piastra rossa
+        screws(B, [(s * (W / 2 + 0.004), y, z) for y in (bore + 0.026, bore - 0.014) for z in (zc + 0.022, zc + 0.098)], 0.0035, s)
+        B.add(cyl((x, bore - 0.004, zr - 0.075), 0.013, 0.004, 'x', 24, 0.001), met)               # mozzo tondo
+        B.add(cyl((s * (W / 2 + 0.004), bore - 0.004, zr - 0.075), 0.006, 0.003, 'x', 16), 'bare')
+        B.add(box((x, rb + 0.008, gz - 0.02), (0.004, 0.008, 0.02), 0.001), 'bare')                  # sicura
+    B.add(box((W / 2 + 0.0045, top - 0.01, zc + 0.06), (0.002, 0.01, 0.06), 0.0005), 'brass')       # targhetta
+    # maniglia di trasporto sopra il castello
+    hz0, hz1 = zc + 0.03, gz - 0.02
+    for z in ((hz0, hz1) if kind != 'sniper' else ()):
+        B.add(P([(z - 0.012, top), (z - 0.006, top + 0.04), (z + 0.006, top + 0.04), (z + 0.012, top)], 0.018, 0.003, 2), met)
+    if kind == 'sniper':   # cannocchiale grande sugli anelli
+        sy = top + 0.045
+        B.top = top
+        scope(B, zc - 0.1, gz + 0.04, sy + 0.008, 1.7, 'blued', True)
+    else:
+        B.add(lathe([(hz0, 0.0), (hz0, 0.011), (hz1, 0.011), (hz1, 0.0)], 'z', 20, (0, top + 0.047, 0)), 'rubber')
+    for k in (range(5) if kind != 'sniper' else ()):
+        B.add(lathe([(hz0 + 0.014 + k * 0.02, 0.0118), (hz0 + 0.018 + k * 0.02, 0.0118)], 'z', 20, (0, top + 0.047, 0)), met)
+    B.add(box((0, top + 0.012, zr - 0.03), (0.03, 0.024, 0.016), 0.002), met)                        # tacca di mira
+    B.add(box((0, top + 0.026, zr - 0.03), (0.02, 0.008, 0.006), 0.001), met)
+    # ------------------------------------------------------------------ carenatura lunga sopra la canna
+    sb = bore - 0.05
+    sh = P([(zs, sb), (zs, top - 0.008), (zs + 0.01, top), (zc + 0.002, top), (zc + 0.002, sb)], W - 0.004, 0.004, 3)
+    sc = [cyl((0, bore, zs), 0.016, 0.1, 'z', 24)]
+    wz0, wz1 = zs + 0.05, zs + 0.24             # finestra laterale col proiettile di scorta
+    for s in (1, -1):
+        sc.append(box((s * W / 2, bore + 0.04, (wz0 + wz1) / 2), (0.072, 0.036, wz1 - wz0), 0.004))
+    nt = 9
+    for k in range(nt):                          # denti di raffreddamento sotto
+        z = zs + 0.03 + k * (zc - zs - 0.06) / (nt - 1)
+        sc.append(box((0, sb, z), (W + 0.02, 0.036, 0.016), 0.003))
+    B.add(boolean_bm(sh, sc), met)
+    B.add(lathe([(zs, 0.014), (zc, 0.014)], 'z', 24, (0, bore, 0)), bar)                            # canna dentro
+    if kind == 'laser':   # sfoghi accesi tra i denti
+        B.add(box((0, sb + 0.01, (zs + zc) / 2), (W - 0.02, 0.006, zc - zs - 0.04), 0.0), 'glow')
+        # condensatori di vetro accesi sui fianchi della carenatura, con le fascette e i cavi
+        cz0_, cz1_ = wz1 + 0.03, zc - 0.03
+        for s in (1, -1):
+            x = s * (W / 2 + 0.008)
+            for y in (bore - 0.006, bore - 0.026):
+                B.add(lathe([(cz0_ + 0.004, 0.0062), (cz1_ - 0.004, 0.0062)], 'z', 16, (x, y, 0)), 'glow')
+                for z in (cz0_, cz1_):
+                    B.add(lathe([(z - 0.006, 0.0088), (z + 0.006, 0.0088)], 'z', 18, (x, y, 0)), met)
+                for z in np.linspace(cz0_ + 0.03, cz1_ - 0.03, 3):
+                    B.add(lathe([(z - 0.002, 0.0082), (z + 0.002, 0.0082)], 'z', 18, (x, y, 0)), 'copper')
+            for z in (cz0_ + 0.015, cz1_ - 0.015):
+                B.add(box((s * (W / 2 + 0.003), bore - 0.016, z), (0.008, 0.036, 0.01), 0.0015), met)   # staffe
+        for s in (1, -1):   # fessure del castello accese
+            B.add(box((s * (W / 2 - 0.0035), bore + 0.01, zr - 0.061), (0.002, 0.03, 0.036), 0.0), 'glow')
+    # proiettile pesante visibile nella finestra (bossolo d'ottone, ogiva rossa, fascia gialla)
+    rz0, rz1 = wz0 + 0.012, wz1 - 0.012
+    ry = bore + 0.04
+    if kind == 'laser':   # bobina accesa
+        B.add(lathe([(rz0 - 0.006, 0.0125), (rz1 + 0.006, 0.0125)], 'z', 24, (0, ry, 0)), 'glow')
+        for z in np.arange(rz0, rz1, 0.011):
+            B.add(lathe([(z, 0.016), (z + 0.004, 0.016)], 'z', 24, (0, ry, 0)), 'copper')
+        for z in (rz0 - 0.008, rz1 + 0.008):
+            B.add(lathe([(z - 0.004, 0.015), (z + 0.004, 0.015)], 'z', 24, (0, ry, 0)), met)
+    else:
+      B.add(lathe([(rz1, 0.0), (rz1, 0.0135), (rz0 + 0.075, 0.0135), (rz0 + 0.07, 0.012), (rz0 + 0.03, 0.0105), (rz0, 0.0)], 'z', 24, (0, ry, 0)), 'bare')
+      B.add(lathe([(rz0 + 0.075, 0.014), (rz1 - 0.004, 0.014)], 'z', 24, (0, ry, 0)), 'brass')
+      B.add(lathe([(rz0 - 0.004, 0.0), (rz0 + 0.006, 0.006), (rz0 + 0.022, 0.0106), (rz0 + 0.03, 0.0108)], 'z', 24, (0, ry, 0)), paint)
+      B.add(lathe([(rz0 + 0.05, 0.0138), (rz0 + 0.056, 0.0138)], 'z', 24, (0, ry, 0)), 'hazard')
+    for s in (1, -1):   # guide della finestra
+        B.add(box((s * (W / 2 - 0.004), bore + 0.022, (wz0 + wz1) / 2), (0.006, 0.004, wz1 - wz0), 0.0008), 'bare')
+        screws(B, [(s * (W / 2 - 0.002), top - 0.008, z) for z in (zs + 0.02, wz1 + 0.02, zc - 0.02)], 0.0032, s)
+        B.add(box((s * (W / 2 - 0.001), top - 0.016, (wz1 + zc) / 2), (0.004, 0.016, zc - wz1 - 0.05), 0.0012), paint)   # piastra rossa davanti
+        if kind == 'laser':
+            B.add(box((s * (W / 2 + 0.0012), top - 0.016, (wz1 + zc) / 2), (0.0014, 0.004, zc - wz1 - 0.07), 0.0), 'glow')
+    # guida a feritoie sul dorso
+    gr0, gr1 = zs + 0.02, zc + 0.12
+    rail = box((0, top + 0.006, (gr0 + gr1) / 2), (0.026, 0.012, gr1 - gr0), 0.002)
+    B.add(boolean_bm(rail, [box((0, top + 0.009, z), (0.032, 0.008, 0.014), 0.002) for z in np.arange(gr0 + 0.02, gr1 - 0.01, 0.026)]), met)
+    B.add(box((0, top + 0.02, zs + 0.012), (0.006, 0.02, 0.01), 0.001), met)                         # mirino
+    # ------------------------------------------------------------------ blocco di bocca squadrato con gli sfoghi
+    mb = box((0, bore, (zm + zs) / 2 + 0.002), (W + 0.004, top - sb + 0.006, zs - zm + 0.004), 0.007)
+    mc = [cyl((0, bore, zm), 0.0145, 0.3, 'z', 28)]
+    for k in range(4):
+        z = zm + 0.018 + k * 0.018
+        mc.append(box((0, bore, z), (W + 0.03, 0.012, 0.008), 0.002))
+        mc.append(box((0, top + 0.004, z), (0.024, 0.03, 0.008), 0.002))
+    B.add(boolean_bm(mb, mc), met)
+    B.add(lathe([(zm - 0.004, 0.0155), (zm + 0.004, 0.019), (zm + 0.008, 0.019)], 'z', 28, (0, bore, 0)), 'brass')
+    if kind == 'laser':   # lente accesa e alette di raffreddamento sul blocco di bocca
+        B.add(cyl((0, bore, zm + 0.006), 0.0135, 0.003, 'z', 24), 'glow')
+        for k in range(4):   # sfoghi del blocco di bocca accesi dentro
+            B.add(box((0, bore, zm + 0.018 + k * 0.018), (W - 0.002, 0.009, 0.006), 0.0), 'glow')
+        for k in range(3):   # anelli accesi attorno alla bocca
+            B.add(lathe([(zm - 0.006 - k * 0.006, 0.0195), (zm - 0.003 - k * 0.006, 0.0195)], 'z', 28, (0, bore, 0)), 'glow' if k % 2 == 0 else met)
+        for k in range(5):
+            B.add(box((0, top + 0.006, zm + 0.012 + k * 0.016), (W - 0.01, 0.012, 0.005), 0.001), met)
+    for s in (1, -1):
+        screws(B, [(s * (W / 2 + 0.003), sb + 0.006, zm + 0.02), (s * (W / 2 + 0.003), sb + 0.006, zm + 0.07)], 0.0032, s)
+    # ------------------------------------------------------------------ tubo del gas sotto, col gomito che risale alla bocca
+    gy_ = sb - 0.018
+    gt = [(0.0, gy_, zc + 0.04), (0.0, gy_, zm + 0.13), (0.0, gy_ + 0.002, zm + 0.105), (0.0, sb - 0.002, zm + 0.095)]
+    B.add(tube(gt, 0.008, segs=12), 'bare')
+    for z in (zs + 0.12, zs + 0.3):
+        B.add(box((0, (sb + gy_) / 2, z), (0.014, sb - gy_ + 0.004, 0.012), 0.002), met)            # staffe
+    B.add(cyl((0, gy_, zc + 0.04), 0.011, 0.02, 'z', 16, 0.002), met)
+    # ------------------------------------------------------------------ guardamano a lamelle (la mano sinistra)
+    hz0, hz1 = zc - 0.17, zc + 0.002
+    hy = gy_ - 0.012
+    B.add(P([(hz0, sb), (hz1, sb), (hz1, hy - 0.016), (hz0 + 0.02, hy - 0.02), (hz0, hy)], W - 0.008, 0.006, 3), paint)
+    for k in range(6):
+        B.add(box((0, hy - 0.022, hz0 + 0.03 + k * 0.024), (W - 0.004, 0.008, 0.01), 0.002), 'rubber')
+    for s in (1, -1):
+        for k in range(3):
+            B.add(box((s * (W / 2 - 0.003), hy - 0.002, hz0 + 0.05 + k * 0.045), (0.004, 0.006, 0.03), 0.001), met)
+    # ------------------------------------------------------------------ caricatore a scatola grande coi colpi in vista
+    mz = gz - 0.13
+    mw, ml, mh = (W - 0.01, 0.1, 0.085) if kind == 'sniper' else (W - 0.01, 0.12, 0.16)
+    if kind == 'laser':
+        # batteria da cambiare per sparare: innesto metallico, corpo rosso con le fasce d'acciaio, indicatore di carica
+        # acceso sui fianchi, fascia di pericolo, maniglia sotto per estrarla, morsetti e cavi di rame verso il castello
+        bw, bl, bh = mw - 0.004, 0.105, 0.15
+        B.add(box((0, rb - 0.006, mz), (mw + 0.01, 0.016, bl + 0.016), 0.003), met)                    # innesto
+        B.add(box((0, rb - 0.016 - bh / 2, mz), (bw, bh, bl), 0.01), paint)                             # corpo
+        for y in (rb - 0.03, rb - 0.016 - bh + 0.014):                                                  # fasce d'acciaio
+            B.add(box((0, y, mz), (bw + 0.004, 0.01, bl + 0.004), 0.003), met)
+        for s in (1, -1):
+            x = s * (bw / 2 + 0.0015)
+            B.add(box((x, rb - 0.016 - bh * 0.5, mz - 0.025), (0.003, bh * 0.62, 0.02), 0.001), bar)   # cornice
+            for k in range(5):                                                                        # tacche di carica
+                B.add(box((s * (bw / 2 + 0.0026), rb - 0.04 - k * 0.014, mz - 0.025), (0.0012, 0.01, 0.014), 0.0), 'glow')
+            B.add(box((x, rb - 0.016 - bh + 0.03, mz + 0.012), (0.0016, 0.012, bl * 0.55), 0.0005), 'hazard')
+            B.add(box((s * (bw / 2 + 0.0012), rb - 0.05, mz + 0.026), (0.0016, 0.02, 0.03), 0.0005), 'brass')   # targhetta
+            screws(B, [(x, rb - 0.03, mz + z) for z in (-0.04, 0.04)], 0.0028, s)
+        # maniglia sotto
+        hy0 = rb - 0.016 - bh
+        for z in (mz - 0.03, mz + 0.03):
+            B.add(box((0, hy0 - 0.012, z), (0.016, 0.026, 0.01), 0.002), met)
+        B.add(box((0, hy0 - 0.026, mz), (0.022, 0.012, 0.074), 0.004), 'rubber')
+        # morsetti sopra e cavi di rame che entrano nel castello
+        for k, x in enumerate((-0.022, 0.022)):
+            B.add(cyl((x, rb - 0.001, mz + 0.03), 0.006, 0.01, 'y', 14), 'brass')
+            pts = [(x * 1.7, rb - 0.03, mz + bl / 2 + 0.002), (x * 2.1, rb - 0.012, mz + bl / 2 + 0.03), (x * 1.7, rb + 0.006, gz - 0.06)]
+            B.add(tube(pts, 0.0045, segs=8), 'copper')
+    else:
+        mag = P([(mz - ml / 2, rb + 0.002), (mz + ml / 2, rb + 0.002), (mz + ml / 2 + 0.012, rb - mh), (mz - ml / 2 + 0.012, rb - mh)], mw, 0.006, 3)
+        mag = boolean_bm(mag, [box((s * mw / 2, rb - mh * 0.45, mz + 0.006), (0.006, mh * 0.55, ml * 0.55), 0.003) for s in (1, -1)])
+        B.add(mag, met)
+        for s in (1, -1):
+            B.add(box((s * (mw / 2 - 0.002), rb - mh * 0.45, mz + 0.006), (0.004, mh * 0.5, ml * 0.5), 0.002), bar)
+            B.add(box((s * (mw / 2 + 0.001), rb - mh * 0.84, mz + 0.01), (0.002, 0.012, ml * 0.7), 0.0005), 'hazard')
+            B.add(box((s * (mw / 2 + 0.0015), rb - mh * 0.2, mz + 0.005), (0.002, 0.008, 0.03), 0.0004), 'brass')   # targhetta
+        B.add(box((0, rb - mh - 0.004, mz + 0.012), (mw + 0.004, 0.01, ml + 0.004), 0.003), met)        # fondello
+    # proiettili esplosivi in cima, tra il caricatore e il castello
+    for k in (range(2) if kind != 'laser' else ()):
+        x = (k - 0.5) * 0.024
+        B.add(lathe([(mz - 0.032, 0.0), (mz - 0.026, 0.006), (mz - 0.01, 0.0105), (mz + 0.04, 0.0105), (mz + 0.04, 0.0)], 'z', 18,
+                    (x, rb + 0.006 - k * 0.006, 0)), 'brass')
+        B.add(lathe([(mz - 0.036, 0.0), (mz - 0.03, 0.005), (mz - 0.02, 0.0085)], 'z', 18, (x, rb + 0.006 - k * 0.006, 0)), paint)
+    # ------------------------------------------------------------------ impugnatura fasciata di cuoio, ponticello
+    grip(B, gz, gy, rb, 1.15, met, 0.3, None, False)
+    hgt = rb - (gy - 0.055 * 1.15)
+    for k in range(5):
+        y = rb - 0.012 - k * hgt / 5.5
+        z = gz + 0.3 * (rb - y) * 0.98
+        B.add(transform(box((0, 0, 0), (0.036, 0.008, 0.042), 0.003), Matrix.Translation((0, y, z + 0.004)) @ Matrix.Rotation(-0.29, 4, 'X')), 'leather')
+    trigger_guard(B, gz - 0.045, rb, 1.15, met)
+    # ------------------------------------------------------------------ calcio angolare a telaio
+    y0, y1 = top - 0.004, rb - 0.09
+    fr = boolean_bm(P([(zr - 0.004, y0), (zb - 0.02, y0 - 0.008), (zb, y0 - 0.016), (zb, y1), (zb - 0.03, y1 - 0.004), (gz + 0.075, rb - 0.016), (zr - 0.004, rb)], 0.054, 0.008, 2),
+                    [P([(zr + 0.02, y0 - 0.016), (zb - 0.032, y0 - 0.022), (zb - 0.032, y1 + 0.02), (gz + 0.1, rb - 0.022)], 0.06, 0.0, 1)])
+    B.add(fr, paint)
+    B.add(box((0, (y0 - 0.016 + y1) / 2, zb + 0.008), (0.06, y0 - y1 - 0.01, 0.018), 0.005), 'rubber')
+    for s in (1, -1):
+        screws(B, [(s * 0.02, y0 - 0.012, zr + 0.03), (s * 0.02, y1 + 0.01, zb - 0.04)], 0.003, s)
+    if kind == 'sniper':
+        B.add(box((0, y0 + 0.01, zr + 0.09), (0.056, 0.03, 0.14), 0.01), 'rubber')                  # appoggio guancia
+        bz = hz0 - 0.004
+        B.add(box((0, hy - 0.012, bz), (0.03, 0.014, 0.02), 0.002), met)                              # perno del bipiede
+        for s in (1, -1):                                                                             # gambe ripiegate in avanti
+            B.add(box((s * 0.016, hy - 0.016, bz - 0.11), (0.008, 0.01, 0.2), 0.002), 'bare')
+            B.add(box((s * 0.016, hy - 0.016, bz - 0.215), (0.012, 0.014, 0.014), 0.003), 'rubber')
+    if kind == 'ordo':
+        for s in (1, -1):
+            cross_pattee(B, s * (W / 2 + 0.0045), bore + 0.006, zc + 0.06, 0.021, 0.0012, 'blued')    # piastra del castello
+            cross_pattee(B, s * (mw / 2 + 0.0012), rb - mh * 0.45, mz + 0.006, 0.02, 0.0012, 'paint_w') # caricatore
+            cross_pattee(B, s * (W / 2 + 0.0026), top - 0.017, (zm + zs) / 2, 0.012, 0.0012, 'paint_w')    # blocco di bocca
+            for z in np.linspace(wz1 + 0.04, zc - 0.04, 3):                                          # croci piccole sulla piastra davanti
+                cross_pattee(B, s * (W / 2 + 0.0012), top - 0.016, z, 0.006, 0.0008, 'blued')
+        # croce teutonica appesa con la catenella sotto la carenatura, vicino alla bocca
+        cz_ = zs + 0.05
+        B.add(lathe([(cz_ - 0.005, 0.0), (cz_ - 0.005, 0.006), (cz_ + 0.005, 0.006), (cz_ + 0.005, 0.0)], 'z', 12, (0, sb - 0.002, 0)), 'bare')   # occhiello
+        ly = sb - 0.006
+        for k in range(5):                                                                           # maglie della catena
+            yk = ly - k * 0.011
+            ring = lathe([(-0.0016, 0.0052), (0.0016, 0.0052)], 'z', 12)
+            ring = boolean_bm(ring, [cyl((0, 0, -0.01), 0.0032, 0.02, 'z', 12)])
+            ring = transform(ring, Matrix.Rotation(math.pi / 2, 4, 'X') if k % 2 == 0 else Matrix.Rotation(math.pi / 2, 4, 'Y') @ Matrix.Rotation(math.pi / 2, 4, 'X'))
+            B.add(translate(ring, (0, yk, cz_)), 'bare')
+        cy_ = ly - 5 * 0.011 - 0.03
+        cross_pattee(B, 0.0, cy_, cz_, 0.034, 0.006, 'bare')                                       # croce d'acciaio
+        for s in (1, -1):
+            cross_pattee(B, s * 0.0032, cy_, cz_, 0.027, 0.0008, 'blued')                            # croce nera incassata
+    B.grip_r = (0.0, gy, gz)
+    B.grip_l = (0.0, hy - 0.01, (hz0 + hz1) / 2)
+    B.muzzle = (0.0, bore, zm - 0.004)
+    if kind == 'laser':
+        B.muzzle = (0.0, bore, zm - 0.02)
+        SC = 1.12
+        c = Vector(B.grip_r)
+        M = Matrix.Translation(c) @ Matrix.Diagonal((SC, SC, SC, 1.0)) @ Matrix.Translation(-c)
+        for bm_, _, _ in B.parts: transform(bm_, M)
+        for bm_ in B.glow: transform(bm_, M)
+        B.muzzle = tuple(M @ Vector(B.muzzle))
+        B.grip_l = tuple(M @ Vector(B.grip_l))
+
+
+def heavy_mg_vanguard(B, lay, st, rng, ultra=False):
+    """Mitragliatrice a Proiettili Pesanti (Vanguard). Lo stesso stile del Fucile a Proiettili Pesanti in versione
+    ultra pesante, con idee generali dalle mitragliatrici pesanti: castello enorme con le piastre rosse rivettate e il
+    mozzo, maniglia di trasporto a telaio sopra; manicotto di raffreddamento tondo e scanalato attorno alla canna, con le
+    fasce e il tappo; rompifiamma conico forato in fondo; cassetta delle munizioni grande sotto con la finestra dei
+    proiettili e il nastro che entra nel castello; bipiede ripiegato sotto il manicotto; impugnatura fasciata di cuoio
+    e calcio angolare a telaio. Acciaio canna di fucile, vernice della Vanguardia, ottone.
+    ultra=True (Mitragliatrice Ultrapesante): ancora piu' grossa, si impugna da sopra (presa all'anca): due maniglie
+    sul dorso, quella dietro col grilletto a leva e quella davanti sul manicotto; niente impugnatura sotto ne' calcio,
+    dietro c'e' la piastra di rinculo imbottita; cassetta delle munizioni doppia col nastro che penzola."""
+    B.bore = bore = 0.036                       # fisso
+    gz, gy = 0.12, -0.11
+    zm = -0.82 if not ultra else -1.0
+    zb = gz + 0.26
+    met, paint, bar = 'gunmetal', 'paint_v', 'blued'
+    W = 0.11 if not ultra else 0.135
+    top, bot = (bore + 0.08, bore - 0.06) if not ultra else (bore + 0.095, bore - 0.075)
+    zr = gz + 0.055
+    zc = gz - 0.26 if not ultra else gz - 0.32  # davanti del castello
+    rb = bot - 0.01
+    # ------------------------------------------------------------------ castello enorme
+    rec = P([(zc, rb), (zc, top - 0.012), (zc + 0.012, top), (zr - 0.035, top), (zr, top - 0.02), (zr, rb + 0.015), (zr - 0.025, rb)], W, 0.006, 3)
+    cuts = [box((W / 2, bore + 0.02, gz - 0.09), (0.016, 0.028, 0.09), 0.003)]                     # finestra d'espulsione
+    for s in (1, -1):
+        for k in range(4):
+            cuts.append(box((s * W / 2, bore + 0.012, zr - 0.035 - k * 0.014), (0.01, 0.04, 0.006), 0.002))
+        cuts.append(box((s * W / 2, top - 0.016, (zc + gz) / 2 - 0.04), (0.008, 0.008, 0.16), 0.002))   # scanalatura alta
+    B.add(boolean_bm(rec, cuts), met)
+    B.add(box((W / 2 - 0.005, bore + 0.02, gz - 0.09), (0.008, 0.025, 0.086), 0.001), 'bare')
+    B.add(box((W / 2 + 0.007, bore + 0.006, gz - 0.04), (0.014, 0.012, 0.022), 0.002), 'bare')      # leva d'armamento
+    for s in (1, -1):
+        x = s * (W / 2 + 0.0025)
+        B.add(box((x, bore + 0.004, zc + 0.1), (0.005, 0.07, 0.15), 0.002), paint)                  # piastra rossa
+        screws(B, [(s * (W / 2 + 0.005), y, z) for y in (bore + 0.034, bore - 0.026) for z in (zc + 0.035, zc + 0.165)], 0.004, s)
+        B.add(cyl((x, bore - 0.004, zr - 0.1), 0.018, 0.005, 'x', 28, 0.001), met)                 # mozzo tondo
+        B.add(cyl((s * (W / 2 + 0.005), bore - 0.004, zr - 0.1), 0.008, 0.004, 'x', 18), 'bare')
+        B.add(box((s * (W / 2 + 0.0055), top - 0.012, zc + 0.1), (0.002, 0.012, 0.08), 0.0005), 'brass')   # targhetta
+    # maniglia di trasporto a telaio
+    hz0, hz1 = zc + 0.04, gz - 0.05
+    if ultra:
+        hz0, hz1 = zc + 0.06, zc + 0.2              # niente maniglia di trasporto: ci sono le due maniglie di presa
+    hp = [(hz0 - 0.02, top), (hz0, top + 0.06), (hz1, top + 0.06), (hz1 + 0.02, top)]
+    hi = [(hz0 + 0.004, top - 0.01), (hz0 + 0.012, top + 0.046), (hz1 - 0.012, top + 0.046), (hz1 - 0.004, top - 0.01)]
+    if not ultra:
+        B.add(boolean_bm(P(hp, 0.03, 0.004, 2), [P(hi, 0.06, 0.0, 1)]), met)
+        B.add(lathe([(hz0 + 0.02, 0.0), (hz0 + 0.02, 0.0125), (hz1 - 0.02, 0.0125), (hz1 - 0.02, 0.0)], 'z', 20, (0, top + 0.053, 0)), 'rubber')
+    B.add(box((0, top + 0.012, zr - 0.035), (0.034, 0.024, 0.018), 0.002), met)                     # tacca
+    # ------------------------------------------------------------------ manicotto di raffreddamento scanalato
+    jr = 0.052 if not ultra else 0.066
+    jz0, jz1 = zm + 0.1, zc + 0.002
+    B.add(lathe([(jz0, 0.0), (jz0, jr * 0.85), (jz0 + 0.012, jr), (jz1, jr), (jz1, 0.0)], 'z', 40, (0, bore, 0)), met)
+    for k in range(16):                                                                              # scanalature
+        a = k * 2 * math.pi / 16
+        B.add(transform(box((0, 0, 0), (0.006, 0.006, jz1 - jz0 - 0.05), 0.0015),
+                        Matrix.Translation((math.cos(a) * jr, bore + math.sin(a) * jr, (jz0 + jz1) / 2 + 0.01)) @ Matrix.Rotation(a, 4, 'Z')), met)
+    for z in (jz0 + 0.012, (jz0 + jz1) / 2, jz1 - 0.03):                                             # fasce
+        B.add(lathe([(z - 0.01, jr + 0.005), (z + 0.01, jr + 0.005)], 'z', 40, (0, bore, 0)), bar)
+    B.add(cyl((jr * 0.6, bore + jr * 0.75, (jz0 + jz1) / 2 + 0.06), 0.008, 0.016, 'y', 14, 0.002), 'brass')   # tappo di riempimento
+    for s in (1, -1):                                                                                # targa rossa sul manicotto
+        B.add(box((s * (jr + 0.006), bore, jz1 - 0.12), (0.004, 0.03, 0.1), 0.002), paint)
+        screws(B, [(s * (jr + 0.008), bore, jz1 - 0.16), (s * (jr + 0.008), bore, jz1 - 0.08)], 0.003, s)
+    # rompifiamma conico forato
+    B.add(lathe([(zm, 0.034), (zm + 0.006, 0.037), (zm + 0.07, 0.027), (zm + 0.1, 0.027)], 'z', 32, (0, bore, 0)), met)
+    holes = []
+    for k in range(8):
+        a = k * math.pi / 4
+        holes.append(transform(box((0, 0, 0), (0.06, 0.007, 0.03), 0.002), Matrix.Translation((0, bore, zm + 0.04)) @ Matrix.Rotation(a, 4, 'Z')))
+    fh = boolean_bm(lathe([(zm + 0.012, 0.035), (zm + 0.066, 0.029)], 'z', 32, (0, bore, 0)), holes)
+    B.add(fh, bar)
+    B.add(lathe([(zm - 0.004, 0.026), (zm + 0.004, 0.03), (zm + 0.008, 0.03)], 'z', 28, (0, bore, 0)), 'brass')
+    B.add(lathe([(zm - 0.01, 0.0), (zm - 0.01, 0.02), (zm + 0.1, 0.02), (zm + 0.1, 0.0)], 'z', 24, (0, bore, 0)), bar)
+    B.add(box((0, bore + jr + 0.012, jz0 + 0.03), (0.008, 0.026, 0.012), 0.001), met)               # mirino
+    # bipiede ripiegato sotto il manicotto
+    bz = jz1 - 0.04
+    B.add(box((0, bore - jr - 0.012, bz), (0.04, 0.02, 0.03), 0.003), met)
+    for s in (1, -1):
+        B.add(box((s * 0.02, bore - jr - 0.018, bz - 0.15), (0.01, 0.012, 0.27), 0.002), 'bare')
+        B.add(box((s * 0.02, bore - jr - 0.018, bz - 0.29), (0.016, 0.018, 0.018), 0.004), 'rubber')
+    # ------------------------------------------------------------------ cassetta delle munizioni col nastro
+    mz = gz - 0.15
+    mw, ml, mh = (W + 0.004, 0.16, 0.17) if not ultra else (W + 0.01, 0.2, 0.2)
+    box_ = P([(mz - ml / 2, rb + 0.002), (mz + ml / 2, rb + 0.002), (mz + ml / 2, rb - mh + 0.02), (mz + ml / 2 - 0.02, rb - mh),
+              (mz - ml / 2 + 0.02, rb - mh), (mz - ml / 2, rb - mh + 0.02)], mw, 0.008, 3)
+    wcut = [box((s * mw / 2, rb - mh * 0.45, mz - 0.02), (0.01, mh * 0.6, 0.03), 0.004) for s in (1, -1)]
+    for k in range(4):
+        wcut.append(box((0, rb - mh - 0.002, mz - ml / 2 + 0.03 + k * 0.034), (mw + 0.02, 0.012, 0.012), 0.003))   # costole sotto
+    B.add(boolean_bm(box_, wcut), paint)
+    for s in (1, -1):
+        for k in range(4):                                                                           # proiettili in vista
+            y = rb - 0.035 - k * 0.026
+            B.add(lathe([(-0.012, 0.0), (-0.012, 0.011), (0.012, 0.011), (0.012, 0.0)], 'x', 18, (s * (mw / 2 - 0.006), y, mz - 0.02)), 'brass')
+        B.add(box((s * (mw / 2 + 0.001), rb - mh + 0.03, mz + 0.03), (0.002, 0.014, 0.08), 0.0005), 'hazard')
+        B.add(box((s * (mw / 2 + 0.0015), rb - 0.04, mz + 0.045), (0.002, 0.02, 0.04), 0.0005), 'brass')
+        screws(B, [(s * (mw / 2 + 0.002), y, z) for y in (rb - 0.015, rb - mh + 0.015) for z in (mz - ml / 2 + 0.015, mz + ml / 2 - 0.015)], 0.0035, s)
+    # nastro: maglie con le cartucce che salgono nel castello
+    for k in range(6):
+        t = k / 5.0
+        z = mz + ml / 2 - 0.01 + 0.04 * math.sin(math.pi * t * 0.9)
+        y = rb - 0.01 + t * 0.03
+        B.add(box((0, y, z - 0.016 + t * 0.03), (0.07, 0.006, 0.01), 0.001), bar)
+        B.add(lathe([(-0.03, 0.0), (-0.028, 0.008), (0.03, 0.008), (0.03, 0.0)], 'x', 14, (0, y + 0.006, z - 0.016 + t * 0.03)), 'brass')
+    # ------------------------------------------------------------------ impugnatura e calcio
+    if not ultra:
+        grip(B, gz, gy, rb, 1.2, met, 0.3, None, False)
+        hgt = rb - (gy - 0.055 * 1.2)
+        for k in range(5):
+            y = rb - 0.012 - k * hgt / 5.5
+            z = gz + 0.3 * (rb - y) * 0.98
+            B.add(transform(box((0, 0, 0), (0.038, 0.008, 0.044), 0.003), Matrix.Translation((0, y, z + 0.004)) @ Matrix.Rotation(-0.29, 4, 'X')), 'leather')
+        trigger_guard(B, gz - 0.045, rb, 1.2, met)
+        y0, y1 = top - 0.006, rb - 0.09
+        fr = boolean_bm(P([(zr - 0.004, y0), (zb - 0.02, y0 - 0.01), (zb, y0 - 0.02), (zb, y1), (zb - 0.03, y1 - 0.004), (gz + 0.08, rb - 0.016), (zr - 0.004, rb)], 0.064, 0.008, 2),
+                        [P([(zr + 0.022, y0 - 0.02), (zb - 0.034, y0 - 0.026), (zb - 0.034, y1 + 0.022), (gz + 0.105, rb - 0.022)], 0.08, 0.0, 1)])
+        B.add(fr, paint)
+        B.add(box((0, (y0 - 0.02 + y1) / 2, zb + 0.009), (0.07, y0 - y1 - 0.012, 0.02), 0.006), 'rubber')
+        for s in (1, -1):
+            screws(B, [(s * 0.024, y0 - 0.014, zr + 0.03), (s * 0.024, y1 + 0.012, zb - 0.04)], 0.0035, s)
+    else:
+        # piastra di rinculo imbottita dietro
+        B.add(box((0, (top + rb) / 2, zr + 0.012), (W - 0.01, top - rb - 0.01, 0.024), 0.006), met)
+        B.add(box((0, (top + rb) / 2, zr + 0.032), (W - 0.03, top - rb - 0.04, 0.02), 0.008), 'rubber')
+        # maniglia di presa dietro, col grilletto a leva sotto il tubo
+        def top_handle(z0, z1, ybase, h, r=0.014):
+            for z in (z0, z1):
+                B.add(P([(z - 0.014, ybase), (z - 0.008, ybase + h), (z + 0.008, ybase + h), (z + 0.014, ybase)], 0.026, 0.004, 2), met)
+            B.add(lathe([(z0, 0.0), (z0, r), (z1, r), (z1, 0.0)], 'z', 20, (0, ybase + h + 0.004, 0)), met)
+            B.add(lathe([(z0 + 0.012, r + 0.003), (z1 - 0.012, r + 0.003)], 'z', 20, (0, ybase + h + 0.004, 0)), 'rubber')
+            for k in range(4):
+                z = z0 + 0.02 + k * (z1 - z0 - 0.04) / 3
+                B.add(lathe([(z - 0.003, r + 0.0045), (z + 0.003, r + 0.0045)], 'z', 20, (0, ybase + h + 0.004, 0)), 'leather')
+            return ybase + h + 0.004
+        rz0, rz1 = zr - 0.15, zr - 0.02
+        yh = top_handle(rz0, rz1, top, 0.07)
+        B.add(transform(box((0, 0, 0), (0.01, 0.03, 0.012), 0.002), Matrix.Translation((0, yh - 0.03, (rz0 + rz1) / 2)) @ Matrix.Rotation(math.radians(12), 4, 'X')), 'bare')   # grilletto a leva
+        B.add(box((0, yh - 0.044, (rz0 + rz1) / 2), (0.016, 0.006, 0.05), 0.002), met)
+        # maniglia davanti sul manicotto
+        fz0, fz1 = zc - 0.2, zc - 0.07
+        yf = top_handle(fz0, fz1, bore + jr, 0.06)
+        for z in (fz0, fz1):
+            B.add(lathe([(z - 0.016, jr + 0.006), (z + 0.016, jr + 0.006)], 'z', 40, (0, bore, 0)), bar)   # collari
+        # nastro di cartucce che penzola dalla cassetta
+        for k in range(9):
+            t = k / 8.0
+            z = mz - ml / 2 - 0.01 - 0.05 * math.sin(math.pi * t)
+            y = rb - mh * (0.2 + 0.9 * t)
+            B.add(box((0, y, z), (0.08, 0.007, 0.014), 0.001), bar)
+            B.add(lathe([(-0.034, 0.0), (-0.032, 0.009), (0.034, 0.009), (0.034, 0.0)], 'x', 14, (0, y, z - 0.004)), 'brass')
+        B.grip_r = (0.0, yh, (rz0 + rz1) / 2)
+        B.grip_l = (0.0, yf, (fz0 + fz1) / 2)
+    if not ultra:
+        B.grip_r = (0.0, gy, gz)
+        B.grip_l = (0.0, bore - jr - 0.004, jz1 - 0.09)  # la sinistra sotto il manicotto
+    B.muzzle = (0.0, bore, zm - 0.012)
+
+
+def scrap_pistol(B, lay, st, rng):
+    """Pistola di Scarto del Condannato (Meatshield). La Pistola da Fanteria rifatta coi rottami, con idee generali
+    dalle pistole improvvisate: corpo a lamiere sovrapposte e storte, imbullonate agli angoli; canna in un blocco
+    squadrato col foro grande; molla di ritorno scoperta sul dorso tra due bulloni; pezza di stoffa e nastro legati
+    attorno; ponticello di tondino piegato e grilletto di lamiera; impugnatura di due assi di legno con la fascetta
+    di ferro e il caricatore da 5 che sporge sotto. Deve sembrare un'arma che si inceppa."""
+    B.bore = bore = 0.02                         # fisso
+    gz, gy = 0.045, -0.06
+    zm = -0.15
+    zr = gz + 0.035
+    top, bot = bore + 0.022, bore - 0.022
+    W = 0.032
+    # lamiere sovrapposte (leggermente storte)
+    B.add(transform(P([(zm + 0.04, bot), (zm + 0.04, top - 0.004), (zr - 0.01, top), (zr, top - 0.008), (zr, bot + 0.004), (zr - 0.008, bot)], W, 0.002, 1),
+                    Matrix.Rotation(math.radians(1.5), 4, 'X')), 'scrap')
+    for s in (1, -1):   # piastre di rinforzo storte sui fianchi
+        B.add(transform(box((s * (W / 2 + 0.0015), bore + 0.004, gz - 0.06), (0.003, 0.026, 0.06), 0.001),
+                        Matrix.Translation((0, 0, 0)) @ Matrix.Rotation(math.radians(s * 2.5), 4, 'Y')), 'scrap_red')
+        B.add(box((s * (W / 2 + 0.002), bore - 0.012, zr - 0.03), (0.003, 0.012, 0.03), 0.001), 'steel')
+        screws(B, [(s * (W / 2 + 0.003), y, z) for y in (top - 0.006, bot + 0.006) for z in (zm + 0.05, gz - 0.09, zr - 0.012)], 0.0025, s)
+    # blocco della canna squadrato col foro grande
+    mb = box((0, bore, zm + 0.022), (W + 0.004, top - bot + 0.002, 0.044), 0.002)
+    B.add(boolean_bm(mb, [cyl((0, bore, zm), 0.008, 0.06, 'z', 16)]), 'steel')
+    B.add(lathe([(zm + 0.002, 0.0078), (zr - 0.02, 0.0078)], 'z', 14, (0, bore, 0)), 'scrap')
+    # bulloni grossi in cima agli angoli e molla scoperta sul dorso
+    for z in (zm + 0.03, zr - 0.012):
+        B.add(cyl((0, top + 0.006, z), 0.0055, 0.01, 'y', 6, 0.0006), 'steel')
+    sp0, sp1 = gz - 0.07, gz - 0.005
+    for k in range(9):   # spire della molla
+        z = sp0 + k * (sp1 - sp0) / 8
+        B.add(lathe([(z - 0.0012, 0.0062), (z + 0.0012, 0.0062)], 'z', 12, (0, top + 0.008, 0)), 'bare')
+    for z in (sp0 - 0.004, sp1 + 0.004):
+        B.add(box((0, top + 0.006, z), (0.01, 0.014, 0.004), 0.0008), 'steel')
+    B.add(box((0, top + 0.004, sp1 + 0.02), (0.014, 0.012, 0.02), 0.002), 'scrap')   # tacca saldata storta
+    # pezza di stoffa legata attorno al davanti e giri di nastro
+    B.add(transform(box((0, 0, 0), (W + 0.008, 0.03, 0.026), 0.004), Matrix.Translation((0, bore - 0.004, zm + 0.065)) @ Matrix.Rotation(math.radians(8), 4, 'Z')), 'cloth')
+    for z in (zm + 0.056, zm + 0.074):
+        B.add(box((0, bore - 0.004, z), (W + 0.011, 0.034, 0.004), 0.001), 'rubber')
+    # ponticello di tondino piegato e grilletto di lamiera
+    tg = [(0, bot, gz - 0.07), (0, bot - 0.022, gz - 0.068), (0, bot - 0.028, gz - 0.05), (0, bot - 0.026, gz - 0.018), (0, bot - 0.004, gz - 0.012)]
+    B.add(tube(tg, 0.0022, segs=8), 'bare')
+    B.add(transform(box((0, 0, 0), (0.004, 0.018, 0.006), 0.001), Matrix.Translation((0, bot - 0.01, gz - 0.04)) @ Matrix.Rotation(math.radians(15), 4, 'X')), 'scrap')
+    # impugnatura: due assi di legno inclinate con la fascetta di ferro, caricatore che sporge
+    ga = math.radians(16)
+    gh = 0.085
+    def gp(u, v): return (gz + v + math.sin(ga) * u, bot - math.cos(ga) * u)
+    for s in (1, -1):
+        pts = [gp(0, -0.014), gp(gh, -0.018), gp(gh + 0.004, 0.022), gp(0, 0.026)]
+        B.add(P(pts, 0.012, 0.002, 1, s * 0.009), 'wood')
+        for k in range(3):   # chiodi nelle assi
+            c = gp(0.02 + k * 0.028, 0.004)
+            B.add(cyl((s * 0.0155, c[1], c[0]), 0.0018, 0.002, 'x', 8), 'steel')
+    B.add(P([gp(0, -0.01), gp(gh - 0.002, -0.014), gp(gh, 0.016), gp(0, 0.02)], 0.01, 0.001, 1), 'scrap')   # anima di lamiera
+    fz, fy = gp(gh * 0.55, 0.004)
+    B.add(transform(box((0, 0, 0), (0.032, 0.012, 0.046), 0.001), Matrix.Translation((0, fy, fz)) @ Matrix.Rotation(-ga, 4, 'X')), 'steel')   # fascetta
+    mz_, my_ = gp(gh + 0.012, 0.004)
+    B.add(transform(box((0, 0, 0), (0.016, 0.024, 0.03), 0.001), Matrix.Translation((0, my_, mz_)) @ Matrix.Rotation(-ga, 4, 'X')), 'scrap_red')   # caricatore da 5
+    B.add(transform(box((0, 0, 0), (0.02, 0.005, 0.034), 0.001), Matrix.Translation((0, my_ - 0.013, mz_)) @ Matrix.Rotation(-ga, 4, 'X')), 'steel')
+    B.grip_r = (0.0, bot - 0.035, gp(0.035, 0.004)[0])
+    B.muzzle = (0.0, bore, zm - 0.002)
+
+
+def lead_pipe(B, lay, st, rng):
+    """Tubo di Piombo del Condannato (Meatshield). Un pezzo di tubo dell'acqua: grigio opaco, ammaccato, con il gomito
+    filettato in cima che fa da testa, un raccordo a manicotto a meta' e l'impugnatura fasciata di stracci e nastro."""
+    r = 0.016
+    z0, z1 = 0.13, -0.34                         # fondo / punta (la punta verso -Z)
+    B.add(lathe([(z1 + 0.05, r), (z0, r)], 'z', 18), 'bare')
+    B.add(boolean_bm(lathe([(z0 - 0.002, r * 0.98), (z0 + 0.004, r * 0.98)], 'z', 18), [cyl((0, 0, z0), r * 0.7, 0.02, 'z', 14)]), 'steel')   # bocca aperta del tubo
+    # ammaccature
+    for z in (-0.08, -0.2):
+        B.add(transform(box((0, 0, 0), (r * 0.5, 0.004, 0.02), 0.002), Matrix.Translation((r * 0.9, 0.0, z)) @ Matrix.Rotation(0.3, 4, 'Z')), 'scrap')
+    # raccordo a manicotto con i filetti
+    B.add(lathe([(-0.13, r + 0.005), (-0.09, r + 0.005)], 'z', 8), 'steel')
+    for z in np.arange(-0.135, -0.085, 0.006):
+        B.add(lathe([(z, r + 0.0015), (z + 0.002, r + 0.0015)], 'z', 18), 'bare')
+    # gomito in cima: testa pesante
+    B.add(lathe([(z1 + 0.06, r + 0.006), (z1 + 0.02, r + 0.006)], 'z', 8), 'steel')
+    el = [(0.0, 0.0, z1 + 0.03), (0.0, 0.0, z1 + 0.005), (0.0, 0.012, z1 - 0.012), (0.0, 0.04, z1 - 0.02)]
+    B.add(tube(el, r + 0.002, segs=16), 'steel')
+    B.add(lathe([(-0.003, r + 0.005), (0.008, r + 0.005)], 'y', 8, (0, 0.04, z1 - 0.02)), 'steel')
+    # impugnatura di stracci e nastro
+    B.add(lathe([(0.02, r + 0.004), (0.125, r + 0.004)], 'z', 16), 'cloth')
+    for z in (0.025, 0.06, 0.095, 0.12):
+        B.add(lathe([(z - 0.004, r + 0.0055), (z + 0.004, r + 0.0055)], 'z', 16), 'rubber')
+    B.grip_r = (0.0, 0.0, 0.08)
+    B.muzzle = (0.0, 0.0, z1 - 0.03)
+
+
+def scrap_rifle(B, lay, st, rng):
+    """Fucile di Scarto del Condannato (Meatshield, l'ultimo sbloccabile). Fucile a otturatore girevole-scorrevole
+    di idee generali dei vecchi fucili militari a ripetizione, rifatto coi pezzi di scarto e di ricambio: canna di
+    tubo lunga con le fascette di filo e un mirino saldato storto; castello tondo con l'otturatore scoperto e la
+    leva piegata in giu' a destra (parte mobile: arretra e torna avanti fra un colpo e l'altro); caricatore da 3
+    che sporge poco sotto; calcio e astina di assi di legno spaiate inchiodate, con una lamiera rossa di
+    ricambio, stracci e nastro; cinghia di corda."""
+    B.bore = bore = 0.03                         # fisso
+    gz, gy = 0.12, -0.075
+    zm = -0.78
+    zr = gz - 0.02                               # fondo del castello
+    zc = gz - 0.2                                # davanti del castello
+    # canna di tubo con le fascette e il mirino saldato
+    B.add(lathe([(zm, 0.0105), (zc - 0.01, 0.0105), (zc, 0.013)], 'z', 18, (0, bore, 0)), 'scrap')
+    B.add(boolean_bm(lathe([(zm - 0.004, 0.012), (zm + 0.012, 0.012)], 'z', 18, (0, bore, 0)), [cyl((0, bore, zm - 0.01), 0.006, 0.04, 'z', 12)]), 'steel')
+    B.add(transform(box((0, 0, 0), (0.004, 0.02, 0.008), 0.001), Matrix.Translation((0.002, bore + 0.018, zm + 0.03)) @ Matrix.Rotation(math.radians(6), 4, 'Z')), 'steel')
+    for z in (zm + 0.12, zm + 0.3, zc - 0.12):                     # fascette di filo che tengono canna e astina
+        for k in range(3):
+            B.add(lathe([(z + k * 0.004 - 0.0012, 0.0135), (z + k * 0.004 + 0.0012, 0.0135)], 'z', 14, (0, bore - 0.004, 0)), 'bare')
+    # astina: asse di legno sotto la canna, piu' corta della canna, con una lamiera rossa di ricambio
+    af0, af1 = zm + 0.18, zc + 0.01
+    B.add(P([(af0, bore - 0.006), (af1, bore - 0.006), (af1, bore - 0.034), (af0 + 0.03, bore - 0.03), (af0, bore - 0.022)], 0.03, 0.003, 2), 'wood')
+    B.add(transform(box((0, 0, 0), (0.033, 0.02, 0.1), 0.001), Matrix.Translation((0, bore - 0.02, (af0 + af1) / 2 + 0.05)) @ Matrix.Rotation(math.radians(2), 4, 'X')), 'scrap_red')
+    B.add(box((0, bore - 0.02, af0 + 0.06), (0.034, 0.024, 0.03), 0.003), 'cloth')
+    # castello tondo con la finestra dell'otturatore
+    rec = lathe([(zc, 0.0175), (zr, 0.0175), (zr + 0.006, 0.014)], 'z', 22, (0, bore, 0))
+    rec = boolean_bm(rec, [box((0.012, bore + 0.008, (zc + zr) / 2 + 0.02), (0.02, 0.016, 0.1), 0.002)])
+    B.add(rec, 'steel')
+    for s in (1, -1):
+        screws(B, [(s * 0.0175, bore, zc + 0.02), (s * 0.0175, bore, zr - 0.02)], 0.0024, s)
+    # caricatore corto da 3 colpi sotto il castello
+    B.add(P([(zc + 0.03, bore - 0.014), (zc + 0.1, bore - 0.014), (zc + 0.098, bore - 0.05), (zc + 0.036, bore - 0.05)], 0.026, 0.002, 1), 'scrap')
+    B.add(box((0, bore - 0.052, zc + 0.067), (0.03, 0.005, 0.066), 0.001), 'steel')
+    # otturatore scoperto con la leva piegata in giu' a destra: PARTE MOBILE
+    B.action = True
+    B.action_travel = 0.075
+    bz = zr - 0.045
+    B.add(lathe([(bz - 0.055, 0.0095), (bz + 0.03, 0.0095), (bz + 0.034, 0.007)], 'z', 16, (0, bore + 0.004, 0)), 'bare')
+    hd = [(0.0, bore + 0.004, bz + 0.012), (0.03, bore + 0.002, bz + 0.012), (0.042, bore - 0.014, bz + 0.016), (0.044, bore - 0.026, bz + 0.02)]
+    B.add(tube(hd, 0.0035, segs=10), 'bare')
+    B.add(lathe([(-0.008, 0.0), (-0.006, 0.0075), (0.006, 0.0075), (0.008, 0.0)], 'y', 14, (0.044, bore - 0.032, bz + 0.02)), 'wood')   # pomello
+    B.add(cyl((0, bore + 0.004, bz + 0.036), 0.006, 0.01, 'z', 12, 0.001), 'steel')                                                  # coda del percussore
+    B.action = False
+    # ponticello di tondino e grilletto
+    tg = [(0, bore - 0.017, gz - 0.07), (0, bore - 0.045, gz - 0.066), (0, bore - 0.05, gz - 0.04), (0, bore - 0.045, gz - 0.012), (0, bore - 0.017, gz - 0.01)]
+    B.add(tube(tg, 0.0025, segs=8), 'bare')
+    B.add(transform(box((0, 0, 0), (0.004, 0.022, 0.006), 0.001), Matrix.Translation((0, bore - 0.03, gz - 0.035)) @ Matrix.Rotation(math.radians(14), 4, 'X')), 'steel')
+    # calcio: tre assi spaiate inchiodate, collo stretto, calciolo di gomma vecchia
+    zb = gz + 0.36
+    stock = [(zr - 0.03, bore - 0.012), (zr + 0.02, bore - 0.002), (zb - 0.01, bore - 0.01), (zb, bore - 0.02), (zb, bore - 0.12), (zb - 0.02, bore - 0.125),
+             (gz + 0.06, bore - 0.06), (gz + 0.01, bore - 0.06), (gz - 0.02, bore - 0.03), (zr - 0.06, bore - 0.03)]
+    B.add(P(stock, 0.034, 0.004, 2), 'wood')
+    for s in (1, -1):   # assi di legno diverse inchiodate sui fianchi
+        B.add(P([(gz + 0.08, bore - 0.02), (zb - 0.02, bore - 0.024), (zb - 0.02, bore - 0.07), (gz + 0.1, bore - 0.055)], 0.006, 0.0015, 1, s * 0.019), 'wood_dark' if s > 0 else 'wood')
+        for z in (gz + 0.11, zb - 0.05):
+            for y in (bore - 0.03, bore - 0.055):
+                B.add(cyl((s * 0.0225, y, z), 0.0018, 0.002, 'x', 8), 'steel')
+    B.add(box((0, bore - 0.068, zb + 0.006), (0.036, 0.1, 0.012), 0.004), 'rubber')
+    B.add(box((0, bore - 0.045, gz + 0.04), (0.04, 0.03, 0.012), 0.002), 'cloth')                   # stracci al collo del calcio
+    for z in (gz + 0.034, gz + 0.046):
+        B.add(box((0, bore - 0.045, z), (0.042, 0.034, 0.003), 0.001), 'rubber')
+    # cinghia di corda
+    rope = [(-0.02, bore - 0.03, zm + 0.3), (-0.024, bore - 0.09, zm + 0.5), (-0.024, bore - 0.12, gz - 0.1), (-0.022, bore - 0.11, gz + 0.2), (-0.02, bore - 0.08, zb - 0.06)]
+    B.add(tube(smooth_path(rope, 6) if 'smooth_path' in globals() else rope, 0.003, segs=6), 'cloth')
+    B.grip_r = (0.0, bore - 0.06, gz + 0.02)
+    B.grip_l = (0.0, bore - 0.03, (af0 + af1) / 2)
+    B.muzzle = (0.0, bore, zm - 0.006)

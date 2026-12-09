@@ -1,0 +1,163 @@
+{
+  "id": "sciame_uncini",
+  "look_type": "claws",
+  "damage_types": {
+    "slash": 70,
+    "pierce": 30
+  },
+  "displayName": "Uncini",
+  "comment": "Le due zampe anteriori a uncino. Arrivano piu' lontano delle mandibole e alle spalle squarciano (x2,5).",
+  "faction": "Sciame",
+  "manufacturer": "sciame",
+  "allowed_units": [
+    "sciame_sciamante"
+  ],
+  "is_melee": true,
+  "hand_type": "OneHanded",
+  "slot_type": "Melee",
+  "weight_kg": 0.0,
+  "point_cost": 0,
+  "base_damage": 11.0,
+  "melee_reach": 1.35,
+  "backstab_multiplier": 2.5,
+  "default_melee_type": "Light",
+  "weapon_scale": [
+    0.0,
+    0.0,
+    0.0
+  ],
+  "hold_offset": [
+    0.0,
+    0.0,
+    0.0
+  ],
+  "primary_color": [
+    0.42,
+    0.12,
+    0.6,
+    1.0
+  ],
+  "moveset": {
+    "entry_node": "normal_1",
+    "nodes": {
+      "heavy_1": {
+        "damage_multiplier": 1.6,
+        "stamina_cost": 11.3,
+        "timings": {
+          "windup": 0.149,
+          "active": 0.099,
+          "recovery": 0.149
+        },
+        "combo_window": {
+          "start": 0.099,
+          "end": 0.29
+        },
+        "transitions": {
+          "F_CLICK": "normal_1",
+          "LMB": "normal_1",
+          "C": "low_1"
+        }
+      },
+      "normal_1": {
+        "damage_multiplier": 1.0,
+        "stamina_cost": 5.7,
+        "timings": {
+          "windup": 0.067,
+          "active": 0.099,
+          "recovery": 0.116
+        },
+        "combo_window": {
+          "start": 0.067,
+          "end": 0.248
+        },
+        "transitions": {
+          "F_CLICK": "normal_2",
+          "LMB": "normal_2",
+          "F_HOLD": "heavy_1",
+          "RMB": "heavy_1",
+          "C": "low_1"
+        }
+      },
+      "normal_2": {
+        "damage_multiplier": 1.15,
+        "stamina_cost": 6.5,
+        "timings": {
+          "windup": 0.075,
+          "active": 0.108,
+          "recovery": 0.124
+        },
+        "combo_window": {
+          "start": 0.067,
+          "end": 0.265
+        },
+        "transitions": {
+          "F_CLICK": "normal_1",
+          "LMB": "normal_1",
+          "F_HOLD": "heavy_1",
+          "RMB": "heavy_1",
+          "C": "low_1"
+        }
+      },
+      "low_1": {
+        "damage_multiplier": 0.8,
+        "stamina_cost": 4.0,
+        "timings": {
+          "windup": 0.05,
+          "active": 0.083,
+          "recovery": 0.099
+        },
+        "combo_window": {
+          "start": 0.05,
+          "end": 0.207
+        },
+        "transitions": {
+          "C": "low_2",
+          "F_CLICK": "normal_1",
+          "LMB": "normal_1",
+          "F_HOLD": "heavy_1",
+          "RMB": "heavy_1"
+        }
+      },
+      "low_2": {
+        "damage_multiplier": 0.85,
+        "stamina_cost": 4.5,
+        "timings": {
+          "windup": 0.05,
+          "active": 0.083,
+          "recovery": 0.099
+        },
+        "combo_window": {
+          "start": 0.05,
+          "end": 0.207
+        },
+        "transitions": {
+          "C": "low_3",
+          "F_CLICK": "normal_1",
+          "LMB": "normal_1",
+          "F_HOLD": "heavy_1",
+          "RMB": "heavy_1"
+        }
+      },
+      "low_3": {
+        "damage_multiplier": 1.05,
+        "stamina_cost": 5.3,
+        "timings": {
+          "windup": 0.058,
+          "active": 0.099,
+          "recovery": 0.116
+        },
+        "combo_window": {
+          "start": 0.058,
+          "end": 0.232
+        },
+        "transitions": {
+          "C": "low_1",
+          "F_CLICK": "normal_1",
+          "LMB": "normal_1",
+          "F_HOLD": "heavy_1",
+          "RMB": "heavy_1"
+        }
+      }
+    }
+  }
+}

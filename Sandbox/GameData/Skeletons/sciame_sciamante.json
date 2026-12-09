@@ -1,0 +1,64 @@
+{
+ "id": "sciame_sciamante",
+ "race": "sciame",
+ "comment": "Sciame, sciamante: hitbox del modello d'autore (Tools/ModelForge/sciame/build.py). I blocchi seguono le ossa (CreatureRig.h), le zampe non sono bersagli.",
+ "blocks": [
+  {
+   "name": "Torso",
+   "parentIndex": -1,
+   "offset": [
+    0.0,
+    0.3,
+    -0.02
+   ],
+   "pivotOffset": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    0.3,
+    0.2,
+    0.36
+   ]
+  },
+  {
+   "name": "Abdomen",
+   "parentIndex": -1,
+   "offset": [
+    0.0,
+    0.38,
+    0.34
+   ],
+   "pivotOffset": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    0.34,
+    0.3,
+    0.48
+   ]
+  },
+  {
+   "name": "Head",
+   "parentIndex": -1,
+   "offset": [
+    0.0,
+    0.32,
+    -0.24
+   ],
+   "pivotOffset": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    0.24,
+    0.17,
+    0.24
+   ]
+  }
+ ]
+}

@@ -4,6 +4,7 @@
   "damage_types": {"slash": 80, "pierce": 20},
   "displayName": "Spada di Konrad von Eber",
   "faction": "Vanguard",
+  "manufacturer": "vanguard",
   "is_melee": true,
   "hand_type": "OneHanded",
   "slot_type": "Melee",

@@ -32,6 +32,28 @@
           "description": "Prigionieri condannati a vita, costretti a servire con il minimo indispensabile per ammazzare il nemico. In prima linea a fermare la carica di cavalcature, mostri, macchine e robot."
         },
         {
+          "id": "kg_meatshield_item_pike",
+          "item": "meatshield_pike",
+          "name": "Picca di Ferro Battuto",
+          "tier": 1,
+          "col": 0,
+          "row": 4,
+          "parent": "kg_meatshield",
+          "research_cost": 5000,
+          "purchase_cost": 8000
+        },
+        {
+          "id": "kg_meatshield_item_scrap_rifle",
+          "item": "meatshield_scrap_rifle",
+          "name": "Fucile di Scarto",
+          "tier": 1,
+          "col": 0,
+          "row": 5,
+          "parent": "kg_meatshield_item_pike",
+          "research_cost": 10000,
+          "purchase_cost": 15000
+        },
+        {
           "id": "kg_recruit",
           "unit": "kingship_recruit",
           "name": "Reclute",
@@ -302,7 +324,7 @@
         },
         {
           "id": "kg_levy_item_toothsword",
-          "name": "Spada a Denti Meccanici da Recluta",
+          "name": "Spada a Denti Meccanici Leggera",
           "tier": 2,
           "col": 2,
           "row": 6,
@@ -364,7 +386,7 @@
         {
           "id": "kg_footman_item_toothsword",
           "item": "footman_toothsword",
-          "name": "Spada a Denti Meccanici da Fante",
+          "name": "Spada a Denti Meccanici d'Ordinanza",
           "tier": 3,
           "col": 3,
           "row": 11,
@@ -514,6 +536,28 @@
           "parent": "kg_league_security",
           "research_cost": 25000,
           "purchase_cost": 45000
+        },
+        {
+          "id": "kg_league_security_item_heavy_pistol",
+          "item": "defender_heavy_round_pistol",
+          "name": "Pistola a Proiettili Pesanti",
+          "tier": 3,
+          "col": 3,
+          "row": 27,
+          "parent": "kg_league_security",
+          "research_cost": 30000,
+          "purchase_cost": 50000
+        },
+        {
+          "id": "kg_footman_item_revolver",
+          "item": "footman_revolver",
+          "name": "Revolver Standard",
+          "tier": 3,
+          "col": 3,
+          "row": 22,
+          "parent": "kg_footman",
+          "research_cost": 20000,
+          "purchase_cost": 35000
         },
         {
           "id": "kg_league_security_item_carapace_torso",
@@ -956,24 +1000,13 @@
           ]
         },
         {
-          "id": "va_candidate_item_shotgun",
-          "item": "candidate_shotgun",
-          "name": "Fucile a Pompa",
-          "tier": 1,
-          "col": 1,
-          "row": 10,
-          "parent": "va_candidate",
-          "research_cost": 8000,
-          "purchase_cost": 15000
-        },
-        {
           "id": "va_candidate_item_impulse_pistol",
           "item": "candidate_impulse_pistol",
           "name": "Pistola a Impulsi",
           "tier": 1,
           "col": 2,
           "row": 10,
-          "parent": "va_candidate_item_shotgun",
+          "parent": "va_candidate",
           "research_cost": 6000,
           "purchase_cost": 10000
         },
@@ -991,7 +1024,7 @@
         {
           "id": "va_explorer_item_sniper",
           "item": "explorer_sniper",
-          "name": "Fucile di Precisione",
+          "name": "Fucile di Precisione a Proiettili Pesanti",
           "tier": 2,
           "col": 2,
           "row": 12,
@@ -1046,7 +1079,7 @@
         {
           "id": "va_explorer_item_toothsword",
           "item": "explorer_toothsword",
-          "name": "Spada a Denti Meccanici da Esploratore",
+          "name": "Spada a Denti Meccanici Corta",
           "tier": 2,
           "col": 2,
           "row": 17,
@@ -1056,14 +1089,25 @@
         },
         {
           "id": "va_defender_item_heavy_round_mg",
-          "item": "defender_heavy_round_mg",
-          "name": "Mitragliatrice a Proiettili Pesanti Rinforzata",
+          "item": "explorer_heavy_round_mg",
+          "name": "Mitragliatrice a Proiettili Pesanti",
           "tier": 3,
           "col": 3,
           "row": 20,
           "parent": "va_defender",
           "research_cost": 35000,
           "purchase_cost": 70000
+        },
+        {
+          "id": "va_defender_item_ultra_heavy_round_mg",
+          "item": "defender_ultra_heavy_round_mg",
+          "name": "Mitragliatrice Ultrapesante a Proiettili Pesanti",
+          "tier": 4,
+          "col": 4,
+          "row": 20,
+          "parent": "va_defender_item_heavy_round_mg",
+          "research_cost": 50000,
+          "purchase_cost": 100000
         },
         {
           "id": "va_defender_item_piercing",
@@ -1678,7 +1722,7 @@
           "id": "va_konrad",
           "unit": "vanguard_konrad",
           "name": "Konrad (Landmeister)",
-          "tier": 6,
+          "tier": 7,
           "col": 4,
           "row": 1.5,
           "premium": true,
@@ -2712,6 +2756,137 @@
           ],
           "research_cost": 0,
           "purchase_cost": 0
+        }
+      ]
+    },
+    {
+      "id": "sciame",
+      "name": "THE INFESTATION",
+      "accent": [
+        0.62,
+        0.32,
+        0.85
+      ],
+      "nodes": [
+        {
+          "id": "sc_sciamante",
+          "unit": "sciame_sciamante",
+          "name": "Sciamanti",
+          "tier": 1,
+          "col": 0,
+          "row": 2,
+          "parent": "",
+          "research_cost": 0,
+          "purchase_cost": 8000,
+          "default_name": "Ssirk",
+          "color": [
+            0.45,
+            0.2,
+            0.62,
+            1.0
+          ],
+          "description": "Covata da mischia: pochi punti, tanti corpi"
+        },
+        {
+          "id": "sc_sciamante_item_uncini",
+          "item": "sciame_uncini",
+          "name": "Uncini",
+          "tier": 1,
+          "col": 1,
+          "row": 4,
+          "parent": "sc_sciamante",
+          "research_cost": 6000,
+          "purchase_cost": 9000
+        },
+        {
+          "id": "sc_artigliante",
+          "unit": "sciame_artigliante",
+          "name": "Artiglianti",
+          "tier": 2,
+          "col": 1,
+          "row": 2,
+          "parent": "sc_sciamante",
+          "research_cost": 12000,
+          "purchase_cost": 25000,
+          "default_name": "Krrav",
+          "color": [
+            0.45,
+            0.2,
+            0.62,
+            1.0
+          ],
+          "description": "Falci d'osso, primo nodo della covata"
+        },
+        {
+          "id": "sc_artigliante_item_seghettate",
+          "item": "sciame_falci_seghettate",
+          "name": "Falci Seghettate",
+          "tier": 2,
+          "col": 2,
+          "row": 4.5,
+          "parent": "sc_artigliante",
+          "research_cost": 12000,
+          "purchase_cost": 18000
+        },
+        {
+          "id": "sc_predone",
+          "unit": "sciame_predone",
+          "name": "Predoni",
+          "tier": 3,
+          "col": 2,
+          "row": 1,
+          "parent": "sc_artigliante",
+          "research_cost": 25000,
+          "purchase_cost": 55000,
+          "default_name": "Vharrok",
+          "color": [
+            0.45,
+            0.2,
+            0.62,
+            1.0
+          ],
+          "description": "Il primo bipede: ramo principale verso le elite"
+        },
+        {
+          "id": "sc_predone_item_lanciaspine",
+          "item": "sciame_lanciaspine",
+          "name": "Lanciaspine",
+          "tier": 3,
+          "col": 3,
+          "row": 0,
+          "parent": "sc_predone",
+          "research_cost": 20000,
+          "purchase_cost": 30000
+        },
+        {
+          "id": "sc_sputacido",
+          "unit": "sciame_sputacido",
+          "name": "Sputacidi",
+          "tier": 3,
+          "col": 2,
+          "row": 3,
+          "parent": "sc_artigliante",
+          "research_cost": 20000,
+          "purchase_cost": 40000,
+          "default_name": "Gholl",
+          "color": [
+            0.45,
+            0.2,
+            0.62,
+            1.0
+          ],
+          "description": "Ramo della bile: artiglieria acida"
+        },
+        {
+          "id": "sc_sputacido_item_spruzzo",
+          "item": "sciame_spruzzo_corrosivo",
+          "name": "Spruzzo Corrosivo",
+          "tier": 3,
+          "col": 3,
+          "row": 3.5,
+          "parent": "sc_sputacido",
+          "research_cost": 20000,
+          "purchase_cost": 30000
         }
       ]
     }

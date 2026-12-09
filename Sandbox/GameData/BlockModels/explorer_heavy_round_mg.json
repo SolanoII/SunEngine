@@ -3,19 +3,19 @@
   "comment": "Mitragliatrice a proiettili pesanti a blocchi: castello enorme, canna lunga con camicia di raffreddamento, nastro e cassetta delle munizioni, maniglie. Canna verso -Z.",
   "anchors": {
     "grip_right": [
-      0,
-      -0.1,
-      0.18
+      0.0,
+      -0.11,
+      0.12
     ],
     "grip_left": [
-      0,
-      0.12,
-      -0.05
+      0.0,
+      -0.02,
+      -0.228
     ],
     "muzzle": [
       0.0,
-      0.03,
-      -0.878
+      0.036,
+      -0.832
     ]
   },
   "parts": [

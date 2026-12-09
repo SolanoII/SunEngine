@@ -182,6 +182,7 @@ namespace SunEngine {
                 bp.heat_capacity = j.value("heat_capacity", 100.0f);
                 bp.burst_count = j.value("burst_count", 3);   // <-- AGGIUNGI QUESTA RIGA
                 bp.spare_magazines = std::max(0, j.value("spare_magazines", 4));
+                bp.living_ammo_per_sec = std::max(0.0f, j.value("living_ammo_per_sec", 0.0f));
                 bp.backstab_multiplier = j.value("backstab_multiplier", 1.0f);
                 bp.wielder_speed_bonus = j.value("wielder_speed_bonus", 0.0f);
                 bp.equipment_type = j.value("equipment_type", std::string());
@@ -300,6 +301,7 @@ namespace SunEngine {
                 // Tipo di munizione: dal JSON, altrimenti dalla famiglia del proiettile
                 bp.ammo_type = j.value("ammo_type", std::string());
                 bp.look_type = j.value("look_type", std::string());
+                bp.manufacturer = j.value("manufacturer", std::string());
                 if (bp.ammo_type.empty()) {
                     if (typeStr == "ballistic") bp.ammo_type = "proiettili";
                     else if (typeStr == "heavy_round") bp.ammo_type = "proiettili_pesanti";
@@ -336,6 +338,10 @@ namespace SunEngine {
                             MeleeNode node;
                             node.damageMultiplier = nodeJson.value("damage_multiplier", 1.0f);
                             node.staminaCost = nodeJson.value("stamina_cost", 10.0f);
+                            {
+                                const std::string sw = nodeJson.value("swing", std::string());
+                                node.swing = sw == "thrust" ? 0 : sw == "right_to_left" ? 1 : sw == "overhead" ? 2 : sw == "left_to_right" ? 3 : sw == "low_sweep" ? 4 : -1;
+                            }
 
                             if (nodeJson.contains("timings") && nodeJson["timings"].is_object()) {
                                 const auto& tj = nodeJson["timings"];
@@ -446,6 +452,9 @@ namespace SunEngine {
                 bp.skeleton_scale = j.value("skeleton_scale", 1.0f);
                 bp.animated_body = j.value("animated_body", std::string());
                 bp.model_scale = j.value("model_scale", 1.0f);
+                bp.creature = j.value("creature", std::string());
+                bp.swarm_rank = j.value("swarm_rank", 0);
+                bp.swarm_role = j.value("swarm_role", std::string());
                 bp.ai_role = j.value("ai_role", std::string());
                 bp.point_cost = j.value("point_cost", 15);
                 bp.max_per_squad = j.value("max_per_squad", 5);

@@ -1,0 +1,56 @@
+{
+  "id": "meatshield_scrap_rifle",
+  "look_type": "rifle",
+  "damage_types": {
+    "pierce": 100
+  },
+  "displayName": "Fucile di Scarto",
+  "faction": "Kingship",
+  "slot_type": "primary",
+  "hand_type": "TwoHanded",
+  "weight_kg": 4.2,
+  "point_cost": 2,
+  "has_scope": false,
+  "has_underbarrel": false,
+  "is_melee": false,
+  "magazine_size": 3,
+  "suppression_value": 4,
+  "suppression_slow": 0.04,
+  "reload_time_sec": 3.4,
+  "fire_modes": [
+    "semi"
+  ],
+  "rate_of_fire": 40.0,
+  "base_damage": 55.0,
+  "armor_penetration": 6,
+  "range_effective": 70.0,
+  "damage_falloff_start": 35.0,
+  "damage_falloff_end": 70.0,
+  "spread_base": 0.06,
+  "recoil_force": 1.4,
+  "heat_capacity": 100.0,
+  "projectile_type": "ballistic",
+  "is_beam": false,
+  "primary_color": [
+    1.0,
+    0.75,
+    0.35,
+    1.0
+  ],
+  "projectile_width": 0.03,
+  "weapon_scale": [
+    0.1,
+    0.1,
+    0.8
+  ],
+  "hold_offset": [
+    0.35,
+    -0.15,
+    -0.2
+  ],
+  "spare_magazines": 4,
+  "comment": "L'ultimo sbloccabile del Meatshield: vecchio fucile a otturatore rifatto coi pezzi di scarto e di ricambio (canna di tubo con le fascette di filo, assi di legno spaiate inchiodate, lamiera di ricambio, stracci e corda). Fra un colpo e l'altro si tira indietro l'otturatore. Caricatore da 3, 12 colpi di riserva.",
+  "allowed_units": [
+    "kingship_meatshield"
+  ]
+}

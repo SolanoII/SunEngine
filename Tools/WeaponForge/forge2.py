@@ -41,6 +41,9 @@ def archetype(wid, style):
     A = arch
     has = lambda *k: any(x in wid for x in k)
     if has(*SKIP): return None
+    if has('meatshield_lead_pipe'): return arch3.lead_pipe, {}
+    if has('meatshield_scrap_pistol'): return arch3.scrap_pistol, {}
+    if has('meatshield_scrap_rifle'): return arch3.scrap_rifle, {}
     if has('pike'): return A.pike, {}
     if has('knife'): return A.knife, {}
     if has('toothsword'): return A.toothsword, {}
@@ -60,6 +63,10 @@ def archetype(wid, style):
     if has('backpack'): return A.crate, {'kind': 'backpack'}
     if has('ammo'): return A.crate, {'kind': 'ammo'}
     if has('footman_auto_pistol'): return arch3.pistol_infantry, {}
+    if has('defender_heavy_round_pistol'): return arch3.heavy_pistol_vanguard, {}
+    if has('candidate_impulse_pistol'): return arch3.heavy_pistol_vanguard, {'energy': True}
+    if has('footman_revolver'): return arch3.revolver5, {}
+    if has('explorer_heavy_round_pistol'): return arch3.revolver5, {'heavy': True}
     if has('footman_flamer_heavy_pack'): return arch3.fuel_pack, {}
     if has('footman_flamer_heavy'): return arch3.flamer_heavy, {}
     if has('footman_flamer'): return arch3.flamer_light, {}
@@ -71,6 +78,8 @@ def archetype(wid, style):
     if has('rocket'): return A.launcher, {'kind': 'rocket'}
     if has('blunderbuss'): return A.blunderbuss, {}
     E, H = arch3.energy3, arch3.pistol3
+    if has('footman_impulse_pistol'): return arch3.impulse_pistol_infantry, {}
+    if has('cadet_high_power_pistol'): return arch3.impulse_pistol_infantry, {'hotshot': True}
     if has('impulse_rifle_standard'): return arch3.impulse_standard, {}
     if has('cadet_high_power_rifle'): return arch3.impulse_standard, {'hotshot': True}
     if has('footman_precision_rifle'): return arch3.impulse_standard, {'precision': True}
@@ -80,6 +89,13 @@ def archetype(wid, style):
     if has('auto_rifle_mg'): return arch3.heavy_mg, {}
     if has('footman_auto_rifle'): return arch3.auto_standard, {}
     if has('explorer_shotgun'): return arch3.vanguard_shotgun, {}
+    if has('defender_heavy_round_rifle'): return arch3.heavy_rifle_vanguard, {}
+    if has('defender_auto_heavy_round_rifle'): return arch3.heavy_rifle_vanguard, {}
+    if has('konrad_auto_heavy_round_rifle'): return arch3.heavy_rifle_vanguard, {'kind': 'ordo'}
+    if has('explorer_heavy_round_mg'): return arch3.heavy_mg_vanguard, {}
+    if has('defender_ultra_heavy_round_mg'): return arch3.heavy_mg_vanguard, {'ultra': True}
+    if has('explorer_sniper'): return arch3.heavy_rifle_vanguard, {'kind': 'sniper'}
+    if has('candidate_impulse_rifle'): return arch3.heavy_rifle_vanguard, {'kind': 'laser'}
     if has('impulse_cannon'): return E, {'kind': 'cannon'}
     if has('beam'): return E, {'kind': 'beam'}
     if has('discharge'): return E, {'kind': 'discharge'}
@@ -108,7 +124,7 @@ PHOTO = {1: ('fine_grained_wood', 1.0, 0.85, 0.25, 0.8),      # calci e impugnat
          5: ('brown_leather', 1.0, 0.7, 0.3, 0.7),            # cuoio, gomma
          6: ('hessian_230', 1.5, 0.7, 0.2, 0.6)}              # tela
 PHOTO_OF = {'parkerized': 2, 'steel': 2, 'blued': 2, 'bare': 2, 'gunmetal': 2, 'brass': 2, 'copper': 2, 'wood': 1, 'wood_dark': 1,
-            'leather': 5, 'rubber': 5, 'paint_k': 3, 'paint_v': 3, 'hazard': 3, 'scrap': 4, 'scrap_red': 4, 'cloth': 6}
+            'leather': 5, 'rubber': 5, 'paint_k': 3, 'paint_v': 3, 'paint_w': 3, 'hazard': 3, 'scrap': 4, 'scrap_red': 4, 'cloth': 6}
 
 
 def g2b(v):

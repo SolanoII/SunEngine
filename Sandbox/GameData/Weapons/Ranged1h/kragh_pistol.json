@@ -2,12 +2,13 @@
   "id": "kragh_pistol",
   "look_type": "crude_pistol",
   "damage_types": {"pierce": 100},
-  "displayName": "Pistola di Kragh",
+  "displayName": "Pistola Pesante Rozza",
   "comment": "Solo Kragh: la pistola rozza dei capobranco, piu' pesante e piu' precisa di quella dei Vrepigh.",
   "allowed_units": [
     "vrepighs_kragh"
   ],
   "faction": "Vrepighs",
+  "manufacturer": "vrepighs",
   "slot_type": "secondary",
   "hand_type": "OneHanded",
   "weight_kg": 1.6,

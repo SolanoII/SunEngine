@@ -238,7 +238,27 @@ namespace SunEngine {
             }
             const bool locked = isPlayer && scene.GetRegistry().all_of<ManualFireLockedTag>(entity);
             bool wantsToFire = locked ? false : (isPlayer ? Input::IsMouseButtonPressed(0) : trigger->fire);
-            const bool wantsReload = locked ? false : (isPlayer ? Input::IsKeyPressed(GLFW_KEY_R) : trigger->reload);
+            bool wantsReload = locked ? false : (isPlayer ? Input::IsKeyPressed(GLFW_KEY_R) : trigger->reload);
+
+            // Armi vive (Sciame, "living_ammo_per_sec"): niente caricatori ne' riserva. L'organo rigenera i colpi da
+            // solo, un po' dopo l'ultimo sputo; a vuoto si aspetta, non si ricarica.
+            if (wpBP->living_ammo_per_sec > 0.0f) {
+                wantsReload = false;
+                wState.isReloading = false; wState.reloadTimer = 0.0f;
+                if (wState.sinceShot > 0.45f && wState.currentAmmo < wpBP->magazine_size) {
+                    wState.livingAmmoAcc += wpBP->living_ammo_per_sec * deltaTime;
+                    const int add = static_cast<int>(wState.livingAmmoAcc);
+                    if (add > 0) { wState.currentAmmo = std::min(wpBP->magazine_size, wState.currentAmmo + add); wState.livingAmmoAcc -= static_cast<float>(add); }
+                }
+                else if (wState.currentAmmo >= wpBP->magazine_size) wState.livingAmmoAcc = 0.0f;
+                if (ammo) { ammo->reserve[0] = ammo->reserve[1] = 0; }
+                if (wState.currentAmmo < std::max(1, wpBP->ammo_per_shot)) {
+                    wState.sinceShot += deltaTime;
+                    wState.wasFiringLastFrame = wantsToFire;
+                    if (wState.fireCooldown > 0.0f) wState.fireCooldown -= deltaTime;
+                    continue;
+                }
+            }
 
             // Preparazione del tiro: fermi la mira si assesta (piu' in fretta con buona capacita' di tiro e
             // accovacciati); dal fianco si arriva al massimo a meta' strada, muovendosi poco, correndo per niente.
@@ -860,7 +880,7 @@ namespace SunEngine {
                 const ArmorPiece* piece = targetStats.armorSet.GetPiece(ps.location);
                 float typeMult = ps.split.Through(targetStats.raceResist);
                 if (piece && piece->currentDurability > 0.0f) typeMult *= ps.split.Through(piece->resist);
-                finalDamage *= typeMult;
+                finalDamage *= typeMult / DamageResolver::kTimeToKillScale;
                 targetStats.lastTypeMult = typeMult;
                 targetHealth.currentHealth -= finalDamage;
             }

@@ -4,6 +4,7 @@
   "damage_types": {"pierce": 60, "blast": 40},
   "displayName": "Mitragliatrice a Proiettili Pesanti",
   "faction": "Vanguard",
+  "manufacturer": "vanguard",
   "slot_type": "primary",
   "hand_type": "TwoHanded",
   "weight_kg": 18.0,
@@ -48,8 +49,9 @@
   "spare_magazines": 2,
   "suppression_value": 14,
   "suppression_slow": 0.3,
-  "comment": "Sbloccabile dello scout: arma pesante per il fuoco di soppressione, raffiche di cartucce heavy_round. Pesa e rallenta. 50 colpi e 100 di riserva.",
+  "comment": "Sbloccabile dell'Iniziato e del Difensore Vanguardio: il Fucile a Proiettili Pesanti in versione ultra pesante (manicotto di raffreddamento scanalato, cassetta delle munizioni col nastro, bipiede), per il fuoco di soppressione: raffiche di cartucce heavy_round. Pesa e rallenta. 50 colpi e 100 di riserva.",
   "allowed_units": [
-    "vanguard_explorer"
+    "vanguard_explorer",
+    "vanguard_defender"
   ]
 }

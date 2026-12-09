@@ -2,7 +2,7 @@
   "id": "kingship_meatshield",
   "race": "human",
   "displayName": "Meatshield",
-  "comment": "Grado I del Kingship. Prigionieri condannati a vita, costretti a servire con il minimo indispensabile per ammazzare il nemico: fucile a impulsi scadente, coltello e una picca lunga. Messi in prima linea a fermare la carica delle unita' piu' grosse (cavalcature, mostri, macchine, robot). Niente armatura, morale basso: si sacrificano, non si addestrano.",
+  "comment": "Grado I del Kingship. Prigionieri condannati a vita, costretti a servire con il minimo indispensabile per ammazzare il nemico: una pistola di scarto da 5 colpi che sembra sempre sul punto di incepparsi e un tubo di piombo; la picca lunga si sblocca con la ricerca. Messi in prima linea a fermare la carica delle unita' piu' grosse (cavalcature, mostri, macchine, robot). Niente armatura, morale basso: si sacrificano, non si addestrano.",
   "ai_role": "melee",
   "skeleton": "kingship_footman",
   "animated_body": "human",
@@ -24,8 +24,8 @@
   "health": 65.0,
   "default_loadout": {
     "primary": "",
-    "secondary": "",
-    "melee": "meatshield_pike",
+    "secondary": "meatshield_scrap_pistol",
+    "melee": "meatshield_lead_pipe",
     "equipment": [
       "",
       "",
@@ -41,5 +41,5 @@
     }
   },
   "strict_loadout": true,
-  "loadout_version": 2
+  "loadout_version": 3
 }

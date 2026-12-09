@@ -1,0 +1,48 @@
+{
+  "id": "sciame_predone",
+  "race": "sciame",
+  "displayName": "Predone",
+  "comment": "Tier III del ramo principale: si alza sulle zampe posteriori. Bipede alieno con due grandi falci, costole esposte, cranio lunghissimo con le fauci, tubi dorsali e coda. Elite: niente bonus di Sciame, ma nodo naturale per Sciamanti e Artiglianti.",
+  "ai_role": "versatile",
+  "skeleton": "sciame_predone",
+  "creature": "predone",
+  "swarm_rank": 3,
+  "swarm_role": "elite",
+  "point_cost": 18,
+  "max_per_squad": 4,
+  "morale": 100,
+  "suppression_threshold": 100,
+  "vision_range": 100,
+  "fov_degrees": 110,
+  "weight_capacity": 0.0,
+  "armor_rating": 2,
+  "stamina": 170.0,
+  "stamina_regen": 16.0,
+  "toughness": 24,
+  "strength": 40,
+  "accuracy_skill": 32,
+  "melee_skill": 62,
+  "base_speed": 3.6,
+  "health": 170.0,
+  "ammo_multiplier": 1.0,
+  "default_loadout": {
+    "primary": "",
+    "secondary": "",
+    "melee": "sciame_grandi_falci",
+    "equipment": [
+      "",
+      "",
+      ""
+    ],
+    "armor": {
+      "head": "",
+      "torso": "",
+      "arm_l": "",
+      "arm_r": "",
+      "leg_l": "",
+      "leg_r": ""
+    }
+  },
+  "loadout_version": 1,
+  "strict_loadout": true
+}

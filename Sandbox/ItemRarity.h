@@ -1,11 +1,18 @@
 #pragma once
 // Rarita' degli oggetti (armi, armi bianche, equipaggiamento, armature).
 //
-//   0 Comune      grigio   appena creato in officina
+//   0 Comune      grigio          appena creato in officina
 //   1 Non comune  verde
-//   2 Raro        blu      + 1 tratto
-//   3 Epico       viola    + 2 tratti
-//   4 Leggendario giallo   + 3 tratti
+//   2 Raro        blu             + 1 tratto
+//   3 Epico       viola           + 2 tratti
+//   4 Eroico      rosa            + 2 tratti
+//   5 Celestiale  rame            + 3 tratti
+//   6 Artefatto   argento         + 3 tratti
+//   7 Leggendario oro             + 3 tratti
+//   8 Demoniaco   rosso cremisi   + 4 tratti
+//   9 Divino      arancione       + 4 tratti   (la piu' alta; le armi Solano sono solo divine)
+//
+// I salvataggi di prima (5 livelli, Leggendario = 4) passano a Leggendario = 7 (InventoryFromProfile, "rv").
 //
 // Ogni oggetto del magazzino e' un esemplare (ItemInstance) con la sua rarita', i suoi tratti e la sua condizione.
 // Si sale di rarita' potenziandolo nel magazzino (energia), trovandolo come bottino alla fine delle missioni o, in
@@ -28,18 +35,34 @@
 
 namespace SunEngine {
 
-    enum class ItemRarity : int { Common = 0, Uncommon, Rare, Epic, Legendary, Count };
+    enum class ItemRarity : int { Common = 0, Uncommon, Rare, Epic, Heroic, Celestial, Artifact, Legendary, Demonic, Divine, Count };
+    constexpr int kRarityCount = static_cast<int>(ItemRarity::Count);
+    constexpr int kMaxRarity = kRarityCount - 1;
+    constexpr int kRarityFormatVersion = 2;   // 1: 5 livelli (Leggendario = 4); 2: 10 livelli
 
     struct RarityInfo { const char* name; ImVec4 color; float statMult; int traits; };
     inline const RarityInfo& Rarity(int r) {
-        static const RarityInfo k[5] = {
+        static const RarityInfo k[kRarityCount] = {
             { "Comune",      ImVec4(0.66f, 0.66f, 0.64f, 1.0f), 1.00f, 0 },
             { "Non comune",  ImVec4(0.38f, 0.80f, 0.36f, 1.0f), 1.05f, 0 },
             { "Raro",        ImVec4(0.32f, 0.58f, 1.00f, 1.0f), 1.10f, 1 },
             { "Epico",       ImVec4(0.70f, 0.40f, 0.98f, 1.0f), 1.16f, 2 },
-            { "Leggendario", ImVec4(1.00f, 0.80f, 0.20f, 1.0f), 1.24f, 3 },
+            { "Eroico",      ImVec4(1.00f, 0.45f, 0.75f, 1.0f), 1.20f, 2 },
+            { "Celestiale",  ImVec4(0.85f, 0.50f, 0.27f, 1.0f), 1.24f, 3 },
+            { "Artefatto",   ImVec4(0.80f, 0.84f, 0.90f, 1.0f), 1.28f, 3 },
+            { "Leggendario", ImVec4(1.00f, 0.80f, 0.20f, 1.0f), 1.32f, 3 },
+            { "Demoniaco",   ImVec4(0.78f, 0.06f, 0.18f, 1.0f), 1.38f, 4 },
+            { "Divino",      ImVec4(1.00f, 0.50f, 0.05f, 1.0f), 1.45f, 4 },
         };
-        return k[std::clamp(r, 0, 4)];
+        return k[std::clamp(r, 0, kMaxRarity)];
+    }
+    // Passo della rarita' per le statistiche che crescono a ogni livello (ricarica, dispersione, portata, armatura...):
+    // mezzo passo a livello, cosi' coi 10 livelli il Leggendario resta vicino a com'era coi 5 (3,5 contro 4).
+    inline float RarityStep(int r) { return 0.5f * static_cast<float>(std::clamp(r, 0, kMaxRarity)); }
+    // Rarita' minima di un oggetto per il suo produttore: le armi Solano sono solo divine
+    inline int MinRarityFor(const std::string& itemId) {
+        if (const auto* w = BlueprintManager::Get().GetWeapon(itemId); w && w->manufacturer == "solano") return kMaxRarity;
+        return 0;
     }
 
     // Che tipo di oggetto e' (decide i tratti possibili e cosa migliora la rarita')
@@ -165,7 +188,7 @@ namespace SunEngine {
                 const std::string v = part.substr(1);
                 switch (part[0]) {
                 case 'u': r.uid = std::strtoull(v.c_str(), nullptr, 10); r.isInstance = true; break;
-                case 'r': r.rarity = std::clamp(std::atoi(v.c_str()), 0, 4); break;
+                case 'r': r.rarity = std::clamp(std::atoi(v.c_str()), 0, kMaxRarity); break;
                 case 'i': r.insured = v != "0"; break;
                 case 'c': r.condition = std::clamp(static_cast<float>(std::atof(v.c_str())), 0.0f, 100.0f); break;
                 case 't': { size_t a = 0; while (a <= v.size()) { size_t b = v.find('.', a); if (b == std::string::npos) b = v.size(); if (b > a) r.traits.push_back(v.substr(a, b - a)); a = b + 1; } break; }
@@ -179,13 +202,13 @@ namespace SunEngine {
     inline uint64_t InstanceUidOf(const std::string& slotId) { return slotId.find("#u") == std::string::npos ? 0 : ParseItemRef(slotId).uid; }
 
     // ------------------------------------------------------------------------------------ statistiche
-    // Rarita': danno x1,05 / 1,10 / 1,16 / 1,24; ricarica -5% per livello, dispersione -7%, portata +4%; caricatore
-    // +10% dal raro, +15% epico, +25% leggendario. Condizione: sotto il 100% il danno cala fino a -20% e la
+    // Rarita': danno x statMult (1,05 ... 1,45); per passo di rarita' (mezzo livello) ricarica -5%, dispersione -7%,
+    // portata +4%; caricatore +10% dal raro, +15% dall'epico, +25% dal leggendario, +30% dal demoniaco. Condizione: sotto il 100% il danno cala fino a -20% e la
     // dispersione sale fino a +30%.
     inline void ApplyWeaponRarityStats(WeaponBlueprint& w, const std::string& suffix) {
         const ItemRefInfo r = ParseItemRef(suffix);
         const float m = Rarity(r.rarity).statMult;
-        const float lv = static_cast<float>(r.rarity);
+        const float lv = RarityStep(r.rarity);
         const float cond = r.condition / 100.0f;
         auto has = [&](const char* c) { return std::find(r.traits.begin(), r.traits.end(), std::string(c)) != r.traits.end(); };
         const float wear = 0.8f + 0.2f * cond;
@@ -194,7 +217,7 @@ namespace SunEngine {
             w.base_damage *= m * (has("boom") ? 1.15f : 1.0f) * wear;
             w.explosion_radius *= (1.0f + 0.05f * lv) * (has("wide") ? 1.2f : 1.0f);
             w.heal_amount *= m;
-            w.equipment_uses += (r.rarity >= 3 ? 1 : 0) + (has("spare") ? 1 : 0);
+            w.equipment_uses += (r.rarity >= 8 ? 2 : r.rarity >= 3 ? 1 : 0) + (has("spare") ? 1 : 0);
             w.equipment_use_time *= has("fast") ? 0.8f : 1.0f;
             return;
         }
@@ -221,7 +244,7 @@ namespace SunEngine {
         w.range_effective *= (1.0f + 0.04f * lv) * (has("rng") ? 1.2f : 1.0f);
         w.damage_falloff_start *= (1.0f + 0.04f * lv) * (has("rng") ? 1.2f : 1.0f);
         w.damage_falloff_end *= (1.0f + 0.04f * lv) * (has("rng") ? 1.2f : 1.0f);
-        const float magBonus = r.rarity >= 4 ? 0.25f : r.rarity >= 3 ? 0.15f : r.rarity >= 2 ? 0.10f : 0.0f;
+        const float magBonus = r.rarity >= 8 ? 0.30f : r.rarity >= 7 ? 0.25f : r.rarity >= 3 ? 0.15f : r.rarity >= 2 ? 0.10f : 0.0f;
         if (w.magazine_size > 1) w.magazine_size = static_cast<int>(std::lround(static_cast<float>(w.magazine_size) * (1.0f + magBonus) * (has("mag") ? 1.25f : 1.0f)));
         if (has("ap")) w.armor_penetration += 1;
         if (has("sup")) w.suppression_value = static_cast<int>(std::lround(static_cast<float>(w.suppression_value) * 1.3f));
@@ -230,10 +253,10 @@ namespace SunEngine {
         w.explosion_damage *= m;
     }
 
-    // Armature: armatura +6% per livello (+1 dal raro), resistenza +10% per livello; condizione: resistenza fino a -40%
+    // Armature: armatura +6% per passo di rarita' (+1 dal raro), resistenza +10% per passo; condizione: resistenza fino a -40%
     inline void ApplyArmorRarityStats(ArmorBlueprint& a, const std::string& suffix) {
         const ItemRefInfo r = ParseItemRef(suffix);
-        const float lv = static_cast<float>(r.rarity);
+        const float lv = RarityStep(r.rarity);
         const float cond = r.condition / 100.0f;
         auto has = [&](const char* c) { return std::find(r.traits.begin(), r.traits.end(), std::string(c)) != r.traits.end(); };
         a.armorRating = static_cast<int>(std::lround(static_cast<float>(a.armorRating) * (1.0f + 0.06f * lv))) + (r.rarity >= 2 ? 1 : 0) + (has("thick") ? 2 : 0);
@@ -309,8 +332,8 @@ namespace SunEngine {
     // ------------------------------------------------------------------------------------ costi
     // Valore dell'oggetto: il suo prezzo d'acquisto nell'albero di ricerca, o 4000 per la dotazione base
     inline int64_t UpgradeCost(int64_t value, int rarity) {
-        static const double k[4] = { 0.5, 1.0, 2.0, 4.0 };
-        return rarity >= 4 ? 0 : static_cast<int64_t>(std::llround(static_cast<double>(value) * k[std::clamp(rarity, 0, 3)]));
+        static const double k[kMaxRarity] = { 0.5, 1.0, 2.0, 3.0, 4.0, 6.0, 8.0, 12.0, 16.0 };   // da r a r+1
+        return rarity >= kMaxRarity ? 0 : static_cast<int64_t>(std::llround(static_cast<double>(value) * k[std::clamp(rarity, 0, kMaxRarity - 1)]));
     }
     inline int64_t RepairCost(int64_t value, const ItemInstance& it) {
         return static_cast<int64_t>(std::llround(static_cast<double>(value) * 0.3 * (1.0 - it.condition / 100.0) * (1.0 + 0.5 * it.rarity)));
@@ -349,14 +372,16 @@ namespace SunEngine {
     }
     // Porta l'esemplare alla rarita' r, aggiungendo i tratti che spettano
     inline void SetRarity(ItemInstance& it, int r, std::mt19937& rng) {
-        it.rarity = std::clamp(r, 0, 4);
+        it.rarity = std::clamp(std::max(r, MinRarityFor(it.itemId)), 0, kMaxRarity);
         while (static_cast<int>(it.traits.size()) < Rarity(it.rarity).traits) RollTrait(it, rng);
     }
-    // Bottino: rarita' tirata a sorte (comune 45%, non comune 30%, raro 16%, epico 7%, leggendario 2%), almeno minRarity
+    // Bottino: rarita' tirata a sorte, per mille: comune 450, non comune 280, raro 140, epico 70, eroico 30,
+    // celestiale 15, artefatto 8, leggendario 4, demoniaco 2, divino 1; almeno minRarity
     inline int RollLootRarity(std::mt19937& rng, int minRarity = 0) {
-        const int roll = std::uniform_int_distribution<int>(0, 99)(rng);
-        const int r = roll < 45 ? 0 : roll < 75 ? 1 : roll < 91 ? 2 : roll < 98 ? 3 : 4;
-        return std::max(r, minRarity);
+        static const int kWeight[kRarityCount] = { 450, 280, 140, 70, 30, 15, 8, 4, 2, 1 };
+        int roll = std::uniform_int_distribution<int>(0, 999)(rng), r = 0;
+        while (r < kMaxRarity && roll >= kWeight[r]) { roll -= kWeight[r]; ++r; }
+        return std::clamp(std::max(r, minRarity), 0, kMaxRarity);
     }
 
     // Cosa succede agli oggetti addosso quando l'unita' muore, secondo la modalita'
