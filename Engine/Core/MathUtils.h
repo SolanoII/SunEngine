@@ -6,8 +6,8 @@
 #include <glm/glm.hpp>
 
 #include "../Scene/Scene.h"
-#include "Components.h"
-#include "Tags.h"
+#include "../ECS/Components.h"
+#include "../ECS/Tags.h"
 
 namespace SunEngine {
 
