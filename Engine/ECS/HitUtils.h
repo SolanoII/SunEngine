@@ -90,9 +90,28 @@ namespace SunEngine {
     // il merito delle uccisioni). Lo svuota il gioco a ogni fotogramma.
     inline std::vector<entt::entity>& PlayerHitLog() { static std::vector<entt::entity> v; return v; }
 
+    // Arma da attribuire ai colpi che si stanno risolvendo, quando non e' quella in mano (es. "@esplosione")
+    inline std::string& HitWeaponOverride() { static std::string s; return s; }
+
+    // Ricorda sul bersaglio chi l'ha colpito per ultimo e con cosa (elenco delle uccisioni)
+    inline void RecordLastHit(entt::registry& reg, entt::entity attacker, entt::entity target, float healthBefore) {
+        if (!reg.valid(attacker) || !reg.valid(target) || attacker == target) return;
+        const auto* h = reg.try_get<HealthComponent>(target);
+        if (!h || h->currentHealth >= healthBefore) return;
+        auto& lh = reg.get_or_emplace<LastHitComponent>(target);
+        lh.by = attacker;
+        lh.melee = false; lh.weaponId.clear();
+        if (!HitWeaponOverride().empty()) { lh.weaponId = HitWeaponOverride(); return; }
+        const auto* inv = reg.try_get<InventoryComponent>(attacker);
+        const auto* ms = reg.try_get<MeleeStateComponent>(attacker);
+        lh.melee = ms && (ms->currentPhase == MeleePhase::Windup || ms->currentPhase == MeleePhase::Active || ms->currentPhase == MeleePhase::Recovery);
+        if (inv) lh.weaponId = lh.melee ? inv->meleeWeaponId : inv->GetActiveWeaponId();
+    }
+
     inline void EmitHitFeedback(Scene& scene, entt::entity shooter, entt::entity target,
         const glm::vec3& hitPoint, HitboxLocation location, float healthBefore, bool graze = false) {
         auto& reg = scene.GetRegistry();
+        RecordLastHit(reg, shooter, target, healthBefore);
         if (!reg.valid(shooter) || !reg.all_of<PlayerTag>(shooter)) return;
         if (!reg.valid(target)) return;
         const auto* health = reg.try_get<HealthComponent>(target);

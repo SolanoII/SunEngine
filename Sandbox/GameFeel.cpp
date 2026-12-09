@@ -1,6 +1,7 @@
 #include "GameFeel.h"
 #include "Engine/ECS/Components.h"
 #include "Engine/Core/Random.h"
+#include "Engine/Core/MathUtils.h"
 #include "Engine/Renderer/Pipeline/DeferredRenderer.h"
 #include "Engine/Renderer/Pipeline/Light.h"
 #include <glm/gtc/matrix_transform.hpp>
@@ -77,6 +78,12 @@ namespace SunEngine {
         const char* steps[4] = { "../Footsteps/step_concrete", "../Footsteps/step_dirt", "../Footsteps/step_metal", "../Footsteps/step_wood" };
         for (int i = 0; i < 4; ++i) m_StepSnd[i] = m_Bank.Load(steps[i], 5);
         m_StepHeavy = m_Bank.Load("step_heavy", 3); m_StepLight = m_Bank.Load("step_light", 3); m_Land = m_Bank.Load("land", 2);
+        {   // Sciame (Tools/AudioForge/swarm.py)
+            const char* sw[9] = { "sciame_step", "sciame_step_heavy", "sciame_chitter", "sciame_hiss", "sciame_screech", "sciame_bite", "sciame_hurt", "sciame_death", "sciame_spit" };
+            const int voices[9] = { 8, 4, 3, 3, 4, 3, 3, 3, 3 };
+            for (int i = 0; i < 9; ++i) m_Swarm[i] = m_Bank.Load(sw[i], voices[i]);
+            m_SwarmBile = m_Bank.Load("sciame_bile", 3);
+        }
 
         // Senza i file (cartella Feel mancante) restano i suoni di prima del motore
         m_AudioReady = m_Bank.Has(m_ShotSnd[static_cast<int>(WeaponFx::Laser)]) && m_Bank.Has(m_ShotSnd[static_cast<int>(WeaponFx::Ballistic)]) &&
@@ -244,8 +251,8 @@ namespace SunEngine {
         // --- segni dei colpi ---
         for (size_t i = 0; i < m_Marks.size();) {
             m_Marks[i].age += dt;
-            m_Marks[i].heat *= std::exp(-dt * 1.6f);
-            if (m_Marks[i].age > 40.0f) m_Marks.erase(m_Marks.begin() + i); else ++i;
+            m_Marks[i].heat *= std::exp(-dt * m_Marks[i].cool);
+            ++i;
         }
 
         // --- sussulti ---
@@ -274,7 +281,7 @@ namespace SunEngine {
         switch (e.kind) {
         case FeelKind::Shot: OnShot(e, scene, player, bodyOf); break;
         case FeelKind::Impact: OnImpact(e, scene, player, bodyOf); break;
-        case FeelKind::Explosion: OnExplosion(e.pos, e.scale); break;
+        case FeelKind::Explosion: OnExplosion(e.pos, e.scale, &scene); break;
         case FeelKind::MeleeSwing: {
             const entt::entity src = Ent(e.source);
             const float pitch = Random::Range(0.93f, 1.08f) * (bodyOf && scene.GetRegistry().valid(src) ? ProfileOf(bodyOf(src)).gunPitch : 1.0f);
@@ -349,10 +356,41 @@ namespace SunEngine {
         }
     }
 
-    void GameFeel::OnExplosion(const glm::vec3& pos, float radius) {
+    void GameFeel::PlayCreature(Creature what, const glm::vec3& pos, float size) {
+        const int i = static_cast<int>(what);
+        if (!m_AudioReady || i < 0 || i >= 9) return;
+        size = std::clamp(size, 0.4f, 3.0f);
+        // volume e portata per tipo; l'altezza scende con la taglia (Sciamante ~1.3, Predone ~0.9)
+        static const float kVol[9] = { 0.32f, 0.6f, 0.28f, 0.42f, 0.55f, 0.5f, 0.45f, 0.6f, 0.95f };
+        static const float kRange[9] = { 22.0f, 38.0f, 26.0f, 32.0f, 70.0f, 30.0f, 40.0f, 60.0f, 90.0f };
+        const float big = std::clamp(size / 1.5f, 0.45f, 1.4f);
+        const float pitch = std::clamp(1.0f / std::sqrt(big), 0.82f, 1.45f) * Random::Range(0.93f, 1.07f);
+        const float lag = glm::distance(pos, m_CamPos) / kSoundSpeed;
+        m_Bank.PlayAt(m_Swarm[i], pos, kVol[i] * (0.55f + 0.45f * big), kRange[i] * (0.7f + 0.3f * big), pitch, lag);
+    }
+
+    void GameFeel::AddMark(Mark m) {
+        const size_t cap = static_cast<size_t>(std::max(50, maxMarks));
+        while (m_Marks.size() >= cap) m_Marks.erase(m_Marks.begin());
+        m_Marks.push_back(m);
+    }
+
+    void GameFeel::OnExplosion(const glm::vec3& pos, float radius, Scene* scene, bool bile) {
         const FeelProfile& me = ProfileOf(m_PlayerBody);
         radius = std::clamp(radius, 0.5f, 20.0f);
         const float dist = glm::distance(pos, m_CamPos);
+        if (bile) m_Bank.PlayAt(m_SwarmBile, pos, 1.0f, 70.0f, Random::Range(0.92f, 1.08f), dist / kSoundSpeed);
+        // bruciatura a terra (la bile lascia una pozza viola che resta accesa a lungo)
+        if (scene && dist < 90.0f)
+            if (const auto gy = GetGroundHeightAt(*scene, pos, pos.y + 0.5f, 0.05f); gy && pos.y - *gy < radius) {
+                Mark m{};
+                m.pos = glm::vec3(pos.x, *gy + 0.01f, pos.z); m.axis = 1; m.age = 0.0f;
+                m.size = radius * (bile ? 0.75f : 0.6f) * Random::Range(0.9f, 1.1f);
+                m.tint = bile ? glm::vec3(0.05f, 0.012f, 0.07f) : glm::vec3(0.018f, 0.016f, 0.015f);
+                m.heat = bile ? 0.9f : 0.5f; m.cool = bile ? 0.08f : 1.0f;
+                m.glow = bile ? glm::vec3(0.45f, 0.06f, 0.75f) : glm::vec3(1.0f, 0.45f, 0.12f);
+                AddMark(m);
+            }
         const float lag = dist / kSoundSpeed;
         const bool small = radius < 2.2f;
         m_Bank.PlayAt(small ? m_ExplSmall : m_Expl, pos, small ? 1.0f : 1.35f, small ? 110.0f : 170.0f, Random::Range(0.9f, 1.08f), lag);
@@ -368,7 +406,11 @@ namespace SunEngine {
 
     void GameFeel::OnImpact(const FeelEvent& e, Scene& scene, entt::entity player, const BodyFn& bodyOf) {
         auto& reg = scene.GetRegistry();
-        if (e.fx == WeaponFx::Explosive) { OnExplosion(e.pos, e.scale); return; }
+        if (e.fx == WeaponFx::Explosive) {   // bile dello Sciame: colpo viola (b > r, b > g)
+            const bool bile = e.color.b > e.color.r * 1.1f && e.color.b > e.color.g * 1.5f;
+            OnExplosion(e.pos, e.scale, &scene, bile);
+            return;
+        }
         const FeelProfile& me = ProfileOf(m_PlayerBody);
         const entt::entity src = Ent(e.source), tgt = Ent(e.target);
         const bool mine = reg.valid(player) && src == player;
@@ -404,8 +446,22 @@ namespace SunEngine {
                 default: m.size = 0.065f; break;
                 }
                 m.size *= Random::Range(0.85f, 1.2f);
-                if (m_Marks.size() >= 220) m_Marks.erase(m_Marks.begin());
-                m_Marks.push_back(m);
+                AddMark(m);
+            }
+        }
+        // sangue a terra dietro e sotto chi e' stato colpito (lo Sciame sanguina nero-viola)
+        else if (dist < 60.0f && reg.valid(tgt) && Random::Chance(pellets ? 0.25f : (e.killed ? 1.0f : 0.6f))) {
+            glm::vec3 flat(e.dir.x, 0.0f, e.dir.z);
+            if (glm::length(flat) > 1e-3f) flat = glm::normalize(flat);
+            const glm::vec3 at = e.pos + flat * Random::Range(0.3f, 0.9f);
+            if (const auto gy = GetGroundHeightAt(scene, at, e.pos.y, 0.05f)) {
+                bool swarm = false;
+                if (const auto* uid = reg.try_get<UnitBlueprintId>(tgt)) swarm = uid->id.rfind("sciame_", 0) == 0;
+                Mark m{};
+                m.pos = glm::vec3(at.x, *gy + 0.008f, at.z); m.axis = 1; m.age = 0.0f; m.heat = 0.0f;
+                m.size = Random::Range(0.18f, 0.34f) * (e.killed ? 1.6f : 1.0f);
+                m.tint = swarm ? glm::vec3(0.045f, 0.008f, 0.06f) : glm::vec3(0.1f, 0.012f, 0.01f);
+                AddMark(m);
             }
         }
 
@@ -527,12 +583,11 @@ namespace SunEngine {
         // segni dei colpi: piastrina scura sulla faccia colpita; le armi a energia lasciano il punto incandescente
         for (const auto& k : m_Marks) {
             if (glm::distance(k.pos, m_CamPos) > 90.0f) continue;
-            const float fade = k.age > 36.0f ? (40.0f - k.age) / 4.0f : 1.0f;
-            glm::vec3 sc(k.size * fade);
+            glm::vec3 sc(k.size * std::min(1.0f, 0.4f + k.age * 6.0f));   // si allarga in un attimo
             sc[k.axis] = 0.014f;
             const glm::mat4 at = glm::translate(glm::mat4(1.0f), k.pos);
             const float h = std::clamp(k.heat, 0.0f, 1.0f);
-            const glm::vec3 col = glm::mix(glm::vec3(0.03f, 0.027f, 0.025f), k.glow, h);
+            const glm::vec3 col = glm::mix(k.tint, k.glow, h);
             glm::vec3 n(0.0f); n[k.axis] = 1.0f;
             // due piastrine incrociate a 45 gradi: una macchia tondeggiante invece di un quadrato
             renderer.DrawCube(glm::scale(at, sc), glm::vec4(col, 1.0f), 0.95f, 0.0f, h * 5.0f, 0);

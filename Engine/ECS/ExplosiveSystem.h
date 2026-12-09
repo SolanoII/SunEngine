@@ -95,7 +95,11 @@ namespace SunEngine {
                 auto& h = reg.get<HealthComponent>(e);
                 const float before = h.currentHealth;
                 DamageResolver::ResolveHit(damage * (1.0f - 0.6f * (d / radius)), ap, HitboxLocation::Torso, reg.get<UnitStatsComponent>(e), h, split);
-                if (owner != entt::null && reg.valid(owner)) EmitHitFeedback(scene, owner, e, p + glm::vec3(0.0f, 1.0f, 0.0f), HitboxLocation::Torso, before);
+                if (owner != entt::null && reg.valid(owner)) {
+                    HitWeaponOverride() = "@esplosione";
+                    EmitHitFeedback(scene, owner, e, p + glm::vec3(0.0f, 1.0f, 0.0f), HitboxLocation::Torso, before);
+                    HitWeaponOverride().clear();
+                }
                 ++hit;
             }
             // Strutture costruite (barricate, muri con feritoia): si rompono a zero

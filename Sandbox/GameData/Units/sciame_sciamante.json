@@ -2,7 +2,7 @@
   "id": "sciame_sciamante",
   "race": "sciame",
   "displayName": "Sciamante",
-  "comment": "Tier I di The Infestation. Segugio della covata grande come un cane: quattro zampe da rettile, due uncini, cranio lungo e fauci; solo mischia. Costa pochissimo, rende in branco (bonus di Sciame) e rinasce vicino al suo nodo. Grado 1: obbedisce a chiunque abbia un grado piu' alto.",
+  "comment": "Tier I di The Infestation. Un ragno grande come un cane, alterato: il primo paio di zampe e' diventato due uncini, testa corazzata con otto occhi neri e fauci; solo mischia. Costa pochissimo, rende in branco (bonus di Sciame) e rinasce vicino al suo nodo. Grado 1: obbedisce a chiunque abbia un grado piu' alto.",
   "ai_role": "melee",
   "skeleton": "sciame_sciamante",
   "creature": "sciamante",

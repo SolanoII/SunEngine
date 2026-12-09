@@ -60,6 +60,7 @@
 #include <string>
 #include <vector>
 #include <unordered_map>
+#include <unordered_set>
 #include <memory>
 #include "Engine/Renderer/BodySculpt.h"
 #include "Engine/Renderer/BoneHitboxes.h"
@@ -535,7 +536,9 @@ namespace SunEngine {
         void RenderVsBotScoreboard();                      // TAB: giocatori, squadre alleate e caduti avversari
         void VsBotSpawnAi(VsBotPlayer& p, int slot, const glm::vec3& pos);
         std::vector<VsBotPlayer> VsBotMakeRoster(int tierIdx, const std::vector<std::pair<std::uint64_t, std::string>>& humans);   // giocatori veri + bot misti
-        bool VsBotLaunch(int tierIdx, std::vector<VsBotPlayer> players);   // scena, la mia squadra, i bot (se li simulo io)
+        bool VsBotLaunch(int tierIdx, std::vector<VsBotPlayer> players);
+        std::string VsBotPickMap() const;
+        std::string m_VsBotMap;                    // mappa della battaglia in corso   // scena, la mia squadra, i bot (se li simulo io)
         int VsBotMeIndex() const;                          // la mia riga nel roster (-1 = nessuna)
         void VsBotFinish(int winnerTeam, int why);         // fine partita: vincitore (-1 pari) e motivo (0 eliminazione, 1 punti, 2 parita')
         void VsBotApplySpawnZones();                       // muri invisibili delle basi
@@ -607,6 +610,11 @@ namespace SunEngine {
             std::vector<int> rigOfModelBone;   // osso del modello (id) -> osso del rig
             int boneCount = 0;
             bool ok = false;
+            SkinnedModel lod;                  // versione semplificata per la distanza (model_lod.glb, facoltativa)
+            std::vector<int> lodRigOfModelBone;
+            int lodBoneCount = 0;
+            bool hasLod = false;
+            float height = 1.0f;               // altezza del modello (m): taglia delle voci
         };
         struct CreatureInstance {
             CreatureAsset* asset = nullptr;
@@ -616,10 +624,17 @@ namespace SunEngine {
             std::vector<int> hitOfBlock;        // blocco dello scheletro -> hitbox del rig (-1 = nessuna)
             std::vector<int> blockOfBone;       // osso del rig -> blocco che segue da morto
             bool dead = false;
+            bool lod = false;                   // disegnata con la versione semplificata
+            // voci (GameFeel::PlayCreature)
+            std::vector<char> stepping;         // zampa in volo nel fotogramma prima: quando si posa, passo
+            float idleVoice = 3.0f, hurtCd = 0.0f, screechCd = 0.0f, lastHealth = -1.0f;
+            int lastMelee = 0;
+            bool lastFiring = false;
         };
         std::unordered_map<std::string, std::unique_ptr<CreatureAsset>> m_CreatureAssets;
         std::unordered_map<entt::entity, CreatureInstance> m_Creatures;
         CreatureAsset* CreatureAssetFor(const std::string& creatureId);
+        void CreatureVoices(entt::entity e, CreatureInstance& ci, const CreatureAsset& asset, const CreatureInput& in, float dt);
         const std::string& CreatureIdOfUnit(const std::string& unitId) const;
         bool IsCreatureEntity(entt::entity e) const;
         void UpdateCreatures(float deltaTime);
@@ -652,6 +667,18 @@ namespace SunEngine {
         glm::vec3 SwarmRespawnPoint(entt::entity lastNode, const std::string& unitId, const glm::vec3& fallback) const;
         void UpdateSwarm(float dt);
         void RenderSwarmHud();
+        // Elenco delle uccisioni (GameLayerKillFeed.cpp)
+        struct KillFeedEntry {
+            std::string killer, victim, weapon;
+            int killerTeam = -1, victimTeam = -1;
+            bool melee = false, mine = false, minesDeath = false;
+            float age = 0.0f;
+        };
+        std::vector<KillFeedEntry> m_KillFeed;
+        std::unordered_set<entt::entity> m_KillFeedDead;   // gia' segnate come morte
+        std::string KillFeedName(entt::entity e, int* team) const;
+        void UpdateKillFeed(float dt);
+        void RenderKillFeed();
         void UpdateSwarmTest(float dt);   // SUN_TEST_VSBOT: partita di prova con foto
         void CaptureSwarmTestShot();
         bool m_SwarmTestShot = false;

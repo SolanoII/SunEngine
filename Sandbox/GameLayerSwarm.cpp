@@ -375,9 +375,31 @@ namespace SunEngine {
             SwarmPlaceFlag(m_PlayerEntity, 1, pt.Position + glm::vec3(-std::sin(yr), 0.0f, -std::cos(yr)) * 14.0f);
         }
         // il giocatore cammina in avanti a tratti (le zampe devono muoversi)
-        if (auto* pt = m_Scene.GetRegistry().try_get<TransformComponent>(m_PlayerEntity)) {
+        if (auto* pt = m_Scene.GetRegistry().try_get<TransformComponent>(m_PlayerEntity); pt && !std::getenv("SUN_TEST_ADVANCE")) {
             static float yaw0 = pt->Rotation.y;
             pt->Rotation.y = yaw0 + std::sin(t * 0.4f) * 40.0f; pt->AimYaw = pt->Rotation.y;
+        }
+        // SUN_TEST_ADVANCE=1: il giocatore va incontro al nemico piu' vicino (le foto inquadrano lo scontro)
+        static const bool advance = std::getenv("SUN_TEST_ADVANCE") != nullptr;
+        if (advance && t > 2.0f) {
+            auto& reg = m_Scene.GetRegistry();
+            auto* pt = reg.try_get<TransformComponent>(m_PlayerEntity);
+            const auto* myTeam = reg.try_get<TeamComponent>(m_PlayerEntity);
+            entt::entity best = entt::null; float bd = 1e9f;
+            if (pt && myTeam)
+                for (auto e : reg.view<TeamComponent, HealthComponent, TransformComponent>(entt::exclude<CorpseComponent>)) {
+                    if (reg.get<TeamComponent>(e).team == myTeam->team || reg.get<HealthComponent>(e).currentHealth <= 0.0f) continue;
+                    const float d = glm::distance(reg.get<TransformComponent>(e).Position, pt->Position);
+                    if (d < bd) { bd = d; best = e; }
+                }
+            if (best != entt::null && bd > 12.0f) {
+                glm::vec3 to = reg.get<TransformComponent>(best).Position - pt->Position; to.y = 0.0f;
+                const glm::vec3 step = glm::normalize(to) * std::min(bd - 12.0f, 5.0f * dt);
+                glm::vec3 np = pt->Position + step;
+                np.y = GetGroundHeightAt(m_Scene, np + glm::vec3(0.0f, 1.0f, 0.0f), pt->Position.y + 1.5f).value_or(pt->Position.y);
+                pt->Position = np; m_PhysicsSystem.SetBodyPosition(m_Scene, m_PlayerEntity, np);
+                pt->Rotation.y = glm::degrees(std::atan2(-to.x, -to.z)); pt->AimYaw = pt->Rotation.y;
+            }
         }
         if (t >= nextShot) { nextShot += 2.5f; m_SwarmTestShot = true; }   // foto in OnImGuiRender, a scena disegnata
         static float nextLog = 2.0f;
@@ -389,7 +411,8 @@ namespace SunEngine {
             SUN_CORE_INFO("[prova] t={0:.0f}s sciame in campo {1}: coesi {2}, istinto {3}, collegati {4}, con bonus di sciame {5}; io: seguaci {6}, bandiere {7}",
                 t, m_Swarm.size(), coesi, istinto, collegati, inSciame, it != m_Swarm.end() ? it->second.followers : -1, m_SwarmFlags.size());
         }
-        if (t > 26.0f) { stage = 2; if (GLFWwindow* w = glfwGetCurrentContext()) glfwSetWindowShouldClose(w, 1); }
+        static const float total = std::getenv("SUN_TEST_SECONDS") ? std::max(5.0f, static_cast<float>(std::atof(std::getenv("SUN_TEST_SECONDS")))) : 26.0f;
+        if (t > total) { stage = 2; if (GLFWwindow* w = glfwGetCurrentContext()) glfwSetWindowShouldClose(w, 1); }
     }
 
     void GameLayer::CaptureSwarmTestShot() {

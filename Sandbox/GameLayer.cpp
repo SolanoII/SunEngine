@@ -20,6 +20,7 @@
 #include "Engine/Navigation/NavMeshQuery.h"
 
 #include <cstdlib>
+#include <random>
 #include <cfloat>
 #include <cstring>
 #include <cctype>
@@ -5661,6 +5662,10 @@ namespace SunEngine {
         {
             const bool inMatch = m_GameState == GameState::Gameplay;
             const glm::vec3 camPos = glm::vec3(glm::inverse(m_Camera.GetView())[3]);
+            {   // segni degli impatti che restano in campo, secondo la qualita' effetti
+                static const int kMarks[4] = { 250, 500, 900, 1400 };
+                m_Feel.maxMarks = kMarks[std::clamp(m_DeferredRenderer.GetQuality().effectsLevel, 0, 3)];
+            }
             m_Feel.Update(deltaTime, m_IsPaused || !inMatch, m_Scene, inMatch ? m_PlayerEntity : entt::entity(entt::null), camPos,
                 [this](entt::entity e) {
                     if (e == m_PlayerEntity) return static_cast<int>(CurrentAnimatedBodyKind());
@@ -6088,6 +6093,7 @@ namespace SunEngine {
             m_GrugnSystem.Update(m_Scene, m_NavQuery, deltaTime, m_GrugnSkeleton ? &*m_GrugnSkeleton : nullptr);
             UpdateGrugnVisuals();
             UpdateSwarm(deltaTime);   // Sciame: legami, bandiere, Coeso/Istinto, bonus di Sciame
+            UpdateKillFeed(deltaTime);
             m_RepairSystem.Update(m_Scene, m_PlayerEntity, deltaTime);
             if (auto* ap = m_Scene.GetRegistry().try_get<ActionPoseComponent>(m_PlayerEntity)) ap->repairing = m_RepairSystem.repairing;
             ActionPose::Update(m_Scene, deltaTime);   // azioni di tutte le unita' (granate, oggetti, costruzione...)
@@ -7039,6 +7045,7 @@ namespace SunEngine {
             }
 
             if (!isPlayerDead) RenderSwarmHud();   // Sciame: legame, ordini, bonus
+            if (m_VsBotActive) RenderKillFeed();
             if (m_VsBotActive && m_VsBotResult == 0 && Input::IsKeyPressed(GLFW_KEY_TAB)) RenderVsBotScoreboard();
 
             if (m_VsBotActive && m_VsBotResult != 0) {
@@ -10440,6 +10447,7 @@ namespace SunEngine {
         if (!VsBotEligible(squadPoints, squadSize, tier) || !SquadTypeCapProblem().empty()) return false;
         auto players = VsBotMakeRoster(tierIdx, { { 0, "Tu" } });
         if (players.empty()) { m_VsBotMessage = "Impossibile formare una squadra avversaria per questa coda."; return false; }
+        m_VsBotMap = VsBotPickMap();
         return VsBotLaunch(tierIdx, std::move(players));
     }
 
@@ -10525,6 +10533,14 @@ namespace SunEngine {
 
     // Avvio comune (da solo o in squadra): scena, mappa, basi, la mia squadra (quella dello schieramento, entro il cap
     // della coda), i bot in campo se li simulo io. Poi 20 secondi di riscaldamento chiusi nelle basi.
+    // Mappe del Vs Bot: a ogni battaglia una a caso (SUN_VSBOT_MAP=<id> la fissa, per le prove)
+    std::string GameLayer::VsBotPickMap() const {
+        static const char* kMaps[] = { "vsbot_trincee", "vsbot_piana", "vsbot_fonderia" };
+        if (const char* f = std::getenv("SUN_VSBOT_MAP"); f && *f) return f;
+        static std::mt19937 rng{ std::random_device{}() };
+        return kMaps[std::uniform_int_distribution<int>(0, 2)(rng)];
+    }
+
     bool GameLayer::VsBotLaunch(int tierIdx, std::vector<VsBotPlayer> players) {
         const VsBotQueueTier& tier = kVsBotTiers[std::clamp(tierIdx, 0, 2)];
         const std::uint64_t self = m_Party.SelfId();
@@ -10563,7 +10579,8 @@ namespace SunEngine {
         auto view = m_Scene.GetRegistry().view<ColliderComponent>(entt::exclude<PlayerTag>);
         for (auto e : view) { m_PhysicsSystem.DestroyJoltBody(m_Scene, e); m_Scene.DestroyEntity(e); }
         m_VsBotUnits.clear();
-        if (!ReloadMap("vsbot_trincee")) SUN_CORE_WARN("Vs Bot: mappa caricata senza navmesh, i bot non potranno muoversi");
+        if (m_VsBotMap.empty()) m_VsBotMap = VsBotPickMap();
+        if (!ReloadMap(m_VsBotMap)) SUN_CORE_WARN("Vs Bot: mappa {0} caricata senza navmesh, i bot non potranno muoversi", m_VsBotMap);
         m_VsBotSpawns[0] = m_CurrentMapData.playerSpawnPoints;
         m_VsBotSpawns[1] = m_CurrentMapData.enemySpawnPoints;
         glm::vec3 base0(0.0f), base1(0.0f);
@@ -10631,6 +10648,7 @@ namespace SunEngine {
         m_VsBotWhy = 0;
         m_VsBotReward = 0;
         m_VsBotEnemyKills = 0;
+        m_KillFeed.clear(); m_KillFeedDead.clear();
         m_VsBotEndReason.clear();
         m_IsPaused = false;
         ResetFactionBuff();
@@ -10996,6 +11014,7 @@ namespace SunEngine {
         m_GrugnSystem.Update(m_Scene, m_NavQuery, deltaTime, m_GrugnSkeleton ? &*m_GrugnSkeleton : nullptr);
         UpdateGrugnVisuals();
         UpdateSwarm(deltaTime);
+        UpdateKillFeed(deltaTime);
         CheckUnitDeaths();
         CollectMatchXp(deltaTime, false);   // a terra niente sopravvivenza
         glm::vec3 playerPos(0.0f);

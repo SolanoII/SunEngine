@@ -811,9 +811,9 @@ namespace SunEngine {
                 bulletTrail.totalLife = bulletTrail.travelTime + linger;
             };
             switch (fx) {
-            case WeaponFx::Laser: case WeaponFx::HighPower: flight(170.0f, 0.03f, 0.45f, 0.01f); break;
+            case WeaponFx::Laser: case WeaponFx::HighPower: flight(170.0f, 0.03f, 0.45f, 0.14f); break;   // + scia residua
             case WeaponFx::Precision: case WeaponFx::Fusion: bulletTrail.travelTime = 0.001f; bulletTrail.totalLife = fx == WeaponFx::Fusion ? 0.25f : 0.35f; break;
-            case WeaponFx::Ballistic: case WeaponFx::Shotgun: bulletTrail.style = 1; flight(300.0f, 0.02f, 0.14f, 0.01f); break;
+            case WeaponFx::Ballistic: case WeaponFx::Shotgun: bulletTrail.style = 1; flight(300.0f, 0.02f, 0.14f, 0.16f); break;   // + scia residua
             case WeaponFx::Sniper: flight(450.0f, 0.02f, 0.5f, 0.6f); break;
             case WeaponFx::HeavyRound: bulletTrail.style = 2; flight(140.0f, 0.05f, 0.4f, 0.6f); break;
             case WeaponFx::Plasma: flight(65.0f, 0.05f, 1.0f, 0.01f); break;

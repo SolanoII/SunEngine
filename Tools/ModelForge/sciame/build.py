@@ -34,7 +34,7 @@ def _nodes(m):
     m.use_nodes = True
     return m.node_tree.nodes, m.node_tree.links, m.node_tree.nodes['Principled BSDF']
 
-def mat_chitin(name, dark, light, edge, rough=0.32, scale=7.0, bump=0.55, crack=0.35):
+def mat_chitin(name, dark, light, edge, rough=0.32, scale=7.0, bump=0.55, crack=0.35, dust=0.0):
     """chitina: macchie fra 'dark' e 'light', spigoli consumati verso 'edge', crepe e pori in rilievo"""
     m = bpy.data.materials.new(name); N, L, b = _nodes(m)
     tc = N.new('ShaderNodeTexCoord')
@@ -57,9 +57,24 @@ def mat_chitin(name, dark, light, edge, rough=0.32, scale=7.0, bump=0.55, crack=
     L.new(vo.outputs['Distance'], cr.inputs['Value'])
     mul = N.new('ShaderNodeMix'); mul.data_type = 'RGBA'; mul.blend_type = 'MULTIPLY'; mul.inputs['Factor'].default_value = crack
     L.new(mix.outputs[2], mul.inputs[6]); L.new(cr.outputs['Result'], mul.inputs[7])
-    L.new(mul.outputs[2], b.inputs['Base Color'])
     rr = N.new('ShaderNodeMapRange'); rr.inputs['To Min'].default_value = rough * 0.7; rr.inputs['To Max'].default_value = min(1.0, rough * 1.6)
-    L.new(fine.outputs['Fac'], rr.inputs['Value']); L.new(rr.outputs['Result'], b.inputs['Roughness'])
+    L.new(fine.outputs['Fac'], rr.inputs['Value'])
+    if dust > 0:   # polvere opaca sulle superfici rivolte in alto, a chiazze
+        sp = N.new('ShaderNodeSeparateXYZ'); L.new(geo.outputs['Normal'], sp.inputs['Vector'])
+        up = N.new('ShaderNodeMapRange'); up.inputs['From Min'].default_value = 0.3; up.inputs['From Max'].default_value = 0.95
+        L.new(sp.outputs['Z'], up.inputs['Value'])
+        dn = N.new('ShaderNodeTexNoise'); dn.inputs['Scale'].default_value = scale * 0.7; dn.inputs['Detail'].default_value = 3.0
+        L.new(tc.outputs['Object'], dn.inputs['Vector'])
+        dm = N.new('ShaderNodeMapRange'); dm.inputs['From Min'].default_value = 0.38; dm.inputs['From Max'].default_value = 0.68
+        L.new(dn.outputs['Fac'], dm.inputs['Value'])
+        mk = N.new('ShaderNodeMath'); mk.operation = 'MULTIPLY'; L.new(up.outputs['Result'], mk.inputs[0]); L.new(dm.outputs['Result'], mk.inputs[1])
+        mk2 = N.new('ShaderNodeMath'); mk2.operation = 'MULTIPLY'; mk2.inputs[1].default_value = dust; L.new(mk.outputs[0], mk2.inputs[0])
+        dc = N.new('ShaderNodeMix'); dc.data_type = 'RGBA'; dc.inputs[7].default_value = (0.11, 0.1, 0.088, 1)
+        L.new(mk2.outputs[0], dc.inputs['Factor']); L.new(mul.outputs[2], dc.inputs[6]); L.new(dc.outputs[2], b.inputs['Base Color'])
+        dr = N.new('ShaderNodeMix'); dr.data_type = 'FLOAT'; dr.inputs[3].default_value = 0.93
+        L.new(mk2.outputs[0], dr.inputs['Factor']); L.new(rr.outputs['Result'], dr.inputs[2]); L.new(dr.outputs[0], b.inputs['Roughness'])
+    else:
+        L.new(mul.outputs[2], b.inputs['Base Color']); L.new(rr.outputs['Result'], b.inputs['Roughness'])
     h = N.new('ShaderNodeMath'); h.operation = 'ADD'
     L.new(cr.outputs['Result'], h.inputs[0]); L.new(fine.outputs['Fac'], h.inputs[1])
     bp = N.new('ShaderNodeBump'); bp.inputs['Strength'].default_value = bump; bp.inputs['Distance'].default_value = 0.004
@@ -78,7 +93,7 @@ def mat_glow(name, col, emit, strength, rough=0.25, veins=False):
         L.new(vo.outputs['Distance'], mr.inputs['Value'])
         mc = N.new('ShaderNodeMix'); mc.data_type = 'RGBA'; mc.inputs[6].default_value = (0.04, 0.0, 0.05, 1); mc.inputs[7].default_value = (*col, 1)
         L.new(mr.outputs['Result'], mc.inputs['Factor']); L.new(mc.outputs[2], b.inputs['Base Color'])
-        me = N.new('ShaderNodeMix'); me.data_type = 'RGBA'; me.inputs[6].default_value = (0, 0, 0, 1); me.inputs[7].default_value = (*emit, 1)
+        me = N.new('ShaderNodeMix'); me.data_type = 'RGBA'; me.inputs[6].default_value = (*emit, 1); me.inputs[7].default_value = (0.02, 0.0, 0.03, 1)
         L.new(mr.outputs['Result'], me.inputs['Factor']); L.new(me.outputs[2], b.inputs['Emission Color'])
         bp = N.new('ShaderNodeBump'); bp.inputs['Strength'].default_value = 0.6; bp.invert = True
         L.new(mr.outputs['Result'], bp.inputs['Height']); L.new(bp.outputs['Normal'], b.inputs['Normal'])
@@ -87,7 +102,7 @@ def mat_glow(name, col, emit, strength, rough=0.25, veins=False):
 
 def mat_folium(name):
     """addome da ragno vero: fondo scuro con il disegno a chevron (folium) piu' chiaro lungo il dorso, macchie, peli"""
-    m = mat_chitin(name, (0.02, 0.014, 0.01), (0.07, 0.045, 0.03), (0.16, 0.12, 0.09), 0.42, 11.0, 0.45, 0.05)
+    m = mat_chitin(name, (0.02, 0.014, 0.01), (0.07, 0.045, 0.03), (0.16, 0.12, 0.09), 0.62, 11.0, 0.45, 0.08)
     N, L, b = m.node_tree.nodes, m.node_tree.links, m.node_tree.nodes['Principled BSDF']
     tc = N.new('ShaderNodeTexCoord')
     sep = N.new('ShaderNodeSeparateXYZ'); L.new(tc.outputs['Object'], sep.inputs['Vector'])
@@ -109,27 +124,29 @@ def mat_folium(name):
 
 def make_mats():
     MATS.clear()
-    mat_chitin('chitin', (0.01, 0.008, 0.008), (0.05, 0.035, 0.026), (0.2, 0.18, 0.16), 0.2, 6.0, 0.4, 0.06)
-    mat_chitin('brown', (0.03, 0.016, 0.008), (0.12, 0.065, 0.03), (0.26, 0.2, 0.15), 0.36, 9.0, 0.5, 0.12)
-    mat_chitin('plate', (0.035, 0.034, 0.033), (0.12, 0.115, 0.11), (0.34, 0.32, 0.3), 0.28, 8.0, 0.45, 0.18)
-    mat_chitin('bone', (0.1, 0.095, 0.09), (0.3, 0.28, 0.26), (0.42, 0.4, 0.37), 0.45, 12.0, 0.25, 0.2)
-    mat_chitin('flesh', (0.04, 0.006, 0.035), (0.13, 0.02, 0.11), (0.2, 0.05, 0.16), 0.3, 16.0, 0.6, 0.25)
-    mat_chitin('seta', (0.015, 0.012, 0.01), (0.05, 0.04, 0.03), (0.12, 0.1, 0.08), 0.45, 20.0, 0.2, 0.0)
+    # chitina opaca e polverosa; il bagnato resta solo su bocca, occhi e bava
+    mat_chitin('chitin', (0.012, 0.009, 0.008), (0.055, 0.04, 0.03), (0.2, 0.18, 0.16), 0.55, 6.0, 0.45, 0.1, 0.22)
+    mat_chitin('brown', (0.03, 0.017, 0.009), (0.11, 0.065, 0.032), (0.24, 0.19, 0.14), 0.6, 9.0, 0.5, 0.15, 0.25)
+    mat_chitin('plate', (0.03, 0.029, 0.028), (0.1, 0.095, 0.09), (0.3, 0.28, 0.26), 0.5, 8.0, 0.5, 0.22, 0.2)
+    mat_chitin('bone', (0.07, 0.06, 0.048), (0.24, 0.21, 0.165), (0.38, 0.35, 0.29), 0.6, 12.0, 0.3, 0.35, 0.15)
+    mat_chitin('flesh', (0.035, 0.01, 0.028), (0.09, 0.025, 0.07), (0.15, 0.06, 0.12), 0.4, 16.0, 0.6, 0.25)
+    mat_chitin('seta', (0.015, 0.012, 0.01), (0.05, 0.04, 0.03), (0.12, 0.1, 0.08), 0.7, 20.0, 0.2, 0.0)
     mat_folium('folium')
     mat_glow('eye', (0.3, 0.03, 0.45), (0.55, 0.08, 0.9), 4.0, 0.1)
     mat_glow('compound', (0.03, 0.003, 0.04), (0.38, 0.03, 0.6), 0.9, 0.06, veins=True)
-    mat_glow('sac', (0.1, 0.015, 0.14), (0.26, 0.03, 0.46), 0.55, 0.2, veins=True)
+    mat_glow('sac', (0.028, 0.01, 0.032), (0.22, 0.03, 0.36), 0.45, 0.4, veins=True)
+    mat_glow('seam', (0.02, 0.003, 0.03), (0.4, 0.05, 0.65), 1.6, 0.2)   # fessure luminose sul dorso: il segno della fazione
     # volto: denti d'avorio sporco, zanne nere lucide, gengive bagnate, gola scura, lenti degli occhi, bava
-    mat_chitin('tooth', (0.2, 0.16, 0.1), (0.42, 0.37, 0.27), (0.55, 0.5, 0.4), 0.22, 14.0, 0.15, 0.2)
-    mat_chitin('fang', (0.008, 0.006, 0.006), (0.04, 0.02, 0.018), (0.16, 0.09, 0.06), 0.12, 10.0, 0.2, 0.0)
-    mat_chitin('gum', (0.06, 0.006, 0.035), (0.17, 0.02, 0.1), (0.26, 0.06, 0.16), 0.12, 18.0, 0.5, 0.15)
+    mat_chitin('tooth', (0.17, 0.13, 0.08), (0.38, 0.33, 0.24), (0.5, 0.46, 0.37), 0.3, 14.0, 0.15, 0.3)
+    mat_chitin('fang', (0.008, 0.006, 0.006), (0.04, 0.02, 0.018), (0.16, 0.09, 0.06), 0.25, 10.0, 0.2, 0.0)
+    mat_chitin('gum', (0.05, 0.012, 0.03), (0.13, 0.035, 0.08), (0.2, 0.08, 0.12), 0.12, 18.0, 0.5, 0.2)
     mat_glow('throat', (0.006, 0.0, 0.008), (0.06, 0.0, 0.1), 0.6, 0.35)
     mat_glow('lens', (0.003, 0.002, 0.004), (0.1, 0.01, 0.16), 0.08, 0.02)
     mat_glow('drool', (0.18, 0.06, 0.22), (0.12, 0.02, 0.2), 0.35, 0.02)
 
 # ======================================================================== forme
 PARTS = []          # (oggetto, osso)
-SHARP = {'bone', 'eye', 'compound', 'seta', 'tooth', 'fang', 'lens', 'drool'}
+SHARP = {'bone', 'eye', 'compound', 'seta', 'tooth', 'fang', 'lens', 'drool', 'seam'}
 FACE = {'Head', 'MandL', 'MandR'}   # ossa del volto: scolpite piu' fini e decimate meno del resto   # punte, lame, denti, occhi: restano pezzi netti, non si fondono col resto
 
 def _finish(o, mat, bone, smooth=True):
@@ -420,11 +437,11 @@ def face(c, S, bone, rig=None, horns=True, seed=1):
         b0 = M + X * s * S * 0.4 - nM * S * 0.28 + V((0, 0, -S * 0.04))
         if rig is not None: rig.bone(nm, b0, b0 + V((0, S * 0.6, -S * 0.08)), bone)
         mb = nm if rig is not None else bone
-        P = [b0, b0 + V((s * S * 0.13, S * 0.3, -S * 0.04)), b0 + V((s * S * 0.02, S * 0.56, -S * 0.08)), b0 + V((-s * S * 0.24, S * 0.66, -S * 0.1))]
-        sweep(P, [S * 0.17, S * 0.14, S * 0.09, S * 0.04], mb, 'chitin', 20, 0.55, X)
-        sweep([P[-1], P[-1] + V((-s * S * 0.16, S * 0.03, -S * 0.02))], [S * 0.045, 0.0], mb, 'fang', 12, 0.6, X, True, False, 3)   # punta dell'uncino
-        for k in range(4):
-            t = 0.3 + 0.17 * k; i = min(2, int(t * 3)); q = P[i].lerp(P[i + 1], t * 3 - i)
+        P = [b0, b0 + V((s * S * 0.12, S * 0.22, -S * 0.03)), b0 + V((s * S * 0.05, S * 0.42, -S * 0.06)), b0 + V((-s * S * 0.15, S * 0.5, -S * 0.08))]
+        sweep(P, [S * 0.18, S * 0.15, S * 0.1, S * 0.05], mb, 'chitin', 20, 0.6, X)
+        sweep([P[-1], P[-1] + V((-s * S * 0.13, S * 0.02, -S * 0.02))], [S * 0.05, 0.0], mb, 'fang', 12, 0.6, X, True, False, 3)   # punta dell'uncino
+        for k in range(3):
+            t = 0.35 + 0.2 * k; i = min(2, int(t * 3)); q = P[i].lerp(P[i + 1], t * 3 - i)
             inward = V((-s, 0.25, 0)).normalized(); L = S * (0.13 - 0.015 * k) * R.uniform(0.85, 1.15)
             sweep([q - inward * S * 0.02, q + inward * L * 0.6 + V((0, L * 0.15, 0)), q + inward * L + V((0, L * 0.35, 0))], [S * 0.024, S * 0.014, 0.0], mb, 'tooth', 10, 0.75, V((0, 0, 1)), True, False, 3)
     # --- cheliceri con le zanne, sotto la bocca, ripiegati all'indietro
@@ -605,6 +622,15 @@ def prosoma(c, rx, ry, rz, bone):
         p0 = c + V((0, -ry * 0.05, rz * 0.85))
         p1 = c + V((math.sin(a) * rx * 0.9, math.cos(a) * ry * 0.85, rz * 0.35))
         sweep([p0, (p0 + p1) / 2 + V((0, 0, rz * 0.12)), p1], [rx * 0.08, rx * 0.07, rx * 0.04], bone, 'plate', 10)
+    def top(x, y):   # quota della placca dorsale (ellissoide di sopra) nel punto x, y
+        q = 1 - (x / (rx * 0.85)) ** 2 - (y / (ry * 0.88)) ** 2
+        return c.z + rz * 0.45 + rz * 0.6 * math.sqrt(max(0.0, q))
+    for k in range(3):   # fessure luminose a chevron lungo il dorso: il segno comune della fazione
+        y0 = c.y + ry * (0.42 - 0.32 * k); w = rx * (0.035 - 0.006 * k)
+        for s in (1, -1):
+            pts = [V((s * rx * x, y0 + ry * (-0.16 * x), 0)) for x in (0.03, 0.2, 0.36)]
+            pts = [V((p.x, p.y, top(p.x - c.x, p.y - c.y) - w * 0.2)) for p in pts]
+            sweep(pts, [w * 0.7, w, w * 0.5], bone, 'seam', 10, 0.6, V((0, 0, 1)))
 
 def opisthosoma(c, rx, ry, rz, bone, spines=5, slits=True):
     """addome da ragno: grande ovale col disegno a chevron, le filiere in fondo e (alieno) spine dorsali e fessure viola"""
@@ -641,7 +667,6 @@ def sciamante(rig):
     opisthosoma((0, -0.34, z + 0.08), 0.17, 0.24, 0.15, 'Abdomen', 4)
     rig.bone('Head', (0, 0.14, z + 0.02), (0, 0.36, z), 'Thorax')
     face((0, 0.2, z + 0.03), 0.12, 'Head', rig, False, 1)
-    for s in (1, -1): pedipalp(rig, s, V((s * 0.05, 0.27, z - 0.04)), 0.12, 0.011)
     for i, (ang, yy) in enumerate(((62, 0.08), (96, 0.02), (128, -0.05))):
         for sd in (1, -1):
             nm = ('R' if sd > 0 else 'L') + str(i + 1)
@@ -671,7 +696,6 @@ def artigliante(rig):
     ribs_band((0, -0.56, z + 0.12), (0.3, 0.42, 0.26), 4, 0.17, 'Abdomen', 'plate', thick=0.04)
     rig.bone('Head', (0, 0.28, z + 0.06), (0, 0.62, z + 0.02), 'Thorax')
     face((0, 0.36, z + 0.08), 0.2, 'Head', rig, True, 2)
-    for s in (1, -1): pedipalp(rig, s, V((s * 0.08, 0.5, z - 0.04)), 0.18, 0.016)
     for i, (ang, yy) in enumerate(((70, 0.12), (100, 0.02), (130, -0.1))):
         for sd in (1, -1):
             nm = ('R' if sd > 0 else 'L') + str(i + 1)
@@ -690,97 +714,190 @@ def artigliante(rig):
     rig.hitbox('Head', 'Head', (0, 0.42, z + 0.06), (0.4, 0.38, 0.28))
     rig.extra.update(stride=0.55, step_height=0.13, step_time=0.19, body_height=z)
 
+def insect_leg(rig, name, hip, ang, span, knee, r, side, group, parent='Thorax'):
+    """zampa da coleottero su due ossa d'IK: coxa corta, femore a clava che sale in fuori fino al ginocchio, tibia
+    piatta con le spine sul filo esterno che scende a terra, tarso a cinque perle e due unghie"""
+    hip = V(hip); a = math.radians(ang)
+    d = V((side * math.sin(a), math.cos(a), 0)); up = V((0, 0, 1)); out = d.cross(up).normalized() * (-1 if side < 0 else 1)
+    kneeP = hip + d * span * 0.42 + up * knee
+    ankle = hip + d * span * 0.78 + up * r * 1.2
+    foot = V((hip.x + d.x * span, hip.y + d.y * span, 0.0))
+    fb = rig.bone(name + '_femur', hip, kneeP, parent); tb = rig.bone(name + '_tibia', kneeP, foot, fb)
+    rig.leg([fb, tb], foot, group, side)
+    coxa = hip + d * r * 1.4
+    sweep([hip, coxa, hip.lerp(kneeP, 0.55) + up * r * 0.4, kneeP], [r * 1.4, r * 1.3, r * 1.6, r * 0.95], fb, 'chitin', 18, 0.8, up)   # femore a clava
+    tm = kneeP.lerp(ankle, 0.5) + d * r * 0.5
+    sweep([kneeP, tm, ankle], [r * 0.9, r * 0.85, r * 0.6], tb, 'chitin', 16, 0.6, up)   # tibia piatta
+    for k in range(4):   # spine sul filo della tibia
+        p = kneeP.lerp(ankle, 0.25 + 0.2 * k) + d * r * 0.4
+        spike(p, p + (d * 0.7 - up * 0.3 + out * 0.3).normalized() * r * (1.6 - 0.2 * k), r * 0.22, tb, 'bone')
+    pts = [ankle.lerp(foot + up * r * 0.3, t) for t in np.linspace(0, 1, 9)]
+    sweep(pts, [r * 0.5, r * 0.34, r * 0.46, r * 0.32, r * 0.42, r * 0.3, r * 0.38, r * 0.28, r * 0.3], tb, 'chitin', 12)   # tarso a perle
+    for k in (-1, 1):
+        spike(foot + up * r * 0.3, foot + d * r * 1.1 + out * k * r * 0.5 - up * r * 0.2, r * 0.16, tb, 'bone')
+    setae(coxa, kneeP, 4, r * 1.2, fb, up, r * 1.0)
+    return foot
+
+def antenna(base, dirv, length, r, bone, n=11):
+    """antenna da coleottero a perline, con l'ultimo tratto a uncino (alieno)"""
+    base = V(base); dirv = V(dirv).normalized(); up = V((0, 0, 1))
+    pts = [base + dirv * length * t + up * length * 0.25 * math.sin(t * math.pi * 0.8) for t in np.linspace(0, 1, n)]
+    rr = [r * (1.0 - 0.45 * t) * (1.0 if k % 2 == 0 else 0.7) for k, t in enumerate(np.linspace(0, 1, n))]
+    sweep(pts, rr, bone, 'chitin', 10, 1.0, None, True, True, 2)
+    spike(pts[-1], pts[-1] + dirv * length * 0.1 - up * length * 0.08, r * 0.4, bone, 'bone')
+
 def sputacido(rig):
-    """T3 Sputacido: ragno a otto zampe con l'addome diventato una sacca di bile viola fra costole aperte e una
-    proboscide che sputa."""
-    z = 0.6
-    rig.bone('Thorax', (0, -0.15, z), (0, 0.4, z))
-    prosoma((0, 0.12, z), 0.24, 0.28, 0.14, 'Thorax')
-    rig.bone('Abdomen', (0, -0.1, z + 0.1), (0, -1.05, z + 0.3), 'Thorax')
-    shell((0, -0.45, z + 0.26), (0.44, 0.54, 0.42), (14, 0, 0), 'Abdomen', 'sac', (36, 24), 0.04, 2)
-    ribcage((0, -0.45, z + 0.26), 0.47, 0.56, 0.45, 7, 'Abdomen', 0.85)
-    vertebrae((0, -0.1, z + 0.66), (0, -0.85, z + 0.56), 6, 0.06, 'Abdomen', 1.3)
-    rig.bone('Head', (0, 0.36, z + 0.0), (0, 0.62, z - 0.04), 'Thorax')
-    face((0, 0.42, z + 0.02), 0.17, 'Head', rig, False, 3)
-    for s in (1, -1): pedipalp(rig, s, V((s * 0.07, 0.55, z - 0.06)), 0.16, 0.014)
-    s0 = V((0, 0.24, z + 0.12)); s1 = V((0, 0.52, z + 0.62))
-    rig.bone('Siphon', s0, s1, 'Thorax')
-    sweep([s0, (s0 + s1) / 2 + V((0, -0.04, 0)), s1], [0.085, 0.075, 0.065], 'Siphon', 'flesh', 18)
+    """T3 Sputacido: un coleottero bombardiere alterato in mortaio vivente. Testa bassa con otto occhi e fauci,
+    antenne a perline, pronoto largo come uno scudo, sei zampe da insetto; le elitre si sono aperte a ventaglio sulle
+    ghiandole della bile, e la punta dell'addome, ripiegata in avanti sopra il dorso, e' la canna: una camera di
+    reazione rigonfia alla base, la bocca coronata di spine. Lancia bile in arco."""
+    z = 0.42
+    X = V((1, 0, 0)); UP = V((0, 0, 1))
+    rig.bone('Thorax', (0, -0.1, z), (0, 0.36, z))
+    shell((0, 0.02, z - 0.02), (0.2, 0.18, 0.13), (0, 0, 0), 'Thorax', 'chitin', (22, 12), 0.02, 2)        # mesotorace
+    shell((0, 0.24, z + 0.04), (0.3, 0.2, 0.14), (-8, 0, 0), 'Thorax', 'chitin', (26, 14), 0.02, 2)        # pronoto
+    shell((0, 0.25, z + 0.1), (0.27, 0.17, 0.08), (-8, 0, 0), 'Thorax', 'plate', (22, 12), 0.02, 1)        # scudo del pronoto
+    for sgn in (1, -1):   # orli rialzati del pronoto
+        sweep([V((sgn * 0.22, 0.36, z + 0.06)), V((sgn * 0.3, 0.24, z + 0.07)), V((sgn * 0.26, 0.1, z + 0.06))], [0.022, 0.03, 0.02], 'Thorax', 'plate', 12)
+    for k in range(2):   # fessure luminose sul pronoto
+        for sgn in (1, -1):
+            y0 = 0.3 - 0.1 * k
+            sweep([V((sgn * 0.02, y0, z + 0.175)), V((sgn * 0.09, y0 - 0.03, z + 0.17)), V((sgn * 0.15, y0 - 0.07, z + 0.155))], [0.006, 0.009, 0.005], 'Thorax', 'seam', 10, 0.6, UP)
+    rig.bone('Head', (0, 0.36, z), (0, 0.6, z - 0.06), 'Thorax')
+    face((0, 0.44, z - 0.02), 0.13, 'Head', rig, False, 3)
+    for sgn in (1, -1):
+        antenna(V((sgn * 0.07, 0.5, z + 0.05)), V((sgn * 0.55, 1.0, 0.25)), 0.6, 0.014, 'Head')
+    rig.bone('Abdomen', (0, -0.08, z + 0.04), (0, -0.82, z + 0.06), 'Thorax')
+    shell((0, -0.42, z - 0.01), (0.26, 0.42, 0.14), (0, 0, 0), 'Abdomen', 'brown', (24, 14), 0.02, 2)    # ventre a sterniti
     for k in range(5):
-        c = s0 + (s1 - s0) * (0.12 + k * 0.19)
-        bpy.ops.mesh.primitive_torus_add(major_radius=0.088 - k * 0.006, minor_radius=0.014, location=c, major_segments=32, minor_segments=8)
-        o = bpy.context.object; o.rotation_euler = (s1 - s0).to_track_quat('Z', 'Y').to_euler()
-        bpy.ops.object.transform_apply(location=False, rotation=True, scale=False); _finish(o, 'chitin', 'Siphon')
-    for k in range(6):
-        a = k * math.pi / 3; dd = (s1 - s0).normalized(); x = dd.cross(V((1, 0, 0))).normalized(); y = dd.cross(x)
-        p = s1 + (x * math.cos(a) + y * math.sin(a)) * 0.055
-        spike(p, p + dd * 0.08 + (x * math.cos(a) + y * math.sin(a)) * 0.05, 0.018, 'Siphon')
-    ball(s1, 0.05, 'Siphon', 'sac')
-    rig.extra['muzzle'] = s1 + (s1 - s0).normalized() * 0.05
-    for i, (ang, yy) in enumerate(((50, 0.24), (78, 0.15), (106, 0.06), (134, -0.04))):
+        y = -0.12 - 0.15 * k
+        sweep([V((-0.22 + 0.02 * k, y, z - 0.07)), V((0, y - 0.02, z - 0.13)), V((0.22 - 0.02 * k, y, z - 0.07))], [0.018, 0.022, 0.018], 'Abdomen', 'plate', 12)
+    # ghiandole della bile fra le elitre aperte
+    shell((0, -0.5, z + 0.13), (0.17, 0.3, 0.14), (6, 0, 0), 'Abdomen', 'sac', (28, 18), 0.05, 2)
+    for sgn in (1, -1):   # elitre: dure, a coste, aperte a ventaglio verso il fondo
+        cx, cy, cz, rx, ry, rz = sgn * 0.17, -0.38, z + 0.12, 0.17, 0.44, 0.12
+        shell((cx, cy, cz), (rx, ry, rz), (4, 0, sgn * 9), 'Abdomen', 'chitin', (26, 16), 0.015, 2)
+        ang = math.radians(sgn * 9)
+        def surf(u, w):   # punto sul dorso dell'elitra: u in [-1, 1] di traverso, w in [-1, 1] dalla coda alla spalla
+            lx, ly = u * rx * 0.85, w * ry * 0.88
+            q = max(0.0, 1 - (lx / rx) ** 2 - (ly / ry) ** 2)
+            p = V((lx * math.cos(ang) - ly * math.sin(ang), lx * math.sin(ang) + ly * math.cos(ang), rz * math.sqrt(q)))
+            return V((cx, cy, cz)) + p
+        for u in (-0.55, -0.15, 0.25, 0.6):   # coste longitudinali
+            sweep([surf(u, w) for w in np.linspace(0.85, -0.8, 6)], [0.008, 0.011, 0.012, 0.011, 0.009, 0.005], 'Abdomen', 'brown', 10)
+        sweep([surf(-sgn * 0.95, w) for w in np.linspace(0.9, -0.85, 6)], [0.012, 0.015, 0.016, 0.015, 0.012, 0.008], 'Abdomen', 'plate', 10)   # orlo interno
+        p = surf(0.0, 0.55); sweep([p, p + V((sgn * 0.02, -0.12, 0.0)), p + V((sgn * 0.05, -0.26, -0.02))], [0.006, 0.009, 0.005], 'Abdomen', 'seam', 10, 0.6, UP)
+        for k in range(3):   # spine sull'orlo posteriore
+            q = surf(sgn * (0.2 + 0.3 * k), -0.75)
+            horn(q, q + V((sgn * 0.04, -0.12, 0.08)), 0.02, 'Abdomen', 0.25, UP, 3)
+    # la coda-mortaio: la punta dell'addome sale dietro e si piega in avanti sopra il dorso
+    T = [V((0, -0.72, z + 0.06)), V((0, -0.9, z + 0.26)), V((0, -0.86, z + 0.56)), V((0, -0.68, z + 0.78))]
+    P = _spline(T, 5)   # segmenti scolpiti: il raggio si gonfia e si stringe lungo la coda
+    rr = [(0.125 - 0.03 * k / (len(P) - 1)) * (1.0 if k % 3 else 0.84) for k in range(len(P))]
+    sweep(P, rr, 'Abdomen', 'chitin', 22, 0.92, X, True, True, 2)
+    for k in range(1, len(P) - 2, 3):   # placche dorsali dei segmenti
+        tng = (P[k + 1] - P[k - 1]).normalized(); nb = X.cross(tng).normalized() * -1
+        shell(P[k] + nb * rr[k] * 0.55, (rr[k] * 0.9, rr[k] * 0.55, rr[k] * 0.35), (math.degrees(math.atan2(tng.z, tng.y)), 0, 0), 'Abdomen', 'plate', (16, 8), 0.02, 1)
+    s0 = T[-1]; s1 = s0 + V((0, 0.26, 0.22))
+    rig.bone('Siphon', s0, s1, 'Abdomen')
+    dd = (s1 - s0).normalized(); u, v = _frame(dd)
+    for sgn in (1, -1):   # camera di reazione: due ghiandole rigonfie alla base della canna
+        shell(s0 + u * sgn * 0.09 - dd * 0.02, (0.075, 0.075, 0.075), (0, 0, 0), 'Siphon', 'sac', (18, 12), 0.04, 1)
+    sweep([s0 - dd * 0.04, s0.lerp(s1, 0.5), s1], [0.1, 0.09, 0.115], 'Siphon', 'chitin', 22, 1.0, None, True, False)   # canna, svasata
+    bpy.ops.mesh.primitive_torus_add(major_radius=0.105, minor_radius=0.026, major_segments=32, minor_segments=10, location=s1)
+    o = bpy.context.object; o.rotation_euler = dd.to_track_quat('Z', 'Y').to_euler()
+    bpy.ops.object.transform_apply(location=False, rotation=True, scale=False); _finish(o, 'plate', 'Siphon')   # labbro della bocca
+    sweep([s1 - dd * 0.06, s1 + dd * 0.005], [0.085, 0.085], 'Siphon', 'throat', 22, 1.0, None, False, False, 2)   # gola scura
+    bpy.ops.mesh.primitive_torus_add(major_radius=0.075, minor_radius=0.009, major_segments=28, minor_segments=6, location=s1 - dd * 0.025)
+    o = bpy.context.object; o.rotation_euler = dd.to_track_quat('Z', 'Y').to_euler()
+    bpy.ops.object.transform_apply(location=False, rotation=True, scale=False); _finish(o, 'seam', 'Siphon')   # anello di bile accesa
+    for k in range(7):   # corona di spine attorno alla bocca
+        a = k * 2 * math.pi / 7; rad = u * math.cos(a) + v * math.sin(a)
+        p = s1 + rad * 0.11
+        spike(p, p + dd * 0.09 + rad * 0.06, 0.02, 'Siphon')
+    rig.extra['muzzle'] = s1 + dd * 0.05
+    for i, (ang, yy, span) in enumerate(((40, 0.24, 0.62), (92, 0.04, 0.6), (138, -0.1, 0.7))):
         for sd in (1, -1):
             nm = ('R' if sd > 0 else 'L') + str(i + 1)
-            spider_leg(rig, 'Leg' + nm, (sd * 0.17, yy, z - 0.03), ang, 1.0, 0.38, 0.03, sd, (i + (sd < 0)) % 2)
-    rig.hitbox('Torso', 'Thorax', (0, 0.12, z), (0.46, 0.56, 0.3))
-    rig.hitbox('Abdomen', 'Abdomen', (0, -0.45, z + 0.26), (0.9, 1.08, 0.86))
-    rig.hitbox('Head', 'Head', (0, 0.46, z), (0.34, 0.32, 0.24))
-    rig.extra.update(stride=0.55, step_height=0.12, step_time=0.2, body_height=z)
+            insect_leg(rig, 'Leg' + nm, (sd * 0.2, yy, z - 0.06), ang, span, 0.16, 0.045, sd, (i + (sd < 0)) % 2)
+    rig.hitbox('Torso', 'Thorax', (0, 0.12, z + 0.02), (0.6, 0.56, 0.32))
+    rig.hitbox('Abdomen', 'Abdomen', (0, -0.45, z + 0.1), (0.66, 0.9, 0.42))
+    rig.hitbox('Head', 'Head', (0, 0.5, z - 0.02), (0.28, 0.26, 0.22))
+    rig.extra.update(stride=0.42, step_height=0.09, step_time=0.17, body_height=z)
 
 def predone(rig):
-    """T3 Predone: bipede alieno. Busto chino a costole esposte, cranio lunghissimo, fauci, falci, tubi e coda."""
+    """T3 Predone: predatore bipede pesante, ingobbito in avanti come pronto a scattare. Busto a botte corazzato con le
+    spalle larghe, testa bassa davanti al petto, due grandi falci ripiegate, braccini a tenaglia sotto, gambe
+    digitigrade possenti; dietro, a far da contrappeso, un addome da ragno con le spine. Le fessure viola sul dorso
+    sono il segno della fazione."""
     hip_z = 1.0
+    X = V((1, 0, 0))
     rig.bone('Pelvis', (0, 0.0, hip_z), (0, 0.1, hip_z + 0.12))
-    shell((0, -0.02, hip_z), (0.2, 0.18, 0.15), (0, 0, 0), 'Pelvis', 'chitin', (22, 12), 0.02, 2)
-    rig.bone('Abdomen', (0, -0.1, hip_z + 0.02), (0, -0.5, hip_z - 0.02), 'Pelvis')
-    shell((0, -0.26, hip_z + 0.02), (0.16, 0.22, 0.15), (12, 0, 0), 'Abdomen', 'chitin', (20, 12), 0.02, 2)
-    c0 = V((0, 0.06, hip_z + 0.12)); c1 = V((0, 0.36, hip_z + 0.72))
+    sweep([V((0, -0.14, hip_z + 0.02)), V((0, 0.0, hip_z)), V((0, 0.12, hip_z + 0.06))], [0.17, 0.21, 0.18], 'Pelvis', 'chitin', 22, 0.8, X)
+    rig.bone('Abdomen', (0, -0.12, hip_z + 0.04), (0, -0.7, hip_z + 0.12), 'Pelvis')
+    opisthosoma((0, -0.44, hip_z + 0.12), 0.24, 0.33, 0.22, 'Abdomen', 4)
+    c0 = V((0, 0.06, hip_z + 0.1)); c1 = V((0, 0.5, hip_z + 0.52))
     rig.bone('Thorax', c0, c1, 'Pelvis')
-    ribcage((c0 + c1) / 2 + V((0, 0.02, 0)), 0.22, 0.24, 0.3, 5, 'Thorax', 0.75)
-    vertebrae(c0 + V((0, -0.12, 0.05)), c1 + V((0, -0.14, 0.04)), 6, 0.05, 'Thorax', 1.2)
-    tubes(c1 + V((0, -0.16, -0.02)), 4, 0.5, 'Thorax', 0.12, 0.032)
-    h0 = c1 + V((0, 0.08, 0.02)); h1 = h0 + V((0, 0.3, -0.06))
+    d = (c1 - c0).normalized(); nb = X.cross(d).normalized()   # nb: verso il dorso
+    mid = (c0 + c1) / 2
+    sweep([c0 - d * 0.12, mid + nb * 0.04, c1 + d * 0.06], [0.22, 0.3, 0.24], 'Thorax', 'chitin', 24, 0.82, X)   # busto a botte
+    sweep([c0 - d * 0.05 - nb * 0.1, mid - nb * 0.16, c1 - nb * 0.12], [0.12, 0.17, 0.12], 'Thorax', 'flesh', 18, 0.9, X)   # ventre molle
+    for k in range(4):   # carapace dorsale a placche sovrapposte, dalla nuca in giu'
+        t = k / 3.0; p = c1.lerp(c0, t) + nb * (0.25 - 0.02 * k) + d * 0.02
+        shell(p, (0.3 - 0.03 * k, 0.17, 0.08), (math.degrees(math.atan2(d.z, d.y)) - 12, 0, 0), 'Thorax', 'plate', (18, 10), 0.02, 1)
+    for k in range(3):   # fessure luminose fra le placche
+        p = c1.lerp(c0, (k + 0.5) / 3.0) + nb * 0.3
+        for sgn in (1, -1):
+            sweep([p + X * sgn * 0.02, p + X * sgn * 0.12 - d * 0.04, p + X * sgn * 0.2 - d * 0.1 - nb * 0.03], [0.008, 0.012, 0.006], 'Thorax', 'seam', 10, 0.6, nb)
+    for k in range(5):   # spine dorsali
+        p = c1.lerp(c0 - d * 0.1, k / 4.0) + nb * 0.3
+        horn(p, p + nb * (0.2 - 0.025 * k) - d * 0.14, 0.03, 'Thorax', 0.3, -d, 3)
+    for sgn in (1, -1):   # spalle larghe e corazzate
+        sh = c1 + X * sgn * 0.27 - d * 0.06
+        shell(sh, (0.17, 0.2, 0.14), (0, 0, sgn * 10), 'Thorax', 'chitin', (20, 12), 0.03, 1)
+        shell(sh + nb * 0.08 + X * sgn * 0.03, (0.18, 0.2, 0.08), (math.degrees(math.atan2(d.z, d.y)), 0, sgn * 25), 'Thorax', 'plate', (18, 10), 0.02, 1)
+        horn(sh + nb * 0.1 + X * sgn * 0.08, sh + nb * 0.3 + X * sgn * 0.2 - d * 0.2, 0.04, 'Thorax', 0.3, -d, 3)
+    h0 = c1 + d * 0.14 + V((0, 0.02, -0.08)); h1 = h0 + V((0, 0.3, -0.08))
     rig.bone('Head', h0, h1, 'Thorax')
-    face(h0 + V((0, 0.02, -0.02)), 0.2, 'Head', rig, True, 4)
-    for s in (1, -1):
-        sd = 'R' if s > 0 else 'L'
-        a0 = c1 + V((s * 0.22, -0.02, -0.06)); a1 = a0 + V((s * 0.18, 0.22, 0.24)); a2 = a1 + V((-s * 0.04, 0.78, -0.44))
+    face(h0 + V((0, 0.06, -0.02)), 0.2, 'Head', rig, True, 4)
+    for sgn in (1, -1):   # falci
+        sd = 'R' if sgn > 0 else 'L'
+        a0 = c1 + X * sgn * 0.3 - d * 0.04; a1 = a0 + V((sgn * 0.16, 0.2, 0.24)); a2 = a1 + V((-sgn * 0.05, 0.85, -0.5))
         u = rig.bone('Arm' + sd + '_upper', a0, a1, 'Thorax'); f = rig.bone('Arm' + sd + '_fore', a1, a2, u)
-        rig.arm([u, f], s, 'scythe')
-        seg(a0, a1, 0.065, 0.055, u, 'flesh', 9, 0.9, False)
-        seg(a0 + (a1 - a0) * 0.1, a0 + (a1 - a0) * 0.9, 0.075, 0.06, u, 'chitin', 7, 0.8, True)
-        ball(a1, 0.06, u, 'plate')
-        blade(a1, a2, 0.07, f, 0.2, 8, 0.4, 5, V((0, 0, -1)))
-        b0 = c0 + (c1 - c0) * 0.55 + V((s * 0.18, 0.04, 0)); b1 = b0 + V((s * 0.08, 0.22, -0.12)); b2 = b1 + V((-s * 0.04, 0.2, 0.06))
+        rig.arm([u, f], sgn, 'scythe')
+        sweep([a0, a0.lerp(a1, 0.5) + V((sgn * 0.02, -0.03, 0)), a1], [0.09, 0.1, 0.07], u, 'chitin', 20, 0.85)
+        shell(a0.lerp(a1, 0.45) + V((sgn * 0.04, -0.03, 0.03)), (0.07, 0.08, 0.15), (0, 0, 0), u, 'plate', (14, 8), 0.02, 1)
+        horn(a1, a1 + V((sgn * 0.04, -0.2, 0.22)), 0.04, u, 0.3, V((0, -1, 0)), 3)
+        blade(a1, a2, 0.08, f, 0.2, 9, 0.4, 5, V((0, 0, -1)))
+        b0 = mid - nb * 0.12 + X * sgn * 0.17 + d * 0.06; b1 = b0 + V((sgn * 0.06, 0.2, -0.1)); b2 = b1 + V((-sgn * 0.03, 0.17, 0.04))
         u2 = rig.bone('Claw' + sd + '_upper', b0, b1, 'Thorax'); f2 = rig.bone('Claw' + sd + '_fore', b1, b2, u2)
-        rig.arm([u2, f2], s, 'claw')
-        seg(b0, b1, 0.03, 0.026, u2, 'flesh', 8, 0.9, False); ball(b1, 0.028, u2, 'plate')
-        for k in (-1, 0, 1): spike(b1, b2 + V((k * 0.03, 0, k * 0.02)), 0.014, f2)
-    for s in (1, -1):   # gambe digitigrade
-        sd = 'R' if s > 0 else 'L'
-        hp = V((s * 0.17, 0.0, hip_z - 0.04)); kn = V((s * 0.22, 0.3, 0.58)); hk = V((s * 0.24, -0.16, 0.22)); toe = V((s * 0.25, 0.08, 0.0))
+        rig.arm([u2, f2], sgn, 'claw')
+        sweep([b0, b1], [0.035, 0.03], u2, 'chitin', 14)
+        for k in (-1, 0, 1): spike(b1, b2 + V((k * 0.03, 0, k * 0.02)), 0.016, f2)
+    for sgn in (1, -1):   # gambe digitigrade possenti
+        sd = 'R' if sgn > 0 else 'L'
+        hp = V((sgn * 0.19, 0.0, hip_z - 0.04)); kn = V((sgn * 0.25, 0.32, 0.56)); hk = V((sgn * 0.26, -0.18, 0.22)); toe = V((sgn * 0.27, 0.1, 0.0))
         t = rig.bone('Leg' + sd + '_thigh', hp, kn, 'Pelvis'); sh = rig.bone('Leg' + sd + '_shin', kn, hk, t); mt = rig.bone('Leg' + sd + '_meta', hk, toe, sh)
-        rig.leg([t, sh, mt], toe, 0 if s > 0 else 1, s, 'digitigrade')
-        mq = hp + (kn - hp) * 0.45 + V((0, 0.03, 0))
-        seg(hp, mq, 0.1, 0.13, t, 'flesh', 10, 0.85, False); seg(mq, kn, 0.13, 0.07, t, 'flesh', 10, 0.85, False)
-        for k in range(2): seg(hp + (kn - hp) * (0.1 + 0.42 * k), hp + (kn - hp) * (0.5 + 0.42 * k), 0.11, 0.08, t, 'chitin', 7, 0.8, True, V((0, 1, 0.3)))
-        ball(kn, 0.07, t, 'plate')
-        seg(kn, hk, 0.07, 0.05, sh, 'chitin', 7, 0.8)
-        seg(kn + (hk - kn) * 0.1, kn + (hk - kn) * 0.7, 0.04, 0.03, sh, 'plate', 6, 1.4, True, V((0, -1, 0)))
-        ball(hk, 0.05, sh, 'plate')
-        spike(hk, hk + V((0, -0.18, 0.06)), 0.025, sh)
-        seg(hk, toe + V((0, -0.02, 0.03)), 0.045, 0.035, mt, 'chitin', 7, 0.85)
-        for k in (-1, 0, 1): spike(toe + V((0, -0.02, 0.03)), toe + V((k * 0.07, 0.16, -0.02)), 0.022, mt)
-    tail(rig, [V((0, -0.45, hip_z)), V((0, -0.85, hip_z - 0.08)), V((0, -1.25, hip_z - 0.25)), V((0, -1.6, hip_z - 0.42))], 0.1, 'Pelvis', 0.35)
-    rig.hitbox('Torso', 'Thorax', (c0 + c1) / 2, (0.44, 0.48, 0.75))
-    rig.hitbox('Abdomen', 'Abdomen', (0, -0.26, hip_z), (0.34, 0.46, 0.32))
-    rig.hitbox('Head', 'Head', h0 + V((0, 0.04, -0.02)), (0.36, 0.38, 0.26))
-    rig.hitbox('Arm_L', 'ArmL_upper', c1 + V((-0.3, 0.1, 0.06)), (0.14, 0.3, 0.3))
-    rig.hitbox('Arm_R', 'ArmR_upper', c1 + V((0.3, 0.1, 0.06)), (0.14, 0.3, 0.3))
-    rig.hitbox('Leg_L', 'LegL_thigh', V((-0.2, 0.15, 0.72)), (0.2, 0.26, 0.5))
-    rig.hitbox('Leg_R', 'LegR_thigh', V((0.2, 0.15, 0.72)), (0.2, 0.26, 0.5))
-    rig.extra.update(stride=0.7, step_height=0.16, step_time=0.26, body_height=hip_z, biped=True)
+        rig.leg([t, sh, mt], toe, 0 if sgn > 0 else 1, sgn, 'digitigrade')
+        sweep([hp + V((0, -0.03, 0.04)), hp.lerp(kn, 0.4) + V((sgn * 0.03, 0.03, 0)), kn], [0.14, 0.16, 0.08], t, 'chitin', 22, 0.85)   # coscia
+        sweep([hp.lerp(kn, 0.15) + V((0, 0.1, 0)), hp.lerp(kn, 0.55) + V((0, 0.13, 0)), hp.lerp(kn, 0.92) + V((0, 0.06, 0))], [0.07, 0.09, 0.05], t, 'plate', 16, 0.6, X)   # placca davanti
+        shell(kn, (0.08, 0.08, 0.08), (0, 0, 0), t, 'plate', (14, 8), 0.02, 1)
+        sweep([kn, kn.lerp(hk, 0.4) + V((0, -0.02, 0)), hk], [0.075, 0.07, 0.05], sh, 'chitin', 18, 0.85)   # stinco
+        horn(hk, hk + V((0, -0.2, 0.08)), 0.03, sh, 0.25, V((0, 0, 1)), 3)   # sperone
+        sweep([hk, hk.lerp(toe, 0.5), toe + V((0, -0.03, 0.04))], [0.05, 0.045, 0.045], mt, 'chitin', 16, 0.85)   # metatarso
+        for k in (-1, 0, 1): spike(toe + V((0, -0.03, 0.04)), toe + V((k * 0.07, 0.17, -0.02)), 0.026, mt)
+        spike(toe + V((0, -0.05, 0.05)), toe + V((sgn * 0.03, -0.14, -0.02)), 0.018, mt)   # sperone posteriore
+    rig.hitbox('Torso', 'Thorax', mid + nb * 0.04, (0.6, 0.62, 0.5))
+    rig.hitbox('Abdomen', 'Abdomen', (0, -0.44, hip_z + 0.12), (0.46, 0.64, 0.42))
+    rig.hitbox('Head', 'Head', h0 + V((0, 0.1, -0.02)), (0.36, 0.38, 0.28))
+    rig.hitbox('Arm_L', 'ArmL_upper', c1 + V((-0.38, 0.1, 0.1)), (0.16, 0.3, 0.3))
+    rig.hitbox('Arm_R', 'ArmR_upper', c1 + V((0.38, 0.1, 0.1)), (0.16, 0.3, 0.3))
+    rig.hitbox('Leg_L', 'LegL_thigh', V((-0.22, 0.15, 0.74)), (0.24, 0.3, 0.5))
+    rig.hitbox('Leg_R', 'LegR_thigh', V((0.22, 0.15, 0.74)), (0.24, 0.3, 0.5))
+    rig.extra.update(stride=0.75, step_height=0.16, step_time=0.28, body_height=hip_z, biped=True)
 
 
+LOD_TRIS = {'sciamante': 6000, 'artigliante': 9000, 'sputacido': 9000, 'predone': 9000}
 FACE_TRIS = {'sciamante': 7000, 'artigliante': 10000, 'sputacido': 10000, 'predone': 10000}
 TRIS = {'sciamante': 22000, 'artigliante': 32000, 'sputacido': 32000, 'predone': 32000}
 CREATURES = {
@@ -954,13 +1071,26 @@ def build(cid, preview_dir=''):
     bpy.ops.export_scene.gltf(filepath=os.path.join(outdir, 'model.glb'), export_format='GLB', use_selection=True,
                               export_yup=True, export_skins=True, export_animations=False, export_apply=False,
                               export_image_format='AUTO')
+    # versione semplificata per la distanza: stessa armatura e stesse texture, molti meno triangoli
+    lod = body.copy(); lod.data = body.data.copy(); bpy.context.scene.collection.objects.link(lod)
+    for m in list(lod.modifiers): lod.modifiers.remove(m)
+    bpy.ops.object.select_all(action='DESELECT'); lod.select_set(True); bpy.context.view_layer.objects.active = lod
+    dm = lod.modifiers.new('dec', 'DECIMATE'); dm.ratio = min(1.0, LOD_TRIS.get(cid, 8000) / max(1, tris(lod))); dm.use_collapse_triangulate = True
+    _apply_mods(lod)
+    lod.parent = ao; ma = lod.modifiers.new('arm', 'ARMATURE'); ma.object = ao
+    bpy.ops.object.select_all(action='DESELECT'); lod.select_set(True); ao.select_set(True)
+    bpy.ops.export_scene.gltf(filepath=os.path.join(outdir, 'model_lod.glb'), export_format='GLB', use_selection=True,
+                              export_yup=True, export_skins=True, export_animations=False, export_apply=False,
+                              export_image_format='AUTO')
+    nlod = tris(lod)
+    bpy.data.objects.remove(lod, do_unlink=True)
     write_rig(rig, outdir)
     if preview_dir:
         render_preview(body, rig, os.path.join(preview_dir, cid + '.png'))
         hb = next(b for b in rig.bones if b['name'] == 'Head')
         render_preview(body, rig, os.path.join(preview_dir, cid + '_testa.png'), (700, 500), hb['head'] + V((0, 0.1, 0)), max(0.35, (hb['tail'] - hb['head']).length * 2.2))
         render_preview(body, rig, os.path.join(preview_dir, cid + '_volto.png'), (700, 560), hb['head'] + (hb['tail'] - hb['head']) * 0.7 + V((0, 0, -0.01)), (hb['tail'] - hb['head']).length * 1.1, (0.3, 1.0, 0.12))
-    print(f'[sciame] {cid}: {nt} triangoli, {len(rig.bones)} ossa, {len(rig.legs)} zampe', flush=True)
+    print(f'[sciame] {cid}: {nt} triangoli (da lontano {nlod}), {len(rig.bones)} ossa, {len(rig.legs)} zampe', flush=True)
 
 def write_rig(rig, outdir):
     bones = [dict(name=b['name'], parent=b['parent'] or '', head=g(b['head']), tail=g(b['tail'])) for b in rig.bones]

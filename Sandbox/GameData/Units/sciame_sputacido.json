@@ -2,7 +2,7 @@
   "id": "sciame_sputacido",
   "race": "sciame",
   "displayName": "Sputacido",
-  "comment": "Tier III del ramo della bile: sei zampe e una sacca di bile viola fra le costole aperte. Sputa bile in arco dal sifone (arma viva: si rigenera, non si ricarica). Sciame: bonus in branco e rinascita sul nodo.",
+  "comment": "Tier III del ramo della bile: un coleottero bombardiere alterato. Le elitre si aprono sulle ghiandole della bile e la punta dell'addome, ripiegata sopra il dorso, e' una canna da mortaio: lancia bile in arco (arma viva: si rigenera, non si ricarica). Sciame: bonus in branco e rinascita sul nodo.",
   "ai_role": "ranged",
   "skeleton": "sciame_sputacido",
   "creature": "sputacido",

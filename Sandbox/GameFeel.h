@@ -41,6 +41,10 @@ namespace SunEngine {
     public:
         using BodyFn = std::function<int(entt::entity)>;   // corpo di un'unita' (indice di AnimatedBodyKind)
 
+        // Voci delle creature (Sciame): size = altezza della creatura in metri (piu' piccola = piu' acuta e piu' piano)
+        enum class Creature { Step, StepHeavy, Chitter, Hiss, Screech, Bite, Hurt, Death, Spit };
+        void PlayCreature(Creature what, const glm::vec3& pos, float size);
+        int maxMarks = 600;   // segni degli impatti in campo (dalla qualita' effetti: GameLayer)
         void Init(ma_engine* engine, ma_sound_group* sfxGroup, const std::string& audioDir);
         void Shutdown();   // prima di distruggere gruppi e motore audio
         void Reset();      // nuova partita: via bossoli, segni, luci
@@ -67,13 +71,15 @@ namespace SunEngine {
         struct Pending { FeelEvent e; float t; };
         struct FlashLight { glm::vec3 pos, color; float range, intensity, life, maxLife; };
         struct Casing { glm::vec3 pos, vel; float groundY, spin, spinVel, yaw, life, size; bool rested, sounded; };
-        struct Mark { glm::vec3 pos; int axis; float size, age, heat; glm::vec3 glow; };
+        int m_Swarm[9] = { -1, -1, -1, -1, -1, -1, -1, -1, -1 }; int m_SwarmBile = -1;
+        struct Mark { glm::vec3 pos; int axis; float size, age, heat; glm::vec3 glow; glm::vec3 tint{ 0.03f, 0.027f, 0.025f }; float cool = 1.6f; };
+        void AddMark(Mark m);   // resta per tutta la partita; oltre maxMarks se ne va il piu' vecchio
         struct Flinch { float t = 0.0f, strength = 0.0f; glm::vec2 local{ 0.0f, 1.0f }; };
 
         void Handle(const FeelEvent& e, Scene& scene, entt::entity player, const BodyFn& bodyOf);
         void OnShot(const FeelEvent& e, Scene& scene, entt::entity player, const BodyFn& bodyOf);
         void OnImpact(const FeelEvent& e, Scene& scene, entt::entity player, const BodyFn& bodyOf);
-        void OnExplosion(const glm::vec3& pos, float radius);
+        void OnExplosion(const glm::vec3& pos, float radius, Scene* scene = nullptr, bool bile = false);
         void OnMeleeHit(const FeelEvent& e, Scene& scene, entt::entity player, const BodyFn& bodyOf);
         void OnStep(const FeelEvent& e, Scene& scene, entt::entity player, const BodyFn& bodyOf);
         void AddTrauma(float amount) { m_Trauma = (std::min)(1.0f, m_Trauma + amount * shakeScale); }

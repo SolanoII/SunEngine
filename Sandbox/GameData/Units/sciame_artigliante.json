@@ -2,7 +2,7 @@
   "id": "sciame_artigliante",
   "race": "sciame",
   "displayName": "Artigliante",
-  "comment": "Tier II: la covata cresciuta. Quattro zampe, due enormi falci d'osso, costole e vertebre esposte, tubi dorsali. Ancora solo mischia e ancora sciame; e' il primo grado che puo' fare da nodo agli Sciamanti.",
+  "comment": "Tier II: la covata cresciuta. Ragno corazzato a sei zampe con gli speroni, due enormi falci d'osso, addome a placche con le spine. Ancora solo mischia e ancora sciame; e' il primo grado che puo' fare da nodo agli Sciamanti.",
   "ai_role": "melee",
   "skeleton": "sciame_artigliante",
   "creature": "artigliante",

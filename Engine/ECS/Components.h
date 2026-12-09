@@ -233,6 +233,14 @@ namespace SunEngine {
         float maxHealth = 100.0f;
     };
 
+    // Ultimo colpo subito (chi e con cosa): alla morte dice a chi va l'uccisione nell'elenco delle uccisioni.
+    // weaponId vuoto = arma in mano all'attaccante; "@esplosione" = onda d'urto (granata, razzo, mina...)
+    struct LastHitComponent {
+        entt::entity by = entt::null;
+        std::string weaponId;
+        bool melee = false;
+    };
+
     // Blocco di mappa con "hidden": true: solo collisione e navmesh (bordi, pendii di terra, reticolati...), la figura e' di un prop
     struct MapCollisionOnlyTag {};
 

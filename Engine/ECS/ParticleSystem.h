@@ -359,6 +359,11 @@ namespace SunEngine {
             q.clear();
         }
 
+        // Distanza dalla camera e larghezza minima a schermo (~1,5 pixel): da lontano i colpi restano leggibili
+        glm::vec3 m_CamPos{ 0.0f };
+        float CamDist(const glm::vec3& p) const { return glm::length(p - m_CamPos); }
+        float MinW(float w, const glm::vec3& p) const { return std::max(w, CamDist(p) * 0.0016f); }
+
         // Proiettile in volo, disegnato in base al tipo di arma
         void DrawProjectile(const TrailRequestComponent& t, const glm::vec3& pos) {
             const glm::vec3 d = t.end - t.start;
@@ -372,10 +377,15 @@ namespace SunEngine {
             const float lingerLife = std::max(0.01f, t.totalLife - t.travelTime);
             switch (static_cast<WeaponFx>(t.fx)) {
             case WeaponFx::Laser: case WeaponFx::HighPower: {
-                if (!flying) return;
                 const bool hot = t.fx == static_cast<int>(WeaponFx::HighPower);
-                const float len = std::min(hot ? 3.2f : 2.4f, travelled);
-                const float w = hot ? 0.11f : 0.075f;
+                if (!flying) {   // scia residua: dice da dove e' partito il colpo
+                    const float a = 0.22f * (1.0f - std::clamp(after / lingerLife, 0.0f, 1.0f));
+                    VR::Streak(t.start, t.end, MinW(0.025f, t.end), Hdr(wc, a * 0.3f), Hdr(wc, a));
+                    return;
+                }
+                const float len = std::min(std::max(hot ? 3.2f : 2.4f, CamDist(pos) * 0.05f), travelled);
+                const float w = MinW(hot ? 0.11f : 0.075f, pos);
+                VR::Streak(t.start, pos, MinW(0.02f, pos), Hdr(wc, 0.0f), Hdr(wc, 0.16f));
                 VR::Streak(pos - dir * len, pos, w, Hdr(wc, 0.0f), Hdr(wc, 1.0f));
                 VR::Billboard(pos, hot ? 0.32f : 0.24f, Hdr(wc, 0.9f), VR::Glow);
                 break;
@@ -388,11 +398,17 @@ namespace SunEngine {
                 break;
             }
             case WeaponFx::Ballistic: case WeaponFx::Shotgun: {
-                if (!flying) return;
                 const bool pellet = t.fx == static_cast<int>(WeaponFx::Shotgun);
-                const float len = std::min(pellet ? 0.6f : 1.4f, travelled);
+                const glm::vec4 trail(1.0f, 0.85f, 0.6f, 1.0f);
+                if (!flying) {   // scia residua dalla canna all'impatto, tenue: da dove arriva il fuoco
+                    const float a = (pellet ? 0.07f : 0.2f) * (1.0f - std::clamp(after / lingerLife, 0.0f, 1.0f));
+                    VR::Streak(t.start, t.end, MinW(0.018f, t.end), glm::vec4(glm::vec3(trail), a * 0.25f), glm::vec4(glm::vec3(trail), a));
+                    return;
+                }
+                const float len = std::min(std::max(pellet ? 0.6f : 2.2f, CamDist(pos) * (pellet ? 0.02f : 0.05f)), travelled);
                 if (len < 0.05f) return;
-                VR::Streak(pos - dir * len, pos, pellet ? 0.03f : 0.045f, glm::vec4(1.0f, 0.7f, 0.3f, 0.0f), glm::vec4(1.0f, 0.92f, 0.7f, 1.0f));
+                VR::Streak(t.start, pos, MinW(0.018f, pos), glm::vec4(glm::vec3(trail), 0.0f), glm::vec4(glm::vec3(trail), pellet ? 0.06f : 0.18f));
+                VR::Streak(pos - dir * len, pos, MinW(pellet ? 0.03f : 0.05f, pos), glm::vec4(1.0f, 0.7f, 0.3f, 0.0f), glm::vec4(1.0f, 0.92f, 0.7f, 1.0f));
                 break;
             }
             case WeaponFx::Sniper: {
@@ -401,7 +417,7 @@ namespace SunEngine {
                 VR::Streak(t.start, flying ? pos : t.end, 0.05f, glm::vec4(0.9f, 0.9f, 0.88f, fadeA * 0.5f), glm::vec4(0.9f, 0.9f, 0.88f, fadeA), VR::Ribbon, false);
                 if (flying) {
                     const float len = std::min(2.5f, travelled);
-                    VR::Streak(pos - dir * len, pos, 0.06f, glm::vec4(1.0f, 0.75f, 0.4f, 0.0f), glm::vec4(1.0f, 0.95f, 0.8f, 1.0f));
+                    VR::Streak(pos - dir * len, pos, MinW(0.06f, pos), glm::vec4(1.0f, 0.75f, 0.4f, 0.0f), glm::vec4(1.0f, 0.95f, 0.8f, 1.0f));
                 }
                 break;
             }
@@ -794,6 +810,7 @@ namespace SunEngine {
         void Render(Scene& scene, const glm::mat4& view, const glm::mat4& viewProj) {
             if (!VR::Ready()) VR::Init();
             VR::Begin(view, viewProj);
+            m_CamPos = glm::vec3(glm::inverse(view)[3]);
 
             auto trails = scene.GetRegistry().view<TrailRequestComponent>();
             for (auto entity : trails) {

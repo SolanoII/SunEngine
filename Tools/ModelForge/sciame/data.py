@@ -85,22 +85,22 @@ def unit(uid, name, comment, rank, role, ai, cost, maxsq, stats, loadout, versio
 
 base = dict(morale=100, suppression_threshold=100, vision_range=100, fov_degrees=110, weight_capacity=0.0, armor_rating=0)
 unit('sciame_sciamante', 'Sciamante',
-     "Tier I di The Infestation. Segugio della covata grande come un cane: quattro zampe da rettile, due uncini, cranio lungo e fauci; solo mischia. Costa pochissimo, rende in branco (bonus di Sciame) "
+     "Tier I di The Infestation. Un ragno grande come un cane, alterato: il primo paio di zampe e' diventato due uncini, testa corazzata con otto occhi neri e fauci; solo mischia. Costa pochissimo, rende in branco (bonus di Sciame) "
      "e rinasce vicino al suo nodo. Grado 1: obbedisce a chiunque abbia un grado piu' alto.",
      1, 'sciame', 'melee', 3, 12, dict(base, stamina=120.0, stamina_regen=20.0, toughness=6, strength=16, accuracy_skill=20,
                                          melee_skill=42, base_speed=4.1, health=42.0), {'melee': 'sciame_mandibole'})
 unit('sciame_artigliante', 'Artigliante',
-     "Tier II: la covata cresciuta. Quattro zampe, due enormi falci d'osso, costole e vertebre esposte, tubi dorsali. Ancora solo mischia e ancora sciame; "
+     "Tier II: la covata cresciuta. Ragno corazzato a sei zampe con gli speroni, due enormi falci d'osso, addome a placche con le spine. Ancora solo mischia e ancora sciame; "
      "e' il primo grado che puo' fare da nodo agli Sciamanti.",
      2, 'sciame', 'melee', 8, 8, dict(base, stamina=140.0, stamina_regen=18.0, toughness=14, strength=28, accuracy_skill=20,
                                         melee_skill=52, base_speed=3.8, health=92.0), {'melee': 'sciame_falci_uncinate'})
 unit('sciame_predone', 'Predone',
-     "Tier III del ramo principale: si alza sulle zampe posteriori. Bipede alieno con due grandi falci, costole esposte, cranio lunghissimo con le fauci, tubi dorsali e coda. "
+     "Tier III del ramo principale: si alza sulle zampe posteriori. Predatore bipede ingobbito, busto corazzato e spalle larghe, due grandi falci, addome da ragno come contrappeso. "
      "Elite: niente bonus di Sciame, ma nodo naturale per Sciamanti e Artiglianti.",
      3, 'elite', 'versatile', 18, 4, dict(base, stamina=170.0, stamina_regen=16.0, toughness=24, armor_rating=2, strength=40,
                                           accuracy_skill=32, melee_skill=62, base_speed=3.6, health=170.0), {'melee': 'sciame_grandi_falci'})
 unit('sciame_sputacido', 'Sputacido',
-     "Tier III del ramo della bile: sei zampe e una sacca di bile viola fra le costole aperte. Sputa bile in arco dal sifone (arma viva: si "
+     "Tier III del ramo della bile: un coleottero bombardiere alterato. Le elitre si aprono sulle ghiandole della bile e la punta dell'addome, ripiegata sopra il dorso, e' una canna da mortaio: lancia bile in arco (arma viva: si "
      "rigenera, non si ricarica). Sciame: bonus in branco e rinascita sul nodo.",
      3, 'sciame', 'ranged', 10, 6, dict(base, stamina=110.0, stamina_regen=14.0, toughness=10, strength=16, accuracy_skill=36,
                                          melee_skill=24, base_speed=3.0, health=78.0), {'primary': 'sciame_sacca_acida', 'melee': 'sciame_mandibole'})

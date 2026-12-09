@@ -112,8 +112,9 @@ namespace SunEngine {
 
         // Roster del Vs Bot deciso dal capo: chi gioca in quale squadra, i bot con le loro squadre (i giocatori veri
         // portano la loro: arriva con NM_Squad)
-        void WriteRoster(Writer& w, int tier, const std::vector<VsBotPlayer>& players) {
+        void WriteRoster(Writer& w, int tier, const std::vector<VsBotPlayer>& players, const std::string& map) {
             w.U8(static_cast<std::uint8_t>(tier));
+            w.Str(map);   // mappa della battaglia (anche per chi entra a partita iniziata)
             w.U8(static_cast<std::uint8_t>(std::min<size_t>(players.size(), 20)));
             for (size_t i = 0; i < players.size() && i < 20; ++i) {
                 const auto& p = players[i];
@@ -123,10 +124,11 @@ namespace SunEngine {
                 for (size_t k = 0; k < n; ++k) { WriteUnit(w, p.squad[k].unit); w.U16(static_cast<std::uint16_t>(p.squad[k].points)); }
             }
         }
-        bool ReadRoster(const std::vector<std::uint8_t>& b, int& tier, std::vector<VsBotPlayer>& out) {
+        bool ReadRoster(const std::vector<std::uint8_t>& b, int& tier, std::vector<VsBotPlayer>& out, std::string* map = nullptr) {
             if (b.empty()) return false;
             Reader r(b.data(), b.size());
             tier = r.U8();
+            { std::string m = r.Str(); if (map) *map = m; }
             const int n = r.U8();
             out.clear();
             for (int i = 0; i < n && r.ok; ++i) {
@@ -194,12 +196,13 @@ namespace SunEngine {
         std::uint32_t id = 0;
         { std::random_device rd; while (id == 0) id = rd(); }
         m_Net.matchId = id;
-        Writer rw; WriteRoster(rw, tierIdx, players);
+        m_VsBotMap = VsBotPickMap();
+        Writer rw; WriteRoster(rw, tierIdx, players, m_VsBotMap);
         m_Net.vsRoster = rw.b; m_Net.vsRosterMatch = id; m_Net.vsTier = tierIdx;
-        Writer w; w.U8(NM_Start); w.U32(id); w.Str("vsbot_trincee"); w.U8(4);
+        Writer w; w.U8(NM_Start); w.U32(id); w.Str(m_VsBotMap); w.U8(4);
         w.b.insert(w.b.end(), rw.b.begin(), rw.b.end());
         m_Party.SendToAll(w.b.data(), w.b.size(), true);
-        NetEnterMatch("vsbot_trincee", 4);
+        NetEnterMatch(m_VsBotMap, 4);
     }
 
     // Partita gia' iniziata: mappa, modalita' e numero dall'ultima istantanea dell'host (o dall'avvio del capo)
@@ -256,7 +259,9 @@ namespace SunEngine {
         if (m_SelectedEventIndex == 4) {   // Vs Bot: roster del capo, squadra mia
             int tier = 0; std::vector<VsBotPlayer> players;
             bool inRoster = false;
-            const bool ok = m_Net.vsRosterMatch == matchId && ReadRoster(m_Net.vsRoster, tier, players);
+            std::string map;
+            const bool ok = m_Net.vsRosterMatch == matchId && ReadRoster(m_Net.vsRoster, tier, players, &map);
+            if (ok && !map.empty()) m_VsBotMap = map;
             if (ok) for (const auto& p : players) inRoster = inRoster || (p.human && p.owner == m_Party.SelfId());
             if (!ok || !inRoster) { m_Net.active = false; NetRequestVsBotJoin(matchId); return; }   // avviato senza di me: chiedo un posto
             if (!VsBotLaunch(tier, std::move(players))) {
@@ -861,8 +866,10 @@ namespace SunEngine {
             m_Net.vsRoster.assign(r.p, r.p + r.n);
             m_Net.vsRosterMatch = id;
             m_Net.matchId = id;
-            if (m_GameState == GameState::MainMenu) NetEnterMatch("vsbot_trincee", 4);
-            else { m_Net.startMap = "vsbot_trincee"; m_Net.startEvent = 4; m_PartyToasts.push_back({ "Hai un posto nel Vs Bot: esci e premi ENTRA IN PARTITA", 6.0f }); }
+            std::string map = "vsbot_trincee";
+            { int t = 0; std::vector<VsBotPlayer> pl; std::string m; if (ReadRoster(m_Net.vsRoster, t, pl, &m) && !m.empty()) map = m; }
+            if (m_GameState == GameState::MainMenu) NetEnterMatch(map, 4);
+            else { m_Net.startMap = map; m_Net.startEvent = 4; m_PartyToasts.push_back({ "Hai un posto nel Vs Bot: esci e premi ENTRA IN PARTITA", 6.0f }); }
             return;
         }
         const std::uint32_t matchId = r.U32();
@@ -1199,7 +1206,7 @@ namespace SunEngine {
                 break;
             }
             Writer w; w.U8(NM_VsLineup); w.U32(m_Net.matchId); w.U64(from);
-            WriteRoster(w, m_VsBotTier, m_VsBotPlayers);
+            WriteRoster(w, m_VsBotTier, m_VsBotPlayers, m_VsBotMap);
             m_Party.SendToAll(w.b.data(), w.b.size(), true);
             m_Net.rosterTimer = 0.0f;
             m_PartyToasts.push_back({ name + " entra nel Vs Bot al posto di un bot", 3.0f });

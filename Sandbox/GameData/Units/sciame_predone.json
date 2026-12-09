@@ -2,7 +2,7 @@
   "id": "sciame_predone",
   "race": "sciame",
   "displayName": "Predone",
-  "comment": "Tier III del ramo principale: si alza sulle zampe posteriori. Bipede alieno con due grandi falci, costole esposte, cranio lunghissimo con le fauci, tubi dorsali e coda. Elite: niente bonus di Sciame, ma nodo naturale per Sciamanti e Artiglianti.",
+  "comment": "Tier III del ramo principale: si alza sulle zampe posteriori. Predatore bipede ingobbito, busto corazzato e spalle larghe, due grandi falci, addome da ragno come contrappeso. Elite: niente bonus di Sciame, ma nodo naturale per Sciamanti e Artiglianti.",
   "ai_role": "versatile",
   "skeleton": "sciame_predone",
   "creature": "predone",
