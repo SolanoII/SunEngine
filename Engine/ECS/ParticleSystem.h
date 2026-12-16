@@ -144,13 +144,23 @@ namespace SunEngine {
             case WeaponFx::Shotgun:
             case WeaponFx::Sniper: {
                 const float k = e.fx == WeaponFx::Shotgun ? 1.6f : (e.fx == WeaponFx::Sniper ? 1.4f : 1.0f);
-                Glow(p + d * 0.06f, 0.3f * k, 0.38f * k, fire, 0.05f);
-                for (int i = 0; i < (e.fx == WeaponFx::Shotgun ? 5 : 3); ++i) {   // petali del lampo
+                // nucleo bianco-caldo e alone arancione: due fotogrammi pieni anche a 30 fps
+                Glow(p + d * 0.05f, 0.16f * k, 0.2f * k, glm::vec4(1.6f, 1.45f, 1.1f, 1.0f), 0.04f);
+                Glow(p + d * 0.08f, 0.34f * k, 0.46f * k, fire, 0.07f);
+                {   // lingua di fuoco in avanti: lunga e stretta, ogni colpo un po' diversa
                     Particle& s = Add();
-                    s.pos = p; s.vel = RandCone(d, e.fx == WeaponFx::Shotgun ? 0.6f : 0.35f) * (6.0f * k); s.life = 0.045f;
-                    s.shape = VR::Spark; s.streak = 0.05f; s.size0 = 0.07f * k; s.size1 = 0.05f;
+                    s.pos = p + d * 0.02f; s.vel = d * R(7.0f, 10.0f) * k; s.life = 0.05f;
+                    s.shape = VR::Spark; s.streak = R(0.05f, 0.08f) * k; s.size0 = 0.11f * k; s.size1 = 0.06f * k;
+                    s.col0 = glm::vec4(1.4f, 1.1f, 0.6f, 1.0f); s.col1 = glm::vec4(1.0f, 0.45f, 0.15f, 0.0f);
+                }
+                for (int i = 0; i < (e.fx == WeaponFx::Shotgun ? 6 : 4); ++i) {   // petali del lampo, a stella intorno alla canna
+                    Particle& s = Add();
+                    s.pos = p; s.vel = RandCone(d, e.fx == WeaponFx::Shotgun ? 0.75f : 0.55f) * (R(4.0f, 7.0f) * k); s.life = 0.05f;
+                    s.shape = VR::Spark; s.streak = 0.045f; s.size0 = 0.07f * k; s.size1 = 0.04f;
                     s.col0 = glm::vec4(1.0f, 0.85f, 0.5f, 1.0f); s.col1 = glm::vec4(1.0f, 0.5f, 0.2f, 0.0f);
                 }
+                // fumo che resta un momento davanti alla canna e sale piano
+                Smoke(p + d * 0.25f, 1, 0.05f * k, 0.32f * k, glm::vec4(0.62f, 0.6f, 0.57f, 0.22f), 1.4f, d * 0.25f + glm::vec3(0, 0.25f, 0), 0.08f);
                 if (e.fx == WeaponFx::Sniper) {   // freno di bocca: lampi laterali
                     const glm::vec3 side = glm::normalize(glm::cross(d, glm::vec3(0, 1, 0)) + glm::vec3(0.0001f));
                     Sparks(p, side, 2, 0.15f, 4.0f, 5.0f, fire, 0.06f, 0.0f, 0.04f, 0.06f);
@@ -181,6 +191,65 @@ namespace SunEngine {
                 break;
             case WeaponFx::Flamer:
                 Glow(p, 0.15f, 0.2f, glm::vec4(0.4f, 0.6f, 1.0f, 0.8f), 0.05f); break;   // fiammella pilota
+            }
+        }
+
+        // Proiettile su una superficie: quello che si vede dipende dal materiale.
+        //   terra e sacchi: zampillo di terra che sale e ricade, nuvola di polvere bruna, zolle
+        //   pietra e cemento: sbuffo di polvere grigia, schegge che volano, poche scintille
+        //   lamiera: ventaglio di scintille gialle, lampo
+        //   legno: schegge chiare e polvere fine
+        void SpawnSurfaceHit(const VfxEvent& e) {
+            const glm::vec3 n = glm::length(e.dir) > 1e-5f ? glm::normalize(e.dir) : glm::vec3(0, 1, 0);
+            const float k = std::clamp(e.scale, 0.3f, 2.5f);
+            const glm::vec3 p = e.pos + n * 0.03f;
+            auto chunks = [&](int count, const glm::vec4& col, float s0, float s1, float speed, float cone) {
+                for (int i = 0; i < count; ++i) {
+                    Particle& c = Add();
+                    c.pos = p; c.vel = RandCone(n, cone) * R(speed * 0.5f, speed);
+                    c.life = R(0.45f, 0.9f); c.gravity = 9.8f; c.drag = 0.6f;
+                    c.size0 = R(s0, s1); c.size1 = c.size0 * 0.8f;
+                    c.col0 = col; c.col1 = glm::vec4(glm::vec3(col), 0.0f);
+                    c.shape = VR::Disc; c.additive = false;
+                }
+            };
+            switch (e.variant) {
+            case 0: case 4: {   // terra, sacchi di sabbia
+                // terra bagnata e scura, che stacca sul terreno chiaro (i sacchi piu' chiari, di sabbia)
+                const glm::vec4 dirt = e.variant == 4 ? glm::vec4(0.42f, 0.36f, 0.27f, 0.85f) : glm::vec4(0.2f, 0.16f, 0.12f, 0.9f);
+                // zampillo: colonna stretta che sale e si apre
+                for (int i = 0; i < static_cast<int>(4 * k) + 3; ++i) {
+                    Particle& c = Add();
+                    c.pos = p; c.vel = RandCone(n, 0.3f) * R(3.5f, 7.0f) * std::sqrt(k);
+                    c.life = R(0.4f, 0.75f); c.gravity = 8.0f; c.drag = 1.6f;
+                    c.size0 = 0.08f * k; c.size1 = 0.5f * k; c.rot = R(0.0f, 6.28f); c.rotVel = R(-1.5f, 1.5f);
+                    c.col0 = dirt; c.col1 = glm::vec4(glm::vec3(dirt) * 1.15f, 0.0f);
+                    c.shape = VR::Smoke; c.additive = false;
+                }
+                Smoke(p, static_cast<int>(2 * k) + 2, 0.15f * k, 0.9f * k, glm::vec4(glm::vec3(dirt) * 1.8f, 0.45f), 1.5f, n * 0.5f + glm::vec3(0, 0.15f, 0), 0.4f);
+                chunks(static_cast<int>(6 * k) + 3, glm::vec4(0.14f, 0.11f, 0.08f, 1.0f), 0.02f, 0.045f * k, 5.5f, 0.6f);
+                break;
+            }
+            case 1: {   // pietra, cemento
+                const glm::vec4 dust(0.58f, 0.56f, 0.52f, 0.55f);
+                Smoke(p, static_cast<int>(2 * k) + 1, 0.08f * k, 0.6f * k, dust, 1.1f, n * 0.9f, 0.25f);
+                chunks(static_cast<int>(6 * k) + 2, glm::vec4(0.48f, 0.46f, 0.43f, 1.0f), 0.012f, 0.03f * k, 6.0f, 0.8f);
+                Sparks(p, n, static_cast<int>(2 * k) + 1, 0.9f, 3.0f, 7.0f, glm::vec4(1.0f, 0.8f, 0.45f, 1.0f), 0.18f);
+                Glow(p, 0.08f * k, 0.12f * k, glm::vec4(1.0f, 0.85f, 0.6f, 1.0f), 0.04f);
+                break;
+            }
+            case 2: {   // lamiera
+                Sparks(p, n, static_cast<int>(10 * k) + 4, 1.0f, 4.0f, 11.0f, glm::vec4(1.2f, 0.85f, 0.4f, 1.0f), 0.45f, 9.0f, 0.04f, 0.022f);
+                Glow(p, 0.18f * k, 0.3f * k, glm::vec4(1.3f, 1.0f, 0.6f, 1.0f), 0.05f);
+                Smoke(p, 1, 0.05f, 0.3f * k, glm::vec4(0.4f, 0.38f, 0.36f, 0.25f), 0.7f, n * 0.4f, 0.15f);
+                break;
+            }
+            case 3: {   // legno
+                chunks(static_cast<int>(6 * k) + 2, glm::vec4(0.55f, 0.42f, 0.28f, 1.0f), 0.01f, 0.025f * k, 5.0f, 0.7f);
+                Smoke(p, 1, 0.06f * k, 0.4f * k, glm::vec4(0.55f, 0.47f, 0.38f, 0.35f), 0.9f, n * 0.6f, 0.2f);
+                break;
+            }
+            default: break;
             }
         }
 
@@ -247,18 +316,14 @@ namespace SunEngine {
             case WeaponFx::Ballistic: case WeaponFx::Shotgun: case WeaponFx::Sniper: {
                 const float k = fx == WeaponFx::Sniper ? 1.8f : (fx == WeaponFx::Shotgun ? 0.6f : 1.0f);
                 if (unit) { Blood(pos, back, static_cast<int>(5 * k), k); Sparks(pos, back, 2, 0.8f, 2.0f, 4.0f, spark, 0.2f); }
-                else {
-                    Sparks(pos, back, static_cast<int>(6 * k) + 1, 0.9f, 3.0f, 8.0f, spark, 0.3f);
-                    Smoke(pos, fx == WeaponFx::Shotgun ? 1 : 2, 0.1f * k, 0.55f * k, glm::vec4(0.5f, 0.45f, 0.38f, 0.45f), 0.9f, back * 0.8f + glm::vec3(0, 0.2f, 0), 0.3f);
-                    Glow(pos, 0.12f * k, 0.15f * k, spark, 0.05f);
-                }
+                else Glow(pos, 0.1f * k, 0.13f * k, spark, 0.04f);   // il resto (polvere, schegge, scintille) lo fa SurfaceHit secondo il materiale
                 break;
             }
             case WeaponFx::HeavyRound:
                 Glow(pos, 0.3f, 1.1f, glm::vec4(1.0f, 0.8f, 0.4f, 1.0f), 0.12f);
                 for (int i = 0; i < 3; ++i) { Particle& p = Add(); p.pos = pos + RandUnit() * 0.08f; p.vel = RandUnit() * 1.2f; p.life = R(0.25f, 0.35f); p.drag = 3.0f;
                     p.size0 = 0.25f; p.size1 = 0.75f; p.col0 = glm::vec4(1.0f, 0.7f, 0.3f, 1.0f); p.col1 = glm::vec4(0.6f, 0.1f, 0.0f, 0.0f); p.shape = VR::Flame; p.rot = R(0, 6.28f); }
-                Sparks(pos, back, 10, 1.1f, 4.0f, 10.0f, spark, 0.4f);
+                Sparks(pos, back, 6, 1.1f, 4.0f, 10.0f, spark, 0.4f);
                 Smoke(pos, 3, 0.2f, 0.9f, glm::vec4(0.25f, 0.23f, 0.21f, 0.55f), 1.4f, back * 0.5f + glm::vec3(0, 0.6f, 0), 0.5f);
                 if (unit) Blood(pos, back, 8, 1.4f);
                 break;
@@ -321,6 +386,7 @@ namespace SunEngine {
                     Smoke(e.pos + glm::vec3(R(-1.0f, 1.0f) * r * 0.5f, 0.8f, R(-1.0f, 1.0f) * r * 0.5f), 1, 0.4f, 1.4f, glm::vec4(0.1f, 0.09f, 0.08f, 0.45f), 1.6f, glm::vec3(0, 1.0f, 0), 0.3f);
                     break;
                 }
+                case VfxKind::SurfaceHit: SpawnSurfaceHit(e); break;
                 case VfxKind::FlareLight: {   // razzo: punto rosso accecante che pulsa e fumo rosa che sale
                     Glow(e.pos + glm::vec3(0, 0.15f, 0), 0.6f, 1.4f, glm::vec4(1.0f, 0.35f, 0.25f, 1.0f), 0.25f);
                     Smoke(e.pos + glm::vec3(0, 0.3f, 0), 1, 0.2f, 0.9f, glm::vec4(0.75f, 0.35f, 0.32f, 0.35f), 2.0f, glm::vec3(0, 0.8f, 0), 0.2f);

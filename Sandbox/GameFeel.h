@@ -94,7 +94,7 @@ namespace SunEngine {
         int m_ShotSnd[12] = { -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1 };
         int m_TailLight = -1, m_TailHeavy = -1, m_TailEnergy = -1;
         int m_Whiz = -1, m_WhizSnap = -1, m_WhizEnergy = -1;
-        int m_ImpFlesh = -1, m_ImpArmor = -1, m_ImpHard = -1, m_ImpDirt = -1, m_ImpEnergy = -1;
+        int m_ImpFlesh = -1, m_ImpArmor = -1, m_ImpHard = -1, m_ImpDirt = -1, m_ImpEnergy = -1, m_ImpMetal = -1, m_Ricochet = -1;
         int m_Expl = -1, m_ExplFar = -1, m_ExplSmall = -1;
         int m_SwingLight = -1, m_SwingMid = -1, m_SwingHeavy = -1, m_MeleeHit = -1, m_MeleeHeavy = -1, m_Chain = -1, m_Parry = -1, m_GuardBreak = -1;
         int m_HitTick = -1, m_HitArmorTick = -1, m_Kill = -1, m_Hurt = -1;

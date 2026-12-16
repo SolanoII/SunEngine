@@ -40,7 +40,9 @@ namespace SunEngine {
         GroundRing,     // anello steso a terra che si allarga (pos, scale = raggio, color)
         SmokeCloud,     // sbuffo della granata fumogena (pos, scale = raggio della nube)
         FireBurn,       // fiamme dell'olio a terra (pos, scale = raggio)
-        FlareLight      // razzo illuminante (pos, scale = raggio della luce)
+        FlareLight,     // razzo illuminante (pos, scale = raggio della luce)
+        SurfaceHit      // proiettile su una superficie (pos, dir = normale della faccia, variant = 0 terra / 1 pietra e cemento /
+                        // 2 lamiera / 3 legno / 4 sacchi, scale = calibro: 1 fucile, 0.5 pallettone, 2 cecchino e cartuccia pesante)
     };
 
     struct VfxEvent {

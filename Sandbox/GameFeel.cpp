@@ -4,6 +4,8 @@
 #include "Engine/Core/MathUtils.h"
 #include "Engine/Renderer/Pipeline/DeferredRenderer.h"
 #include "Engine/Renderer/Pipeline/Light.h"
+#include "Engine/Renderer/SurfaceMaterials.h"
+#include "Engine/ECS/VfxEvents.h"
 #include <glm/gtc/matrix_transform.hpp>
 #include <algorithm>
 #include <cmath>
@@ -78,6 +80,7 @@ namespace SunEngine {
         m_Whiz = m_Bank.Load("whiz", 2); m_WhizSnap = m_Bank.Load("whiz_snap", 2); m_WhizEnergy = m_Bank.Load("whiz_energy", 2);
         m_ImpFlesh = m_Bank.Load("imp_flesh", 2); m_ImpArmor = m_Bank.Load("imp_armor", 2); m_ImpHard = m_Bank.Load("imp_hard", 2);
         m_ImpDirt = m_Bank.Load("imp_dirt", 2); m_ImpEnergy = m_Bank.Load("imp_energy", 2);
+        m_ImpMetal = m_Bank.Load("imp_metal", 2); m_Ricochet = m_Bank.Load("ricochet", 2);
         m_Expl = m_Bank.Load("expl", 2); m_ExplFar = m_Bank.Load("expl_far", 3); m_ExplSmall = m_Bank.Load("expl_small", 3);
         m_SwingLight = m_Bank.Load("swing_light", 3); m_SwingMid = m_Bank.Load("swing_mid", 3); m_SwingHeavy = m_Bank.Load("swing_heavy", 3);
         m_MeleeHit = m_Bank.Load("melee_hit", 2); m_MeleeHeavy = m_Bank.Load("melee_hit_heavy", 3); m_Chain = m_Bank.Load("chain_rev", 3);
@@ -482,16 +485,43 @@ namespace SunEngine {
             }
         }
 
+        // di che cosa e' fatto quello che si e' colpito: suono e polvere giusti (terra, pietra, lamiera, legno, sacchi)
+        int surf = 1;
+        if (!e.hitUnit) {
+            const bool onTerrain = reg.valid(tgt) && reg.all_of<TerrainPieceTag>(tgt);
+            int mat = Surface_None;
+            if (reg.valid(tgt)) if (const auto* sm = reg.try_get<SurfaceMaterialComponent>(tgt)) mat = sm->id;
+            if (onTerrain || mat == Surface_Mud || mat == Surface_Earthworks || (mat == Surface_None && axis == 1 && axisSign > 0.0f && e.pos.y < 0.4f)) surf = 0;
+            else if (mat == Surface_Metal) surf = 2;
+            else if (mat == Surface_Wood || mat == Surface_Foliage) surf = 3;
+            else if (mat == Surface_Sandbags) surf = 4;
+            else surf = 1;
+            const bool ballistic = e.fx == WeaponFx::Ballistic || e.fx == WeaponFx::Shotgun || e.fx == WeaponFx::Sniper || e.fx == WeaponFx::HeavyRound;
+            if (ballistic && dist < 110.0f) {
+                VfxEvent v; v.kind = VfxKind::SurfaceHit; v.pos = e.pos; v.variant = surf; v.fx = e.fx;
+                glm::vec3 nrm(0.0f); nrm[axis] = axisSign; v.dir = nrm;
+                v.scale = e.fx == WeaponFx::Shotgun ? 0.5f : ((e.fx == WeaponFx::Sniper || e.fx == WeaponFx::HeavyRound) ? 2.0f : 1.0f);
+                EmitVfx(v);
+            }
+        }
         // suono dell'impatto (i pallettoni non suonano tutti)
         if (m_ImpactBudget > 0.0f && (!pellets || Random::Chance(0.4f))) {
             m_ImpactBudget -= 1.0f;
             const float lag = dist / kSoundSpeed, pitch = Random::Range(0.92f, 1.1f);
             if (e.hitUnit) {
                 if (!onMe) m_Bank.PlayAt(e.armored ? m_ImpArmor : m_ImpFlesh, e.pos, 0.85f, 45.0f, pitch, lag);
+                if (!onMe && e.armored && !energy && !pellets && m_Ricochet >= 0 && Random::Chance(0.12f))   // sulla corazza a volte rimbalza
+                    m_Bank.PlayAt(m_Ricochet, e.pos, 0.45f, 45.0f, Random::Range(0.95f, 1.2f), lag + 0.01f);
                 if (energy) m_Bank.PlayAt(m_ImpEnergy, e.pos, 0.45f, 40.0f, pitch, lag);
             }
             else if (energy) m_Bank.PlayAt(m_ImpEnergy, e.pos, 0.7f, 45.0f, pitch, lag);
-            else m_Bank.PlayAt((axis == 1 && axisSign > 0.0f && Random::Chance(0.6f)) ? m_ImpDirt : m_ImpHard, e.pos, 0.8f, 45.0f, pitch, lag);
+            else {
+                const int snd = surf == 0 || surf == 4 ? m_ImpDirt : (surf == 2 ? (m_ImpMetal >= 0 ? m_ImpMetal : m_ImpHard) : m_ImpHard);
+                m_Bank.PlayAt(snd, e.pos, 0.8f, 45.0f, pitch * (surf == 3 ? 0.8f : 1.0f), lag);
+                // rimbalzo: sul duro, a volte, il proiettile se ne va fischiando
+                if ((surf == 1 || surf == 2) && !pellets && m_Ricochet >= 0 && Random::Chance(surf == 2 ? 0.35f : 0.22f))
+                    m_Bank.PlayAt(m_Ricochet, e.pos, 0.55f, 50.0f, Random::Range(0.88f, 1.15f), lag + 0.01f);
+            }
             if (e.fx == WeaponFx::HeavyRound) m_Bank.PlayAt(m_ExplSmall, e.pos, 0.5f, 70.0f, Random::Range(1.15f, 1.35f), lag);   // la cartuccia esplode nel bersaglio
         }
         if (e.fx == WeaponFx::HeavyRound) AddLight(e.pos, glm::vec3(1.0f, 0.6f, 0.25f), 5.0f, 6.0f, 0.1f);

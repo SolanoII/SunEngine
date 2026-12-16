@@ -9,6 +9,8 @@
 //   slowmo=1 (0.5 = meta' velocita' durante la ripresa)
 //   battle:  map=<id>  team0=<unita'>*<n>,...  team1=...  at0=x,z  at1=x,z (centri; senza: punti di partenza della mappa)
 //            spacing=1.8
+//            vfxtest=x,z  prova degli effetti dei colpi: ogni 0,3 s un lampo alla bocca (fucile, pompa, cecchino a turno)
+//                         in x,z e cinque impatti in fila davanti (terra, pietra, lamiera, legno, sacchi)
 //   menu:    tab=garage|deploy|research|shop|showcase|servers|story|store|codex  faction=<scheda ricerca>  codex=<n>
 //            customize=<scheda> options=1  deploystep=0..2  aggr=2:0,3:1 (aggregati: posto:capo)  event=<modalita'>  presets=Nome:0,1,2;Altro:1,3 (squadre salvate, posti nel roster)
 //   camera:  cam=orbit|shoulder|path   focus=team0|team1|all|fight|unit:<squadra>:<n>|x,y,z   lift=1.2 smooth=2
@@ -302,6 +304,27 @@ namespace SunEngine {
                 if (const auto* w = BlueprintManager::Get().GetWeapon(reg.get<InventoryComponent>(s).GetActiveWeaponId()); w && w->harpoon) { hp.reelSpeed = w->harpoon_reel_speed; hp.maxLength = w->harpoon_max_length; }
                 reg.emplace_or_replace<HarpoonTetherComponent>(s, hp);
                 SUN_CORE_INFO("[arpione] prova: infilzato d'ufficio a {0:.1f} m", hp.length);
+            }
+        }
+        if (C.kv.count("vfxtest")) {   // prova degli effetti dei colpi (vedi in cima)
+            static float s_Next = 0.0f; static int s_N = 0;
+            if (C.t >= s_Next) {
+                s_Next = C.t + 0.3f;
+                const std::string at = CaptureKey("vfxtest");
+                const size_t c = at.find(',');
+                const glm::vec3 o(std::strtof(at.c_str(), nullptr), 0.0f, c == std::string::npos ? 0.0f : std::strtof(at.c_str() + c + 1, nullptr));
+                static const WeaponFx guns[3] = { WeaponFx::Ballistic, WeaponFx::Shotgun, WeaponFx::Sniper };
+                VfxEvent mz; mz.kind = VfxKind::Muzzle; mz.fx = guns[s_N % 3]; mz.pos = o + glm::vec3(0.0f, 1.4f, 0.0f); mz.dir = glm::vec3(0.0f, 0.0f, 1.0f);
+                EmitVfx(mz);
+                for (int k = 0; k < 5; ++k) {
+                    VfxEvent h; h.kind = VfxKind::SurfaceHit; h.variant = k; h.fx = guns[s_N % 3];
+                    h.scale = s_N % 3 == 1 ? 0.5f : (s_N % 3 == 2 ? 2.0f : 1.0f);
+                    const bool ground = k == 0 || k == 4;
+                    h.pos = o + glm::vec3(-3.0f + 1.5f * k, ground ? 0.02f : 1.0f, 4.0f);
+                    h.dir = ground ? glm::vec3(0.0f, 1.0f, 0.0f) : glm::vec3(0.0f, 0.0f, -1.0f);
+                    EmitVfx(h);
+                }
+                ++s_N;
             }
         }
         C.t += dt;
