@@ -67,7 +67,7 @@ namespace SunEngine {
         #define u_Roughness v_Params.x
         #define u_Metallic v_Params.y
         #define u_Emissive v_Params.z
-        #define u_Material int(v_Params.w + 0.5)   // 0 tinta unita, 1 fango, 2 cemento, 3 lamiera, 4 sacchi, 5 legno, 6 chioma, 7 terrapieno, 8 detriti, 9 equipaggiamento
+        #define u_Material int(v_Params.w + 0.5)   // 0 tinta unita, 1 fango, 2 cemento, 3 lamiera, 4 sacchi, 5 legno, 6 chioma, 7 terrapieno, 8 detriti, 9 equipaggiamento, 10 lamiera ondulata, 11 mattoni, 12 pietra
         uniform float u_Relief;     // rilievo dei materiali (opzioni grafiche)
         // Dettaglio fotografico (texture generate, vedi LoadSurfaceDetail): strato = materiale
         uniform sampler2DArray u_SurfAlb;   // RGB albedo relativo (0.5 = invariato), A altezza
@@ -321,6 +321,34 @@ R"(                    col *= 1.0 - seam * 0.5;
                     rough = 0.92;
                 }
 
+                // ---- LAMIERA ONDULATA (10), MATTONI (11), MURATURA DI PIETRA (12): il disegno e' tutto nella foto
+                // (onde, corsi di mattoni, giunti); qui il colore di base, la ruggine e le colature
+                if (u_Material >= 10) {
+                    if (u_Material == 10) {
+                        vec3 zinc = vec3(0.30, 0.30, 0.29), rust = mix(vec3(0.17, 0.10, 0.06), vec3(0.10, 0.06, 0.04), N3(p * 5.0));
+                        float r = smoothstep(0.42, 0.7, Fbm(p * 0.8 + 7.0) + (top ? 0.0 : (1.0 - smoothstep(0.0, 1.2, p.y)) * 0.35));
+                        float streak = top ? 0.0 : smoothstep(0.5, 0.85, N3(vec3(uv.x * 6.0, uv.y * 0.3, 2.0)));
+                        col = mix(zinc * (0.85 + 0.3 * mid), rust, max(r, streak * 0.6) * 0.85);
+                        metal = mix(0.6, 0.15, r); rough = mix(0.55, 0.92, r);
+                        sLayer = 9.0; sTile = 2.0; sAmt = 1.0; sNrm = 1.3;   // nella foto le onde corrono in verticale: sulle pareti restano verticali
+                    }
+                    else if (u_Material == 11) {
+                        col = vec3(0.26, 0.15, 0.11) * (0.85 + 0.3 * big) * mix(vec3(1.0), tint / max(Lum(tint), 0.05), 0.15);
+                        float soot = smoothstep(0.5, 0.85, Fbm(p * 0.5 + 3.0)) + (top ? 0.0 : smoothstep(2.5, 6.0, p.y) * 0.4);   // fuliggine in alto
+                        col *= 1.0 - 0.45 * clamp(soot, 0.0, 1.0);
+                        rough = 0.9;
+                        sLayer = 10.0; sTile = 2.4; sAmt = 1.0; sNrm = 1.1;
+                    }
+                    else {
+                        col = vec3(0.33, 0.30, 0.25) * (0.8 + 0.35 * big) * mix(vec3(1.0), tint / max(Lum(tint), 0.05), 0.2);
+                        float moss = top ? 0.0 : smoothstep(0.55, 0.8, Fbm(p * 0.7 + 9.0)) * (1.0 - smoothstep(0.0, 1.5, p.y));
+                        col = mix(col, vec3(0.12, 0.13, 0.08), moss * 0.5);
+                        rough = 0.93;
+                        sLayer = 11.0; sTile = 3.4; sAmt = 0.9; sNrm = 1.2;
+                    }
+                    h = mid * 0.004 + big * 0.006;
+                }
+
                 // Dettaglio fotografico sopra il disegno procedurale: sassolini, inerti, fibre, venature, pori.
                 // Una seconda lettura ruotata e piu' larga si mescola a chiazze e rompe la ripetizione.
                 vec2 sTN = vec2(0.0);
@@ -330,7 +358,7 @@ R"(                    col *= 1.0 - seam * 0.5;
                     vec4 sa = texture(u_SurfAlb, vec3(suv, sLayer));
                     vec4 sa2 = texture(u_SurfAlb, vec3(mat2(0.8, -0.6, 0.6, 0.8) * suv * 0.37 + 0.31, sLayer));
                     vec4 sd = texture(u_SurfDat, vec3(suv, sLayer));
-                    vec3 salb = mix(sa.rgb, sa2.rgb, smoothstep(0.35, 0.65, big) * 0.6);
+                    vec3 salb = mix(sa.rgb, sa2.rgb, smoothstep(0.35, 0.65, big) * (sLayer > 8.5 ? 0.0 : 0.6));   // disegni regolari (onde, corsi di mattoni): niente lettura ruotata, si vedrebbero le righe di sbieco
                     col *= mix(vec3(1.0), salb * 2.0, min(sK, 1.0));
                     rough = clamp(rough + (sd.b - 0.5) * 0.6 * sK, 0.04, 1.0);
                     ao = mix(1.0, sd.a, min(sK, 1.0));
@@ -1836,7 +1864,8 @@ R"(                aoTex *= mix(1.0, sd.a, k * 0.7);
     bool DeferredRenderer::LoadSky(const std::string& path) { return m_Env.Load(path); }
 
     bool DeferredRenderer::LoadSurfaceDetail(const std::string& dir) {
-        static const char* k_Layers[] = { "soil", "concrete", "metal", "burlap", "wood", "foliage", "gravel", "fabric", "armour" };
+        static const char* k_Layers[] = { "soil", "concrete", "metal", "burlap", "wood", "foliage", "gravel", "fabric", "armour",
+                                          "corrugated", "brick", "stone" };   // 9, 10, 11: lamiera ondulata, mattoni, pietra
         const int count = (int)(sizeof(k_Layers) / sizeof(k_Layers[0]));
         int size = 0;
         std::vector<unsigned char> albedo, data;   // tutti gli strati, RGBA

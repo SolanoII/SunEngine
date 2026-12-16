@@ -9,6 +9,8 @@
 //   slowmo=1 (0.5 = meta' velocita' durante la ripresa)
 //   battle:  map=<id>  team0=<unita'>*<n>,...  team1=...  at0=x,z  at1=x,z (centri; senza: punti di partenza della mappa)
 //            spacing=1.8
+//            look=chiave:valore,...  prova della resa (anteprime): key (esposizione automatica, 0.15), fog (densita'),
+//                         fogr/fogg/fogb (colore nebbia), sat, con (contrasto), black (neri), hdri (luce del cielo), vig
 //            vfxtest=x,z  prova degli effetti dei colpi: ogni 0,3 s un lampo alla bocca (fucile, pompa, cecchino a turno)
 //                         in x,z, cinque impatti in fila davanti (terra, pietra, lamiera, legno, sacchi) e due colpi su un
 //                         corpo (carne, corazza)
@@ -305,6 +307,25 @@ namespace SunEngine {
                 if (const auto* w = BlueprintManager::Get().GetWeapon(reg.get<InventoryComponent>(s).GetActiveWeaponId()); w && w->harpoon) { hp.reelSpeed = w->harpoon_reel_speed; hp.maxLength = w->harpoon_max_length; }
                 reg.emplace_or_replace<HarpoonTetherComponent>(s, hp);
                 SUN_CORE_INFO("[arpione] prova: infilzato d'ufficio a {0:.1f} m", hp.length);
+            }
+        }
+        if (C.kv.count("look")) {   // prova della resa (vedi in cima): si riapplica a ogni fotogramma, cosi' vince sul profilo
+            Atmosphere& a = m_DeferredRenderer.GetAtmosphere();
+            std::stringstream ls(CaptureKey("look"));
+            std::string item;
+            while (std::getline(ls, item, ',')) {
+                const size_t c = item.find(':');
+                if (c == std::string::npos) continue;
+                const std::string k = item.substr(0, c);
+                const float v = std::strtof(item.c_str() + c + 1, nullptr);
+                if (k == "key") m_DeferredRenderer.GetAutoExposure().SetKeyValue(v);
+                else if (k == "fog") a.fogDensity = v;
+                else if (k == "fogr") a.fogColor.r = v; else if (k == "fogg") a.fogColor.g = v; else if (k == "fogb") a.fogColor.b = v;
+                else if (k == "sat") a.saturation = v;
+                else if (k == "con") a.contrast = v;
+                else if (k == "black") a.blackPoint = v;
+                else if (k == "hdri") a.hdriIntensity = v;
+                else if (k == "vig") a.vignette = v;
             }
         }
         if (C.kv.count("vfxtest")) {   // prova degli effetti dei colpi (vedi in cima)

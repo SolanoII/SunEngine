@@ -28,6 +28,9 @@ LAYERS = {
     'gravel':   ('ph', 'rubble', 'macerie di cemento'),
     'fabric':   ('ph', 'denim_fabric_06', 'tela di cotone scura e consumata (divise)'),
     'armour':   ('ph', 'metal_plate_02', 'lamiera d\'acciaio consumata e arrugginita'),
+    'corrugated': ('ph', 'corrugated_iron_02', 'lamiera ondulata dei capannoni'),
+    'brick':    ('ph', 'dark_brick_wall', 'mattoni scuri di fabbrica'),
+    'stone':    ('ph', 'castle_brick_01', 'muratura di pietra (cappella, muretti dei campi, acquedotto)'),
 }
 UA = {'User-Agent': 'SunEngine-SurfaceTextures/1.0'}
 

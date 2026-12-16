@@ -131,7 +131,8 @@ namespace SunEngine {
         // 1) ai piedi delle strutture
         for (const auto& b : blocks) {
             if (b.scale.y < 0.7f || b.center.y - b.scale.y * 0.5f > 0.3f) continue;   // solo cose appoggiate a terra
-            if (b.material != Surface_Concrete && b.material != Surface_Metal && b.material != Surface_Earthworks && b.material != Surface_Sandbags) continue;
+            if (b.material != Surface_Concrete && b.material != Surface_Metal && b.material != Surface_Earthworks && b.material != Surface_Sandbags
+                && b.material != Surface_Corrugated && b.material != Surface_Brick && b.material != Surface_Stone) continue;
             const float perim = 2.0f * (b.scale.x + b.scale.z);
             const int n = std::min(8, static_cast<int>(perim * 0.22f) + 1);
             for (int i = 0; i < n; ++i) {

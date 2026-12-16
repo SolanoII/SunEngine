@@ -20,6 +20,10 @@ namespace SunEngine {
         Surface_Foliage = 6,     // chiome secche e morte
         Surface_Earthworks = 7,  // terrapieni della trincea: terra battuta e assi di contenimento
         Surface_Rubble = 8,      // detriti: cemento spezzato e sporco
+        // 9 e' l'equipaggiamento dei corpi (shader dei cubi): non e' una superficie delle mappe
+        Surface_Corrugated = 10, // lamiera ondulata arrugginita (capannoni)
+        Surface_Brick = 11,      // mattoni scuri di fabbrica, fuliggine in alto
+        Surface_Stone = 12,      // muratura di pietra (cappelle, muretti, acquedotti), muschio in basso
         Surface_Count
     };
 
@@ -32,6 +36,9 @@ namespace SunEngine {
         if (n == "foliage") return Surface_Foliage;
         if (n == "earthworks" || n == "earth") return Surface_Earthworks;
         if (n == "rubble") return Surface_Rubble;
+        if (n == "corrugated") return Surface_Corrugated;
+        if (n == "brick" || n == "bricks") return Surface_Brick;
+        if (n == "stone" || n == "masonry") return Surface_Stone;
         if (n == "none") return Surface_None;
         return -1;
     }

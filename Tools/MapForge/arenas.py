@@ -31,6 +31,14 @@ TRUNK = [0.3, 0.2, 0.12, 1]
 WOOD = [0.33, 0.24, 0.16, 1]
 
 
+# misure dei modelli Sketchfab (x, y, z in metri), lette dai .glb: servono per scalarli sui blocchi
+MS = {
+    'sf_mattoni_macerie': (4.0, 1.34, 3.3), 'sf_mattoni_mucchio': (2.4, 0.81, 2.26), 'sf_cemento_macerie': (2.34, 0.71, 2.4),
+    'sf_macchina': (2.18, 1.85, 2.2), 'sf_quadro_rotto': (1.36, 1.36, 1.4), 'sf_cisternetta': (1.62, 2.8, 1.44),
+    'sf_calderone': (0.56, 0.7, 0.48),
+}
+
+
 class Map:
     def __init__(self, seed):
         self.S, self.SHARED, self.HOLES = [], [], []
@@ -46,6 +54,20 @@ class Map:
         p = {'type': 'prop', 'model': model, 'position': [round(x, 3), round(y, 3), round(z, 3)], 'yaw': round(yaw, 1)}
         p['scale'] = [round(v, 3) for v in scale] if isinstance(scale, (list, tuple)) else round(scale, 3)
         (self.S if out is None else out).append(p)
+
+    def dressed(self, model, x, z, yaw, size, msize, color, material, y=0.0, out=None):
+        """blocco di collisione con sopra un modello vero (stand_in): il modello e' scalato alla misura del blocco.
+        size = (sx, sy, sz) del blocco nel suo orientamento, msize = misura del modello (larghezza x, altezza, profondita' z)"""
+        sx, sy, sz = size
+        a = round(yaw) % 180 == 90                                   # ruotato di 90 gradi: x e z del modello si scambiano
+        mx, mz = (sz, sx) if a else (sx, sz)
+        self.block(x, y, z, sx, sy, sz, color, material, out, stand_in=model)
+        self.prop(model, x, z, yaw, [mx / msize[0], sy / msize[1], mz / msize[2]], y=y, out=out)
+
+    def deco(self, model, x, z, yaw, size, color, material, scale=1.0, y=0.0, out=None):
+        """modello a misura naturale con la sua collisione nascosta (size = ingombro gia' orientato)"""
+        self.prop(model, x, z, yaw, scale, y=y, out=out)
+        self.block(x, y, z, size[0], size[1], size[2], color, material, out, hidden=True)
 
     def stairs(self, x0, z0, dirx, dirz, top, width, color, material, out=None, run=0.55):
         """scala piena di blocchi: dal punto (x0, z0) a terra sale nella direzione (dirx, dirz) fino a 'top'"""
@@ -128,26 +150,36 @@ def piana():
     rng = m.rng
     # base: rovine di una masseria e muretti di sacchi
     for x in (-15.0, 15.0):
-        m.block(x, 0, 66.0, 8.0, 2.8, 0.7, STONE, 'concrete'); m.block(x + (3.6 if x > 0 else -3.6), 0, 68.6, 0.7, 2.2, 5.6, STONE, 'concrete')
-        m.block(x - (2.4 if x > 0 else -2.4), 0, 63.6, 2.6, 1.0, 0.9, RUBBLE, 'rubble')
+        m.block(x, 0, 66.0, 8.0, 2.8, 0.7, STONE, 'stone'); m.block(x + (3.6 if x > 0 else -3.6), 0, 68.6, 0.7, 2.2, 5.6, STONE, 'stone')
+        m.dressed('sf_mattoni_mucchio', x - (2.4 if x > 0 else -2.4), 63.6, 0.0 if x > 0 else 180.0, (2.6, 1.0, 0.9), MS['sf_mattoni_mucchio'], RUBBLE, 'rubble')
     for x in (-6.5, 0.0, 6.5):
         m.block(x, 0, 63.0, 4.0, 1.0, 0.8, SAND, 'sandbags')
     # muretti a secco dei campi: lunghe file basse con i varchi, si combatte da dietro
     for (z, x0, x1, gaps) in ((54.0, -50, -18, (-34,)), (54.0, 18, 50, (32,)), (40.0, -44, -8, (-26, -14)), (40.0, 12, 46, (20, 36)), (26.0, -50, -30, ()), (24.0, 22, 48, (34,))):
-        m.wall_x(x0, x1, z, 0.95, 0.7, STONE, 'concrete', gaps, 2.4)
-    m.wall_z(-8.0, 44.0, 52.0, 0.95, 0.7, STONE, 'concrete')
-    m.wall_z(10.0, 30.0, 38.0, 0.95, 0.7, STONE, 'concrete')
+        m.wall_x(x0, x1, z, 0.95, 0.7, STONE, 'stone', gaps, 2.4)
+    m.wall_z(-8.0, 44.0, 52.0, 0.95, 0.7, STONE, 'stone')
+    m.wall_z(10.0, 30.0, 38.0, 0.95, 0.7, STONE, 'stone')
     # corsia sinistra: la cappella in rovina (muri alti con le finestre, abside crollata, campanile mozzo)
     cx, cz = -34.0, 14.0
-    m.wall_x(cx - 6, cx + 6, cz - 5, 3.6, 0.8, STONE, 'concrete', (cx - 3, cx + 3), 1.4)      # facciata verso il centro, due brecce
-    m.wall_z(cx - 6, cz - 5, cz + 6, 3.2, 0.8, STONE, 'concrete', (cz,), 1.6)
-    m.wall_z(cx + 6, cz - 5, cz + 3, 2.2, 0.8, STONE, 'concrete')                            # muro est crollato a meta'
-    m.wall_x(cx - 6, cx - 1, cz + 6, 2.6, 0.8, STONE, 'concrete')
-    m.block(cx + 3.5, 0, cz + 6.5, 3.0, 1.0, 2.0, RUBBLE, 'rubble')                          # macerie dell'abside
-    m.block(cx - 6, 0, cz - 5, 2.4, 6.5, 2.4, STONE, 'concrete')                              # campanile mozzo
+    m.wall_x(cx - 6, cx + 6, cz - 5, 3.6, 0.8, STONE, 'stone', (cx - 3, cx + 3), 1.4)      # facciata verso il centro, due brecce
+    m.wall_z(cx - 6, cz - 5, cz + 6, 3.2, 0.8, STONE, 'stone', (cz,), 1.6)
+    m.wall_z(cx + 6, cz - 5, cz + 3, 2.2, 0.8, STONE, 'stone')                            # muro est crollato a meta'
+    m.wall_x(cx - 6, cx - 1, cz + 6, 2.6, 0.8, STONE, 'stone')
+    m.dressed('sf_mattoni_macerie', cx + 3.5, cz + 6.5, 0.0, (3.0, 1.0, 2.0), MS['sf_mattoni_macerie'], RUBBLE, 'rubble')   # macerie dell'abside
+    m.block(cx - 6, 0, cz - 5, 2.4, 6.5, 2.4, STONE, 'stone')                              # campanile mozzo
     for k in range(3): m.block(cx - 2 + k * 2.2, 0, cz + 1.0, 0.8, 0.5, 2.6, WOOD, 'wood')    # panche rovesciate
     m.prop('grave_cross', cx + 8.5, cz + 2.0, 10); m.block(cx + 8.5, 0, cz + 2.0, 0.2, 1.55, 0.2, TRUNK, 'wood', hidden=True)
     m.prop('grave_cross', cx + 9.5, cz - 1.5, -8); m.block(cx + 9.5, 0, cz - 1.5, 0.2, 1.55, 0.2, TRUNK, 'wood', hidden=True)
+    # il camposanto della cappella: lapidi storte, un angelo senza testa, una tomba scoperchiata
+    m.deco('sf_lapide_3', cx + 7.6, cz + 4.6, 96.0, (0.4, 1.14, 0.7), STONE, 'stone')
+    m.deco('sf_lapide_2', cx + 7.9, cz - 3.8, 84.0, (0.3, 0.94, 0.7), STONE, 'stone')
+    m.deco('sf_angelo_2', cx + 8.2, cz + 0.3, -95.0, (0.7, 1.9, 0.7), STONE, 'stone')
+    m.deco('sf_croce_4', cx + 6.9, cz - 1.6, 4.0, (1.4, 0.68, 2.0), STONE, 'stone')
+    # dentro: il santo caduto dal suo altare, i moncherini delle colonne della navata
+    m.deco('sf_statua_giacente', cx - 3.0, cz + 4.4, 90.0, (1.0, 1.17, 1.8), STONE, 'stone')
+    for (ox, oz) in ((-4.2, -2.6), (4.2, -2.6)): m.deco('sf_colonna_pietra', cx + ox, cz + oz, ox * 9.0, (0.85, 1.6, 0.85), STONE, 'stone')
+    # la chiesa grande del villaggio, sventrata, fuori dal campo: si vede da tutta la piana
+    m.prop('sf_chiesa_rovina', -44.0, 96.0, 200.0, 1.15, out=m.SHARED)
     # corsia destra: il treno deragliato (vagoni lungo z, uno rovesciato di traverso, la locomotiva nel campo)
     tx = 34.0
     for (z0, length, tipped) in ((30.0, 9.0, False), (19.0, 9.0, False), (9.5, 8.0, True)):
@@ -161,12 +193,14 @@ def piana():
     # centro: acquedotto spezzato (pilastri e archi caduti) e crateri attorno
     for (x, standing) in ((-14.0, True), (-7.0, False), (7.0, True), (14.0, True)):
         if standing:
-            m.block(x, 0, 5.0, 2.2, 6.0, 2.2, STONE, 'concrete')
+            m.block(x, 0, 5.0, 2.2, 6.0, 2.2, STONE, 'stone')
+            m.deco('sf_mattoni_mucchio', x + 1.5, 3.7, x * 23.0, (1.3, 0.5, 1.3), RUBBLE, 'rubble', scale=0.6)   # pietre cadute ai piedi
         else:
-            m.block(x, 0, 5.0, 2.2, 2.0, 2.2, STONE, 'concrete'); m.block(x + 1.5, 0, 8.0, 5.0, 1.2, 2.0, RUBBLE, 'rubble')
-    m.block(10.5, 6.0, 5.0, 9.2, 1.2, 2.2, STONE, 'concrete')                                 # arco rimasto in piedi (sopra la testa)
-    m.block(0, 0, 0, 3.0, 1.4, 3.0, RUBBLE, 'rubble', m.SHARED)                               # pilastro crollato al centro
-    for sgn in (1, -1): m.block(sgn * 3.5, 0, sgn * -1.0, 5.0, 1.1, 1.6, RUBBLE, 'rubble', m.SHARED)
+            m.block(x, 0, 5.0, 2.2, 2.0, 2.2, STONE, 'stone')
+            m.dressed('sf_mattoni_macerie', x + 1.5, 8.0, 0.0, (5.0, 1.2, 2.0), MS['sf_mattoni_macerie'], RUBBLE, 'rubble')
+    m.block(10.5, 6.0, 5.0, 9.2, 1.2, 2.2, STONE, 'stone')                                 # arco rimasto in piedi (sopra la testa)
+    m.dressed('sf_mattoni_macerie', 0, 0, 0.0, (3.0, 1.4, 3.0), MS['sf_mattoni_macerie'], RUBBLE, 'rubble', out=m.SHARED)   # pilastro crollato al centro
+    for sgn in (1, -1): m.dressed('sf_mattoni_macerie', sgn * 3.5, sgn * -1.0, 0.0 if sgn > 0 else 180.0, (5.0, 1.1, 1.6), MS['sf_mattoni_macerie'], RUBBLE, 'rubble', out=m.SHARED)
     # massi e alberi morti sparsi: ripari isolati in campo aperto
     taken = [(cx, cz, 9.0), (tx, 20.0, 8.0), (0, 0, 6.0), (-14, 5, 3), (-7, 5, 4), (7, 5, 3), (14, 5, 3)]
     def free(x, z, r): return all(math.hypot(x - a, z - b) > c + r for a, b, c in taken) and abs(z - 54) > 2 and abs(z - 40) > 2
@@ -227,60 +261,70 @@ def fonderia():
     rng = m.rng
     FLOOR = 3.1                       # piano di sopra, tetti praticabili e passerella
     # base: cortile murato col cancello sfondato
-    m.wall_x(-26, 26, 39.0, 3.0, 0.8, BRICK, 'concrete', (-14, 0, 14), 3.0)
+    m.wall_x(-26, 26, 39.0, 3.0, 0.8, BRICK, 'brick', (-14, 0, 14), 3.0)
     for x in (-8.0, 8.0): m.block(x, 0, 42.5, 4.0, 1.0, 0.8, SAND, 'sandbags')
-    m.block(-20.0, 0, 46.0, 3.0, 3.2, 3.0, RUST, 'metal'); m.block(20.0, 0, 46.0, 3.0, 3.2, 3.0, RUST, 'metal')   # cisterne (alte: non si scavalcano)
+    for x in (-20.0, 20.0): m.dressed('sf_cisternetta', x, 46.0, 0.0 if x < 0 else 180.0, (3.0, 3.2, 3.0), MS['sf_cisternetta'], RUST, 'metal')   # cisterne (alte: non si scavalcano)
+    # negli angoli del cortile: il maglio a vapore e la caldaia spenta, i fusti
+    m.deco('sf_maglio', -25.0, 46.5, 0.0, (1.4, 3.45, 2.7), IRON, 'metal')
+    m.deco('sf_caldaia', 25.0, 45.5, 0.0, (1.4, 0.95, 3.0), RUST, 'metal')
+    for (x, z) in ((-26.6, 41.0), (-25.9, 41.6), (26.4, 49.5)): m.deco('sf_fusto_vecchio', x, z, x * 17.0, (0.66, 0.9, 0.66), RUST, 'metal')
     # ---------------- edificio A a due piani (ovest): scala dentro, finestre sul cortile della fonderia
     ax0, ax1, az0, az1 = -30.0, -14.0, 16.0, 30.0
-    m.wall_x(ax0, ax1, az1, FLOOR, 0.6, BRICK, 'concrete', (-22.0,), 2.0)                     # retro, porta verso la base
-    m.wall_z(ax0, az0, az1, FLOOR, 0.6, BRICK, 'concrete')
-    m.wall_z(ax1, az0, az1, FLOOR, 0.6, BRICK, 'concrete', (20.0,), 2.0)                       # porta sul vicolo est
-    m.wall_x(ax0, ax1, az0, FLOOR, 0.6, BRICK, 'concrete', (-26.0, -18.0), 2.0)               # davanti, due porte
+    m.wall_x(ax0, ax1, az1, FLOOR, 0.6, BRICK, 'brick', (-22.0,), 2.0)                     # retro, porta verso la base
+    m.wall_z(ax0, az0, az1, FLOOR, 0.6, BRICK, 'brick')
+    m.wall_z(ax1, az0, az1, FLOOR, 0.6, BRICK, 'brick', (20.0,), 2.0)                       # porta sul vicolo est
+    m.wall_x(ax0, ax1, az0, FLOOR, 0.6, BRICK, 'brick', (-26.0, -18.0), 2.0)               # davanti, due porte
     m.block((ax0 + ax1) / 2 - 2.5, FLOOR - 0.3, (az0 + az1) / 2, ax1 - ax0 - 5.0, 0.3, az1 - az0, CONC_DARK, 'concrete')   # solaio (buco per la scala a est)
     m.block(ax1 - 2.5, FLOOR - 0.3, az0 + 3.025, 5.0, 0.3, 6.05, CONC_DARK, 'concrete')     # fino in cima alla scala
     m.block(ax1 - 2.5, FLOOR - 0.3, az1 - 1.5, 5.0, 0.3, 3.0, CONC_DARK, 'concrete')
     m.stairs(ax1 - 3.4, az1 - 3.0 - 0.0, 0, -1, FLOOR, 1.6, CONC_DARK, 'concrete')            # scala interna verso il fronte
     # piano di sopra: parapetti con le finestre sul fronte, muro pieno sul retro
-    m.wall_x(ax0, ax1, az0, 1.0, 0.6, BRICK, 'concrete', y=FLOOR)                              # davanzale
-    for x in (-29.0, -23.0, -17.0, -14.7): m.block(x, FLOOR + 1.0, az0, 1.4, 1.6, 0.6, BRICK, 'concrete')   # montanti fra le finestre
-    m.block((ax0 + ax1) / 2, FLOOR + 2.6, az0, ax1 - ax0, 0.5, 0.6, BRICK, 'concrete')        # architrave
-    m.wall_x(ax0, ax1, az1, 3.1, 0.6, BRICK, 'concrete', y=FLOOR)
-    m.wall_z(ax0, az0, az1, 3.1, 0.6, BRICK, 'concrete', y=FLOOR)
-    m.wall_z(ax1, az0, az1, 3.1, 0.6, BRICK, 'concrete', (22.0,), 2.0, y=FLOOR)                # porta sulla passerella
+    m.wall_x(ax0, ax1, az0, 1.0, 0.6, BRICK, 'brick', y=FLOOR)                              # davanzale
+    for x in (-29.0, -23.0, -17.0, -14.7): m.block(x, FLOOR + 1.0, az0, 1.4, 1.6, 0.6, BRICK, 'brick')   # montanti fra le finestre
+    m.block((ax0 + ax1) / 2, FLOOR + 2.6, az0, ax1 - ax0, 0.5, 0.6, BRICK, 'brick')        # architrave
+    m.wall_x(ax0, ax1, az1, 3.1, 0.6, BRICK, 'brick', y=FLOOR)
+    m.wall_z(ax0, az0, az1, 3.1, 0.6, BRICK, 'brick', y=FLOOR)
+    m.wall_z(ax1, az0, az1, 3.1, 0.6, BRICK, 'brick', (22.0,), 2.0, y=FLOOR)                # porta sulla passerella
     m.block((ax0 + ax1) / 2, FLOOR + 3.1, (az0 + az1) / 2, ax1 - ax0 + 0.6, 0.4, az1 - az0 + 0.6, CONC_DARK, 'concrete')   # tetto
     for k in range(3): m.block(-27.0 + k * 4.5, 0, 24.0, 1.6, 0.9, 1.2, WOOD, 'wood')          # casse al pianterreno
+    m.deco('sf_argano', -27.0, 29.1, 0.0, (2.2, 1.25, 1.0), IRON, 'metal')                     # argano contro il muro di fondo
+    m.deco('sf_stufa', -29.2, 17.0, 90.0, (0.75, 2.2, 0.6), IRON, 'metal')                     # stufa nell'angolo
+    m.deco('sf_impalcatura', -30.75, 23.0, 90.0, (0.85, 6.5, 7.9), WOOD, 'wood')               # ponteggio sul fianco ovest, nel vicolo
     # ---------------- capannone B (est): un piano, tetto praticabile con la scala esterna
     bx0, bx1, bz0, bz1 = 6.0, 26.0, 18.0, 28.0
-    m.wall_x(bx0, bx1, bz1, FLOOR, 0.6, RUST, 'metal', (16.0,), 3.0)
-    m.wall_x(bx0, bx1, bz0, FLOOR, 0.6, RUST, 'metal', (11.0, 21.0), 2.2)
-    m.wall_z(bx0, bz0, bz1, FLOOR, 0.6, RUST, 'metal', (23.0,), 2.0)
-    m.wall_z(bx1, bz0, bz1, FLOOR, 0.6, RUST, 'metal')
-    m.block((bx0 + bx1) / 2, FLOOR - 0.3, (bz0 + bz1) / 2, bx1 - bx0 + 0.6, 0.3, bz1 - bz0 + 0.6, IRON, 'metal')   # tetto
+    m.wall_x(bx0, bx1, bz1, FLOOR, 0.6, RUST, 'corrugated', (16.0,), 3.0)
+    m.wall_x(bx0, bx1, bz0, FLOOR, 0.6, RUST, 'corrugated', (11.0, 21.0), 2.2)
+    m.wall_z(bx0, bz0, bz1, FLOOR, 0.6, RUST, 'corrugated', (23.0,), 2.0)
+    m.wall_z(bx1, bz0, bz1, FLOOR, 0.6, RUST, 'corrugated')
+    m.block((bx0 + bx1) / 2, FLOOR - 0.3, (bz0 + bz1) / 2, bx1 - bx0 + 0.6, 0.3, bz1 - bz0 + 0.6, IRON, 'corrugated')   # tetto
     m.stairs(bx1 + 1.2, bz1 + 4.0, 0, -1, FLOOR - 0.3, 1.6, IRON, 'metal')                     # scala esterna sul retro
     m.block(12.0, FLOOR, bz0 + 0.6, 5.0, 0.9, 0.8, SAND, 'sandbags'); m.block(21.0, FLOOR, bz0 + 0.6, 4.0, 0.9, 0.8, SAND, 'sandbags')   # sacchi sul tetto
-    for (x, z) in ((10.0, 22.0), (14.0, 25.0), (20.0, 21.5), (23.0, 25.5)): m.block(x, 0, z, 1.8, 1.4, 1.8, RUST, 'metal')   # macchinari
+    for k, (x, z) in enumerate(((10.0, 22.0), (14.0, 25.0), (20.0, 21.5), (23.0, 25.5))):   # macchinari
+        mod = 'sf_macchina' if k % 2 == 0 else 'sf_quadro_rotto'
+        m.dressed(mod, x, z, 90.0 * k, (1.8, 1.4, 1.8), MS[mod], RUST, 'metal')
+    m.deco('sf_tubi_acqua', 26.75, 21.0, 90.0, (0.8, 2.52, 4.9), IRON, 'metal')                 # tubature sul fianco est
     # ---------------- passerella sospesa fra A (piano di sopra) e B (tetto), sopra il vicolo centrale
     pz = 22.0
     m.block((ax1 + bx0) / 2, FLOOR - 0.3, pz, bx0 - ax1, 0.3, 2.2, IRON, 'metal')
     for s in (1, -1): m.block((ax1 + bx0) / 2, FLOOR, pz + s * 1.05, bx0 - ax1, 1.0, 0.12, IRON, 'metal')   # ringhiere
     m.block(-4.0, 0, pz, 0.5, FLOOR - 0.3, 0.5, IRON, 'metal'); m.block(2.0, 0, pz, 0.5, FLOOR - 0.3, 0.5, IRON, 'metal')   # piloni
     # vicoli: muri e cataste fra i capannoni e il cortile della fonderia
-    m.wall_z(-8.0, 30.0, 37.0, 2.6, 0.6, BRICK, 'concrete')
-    m.wall_z(4.0, 29.0, 36.0, 2.6, 0.6, BRICK, 'concrete')
+    m.wall_z(-8.0, 30.0, 37.0, 2.6, 0.6, BRICK, 'brick')
+    m.wall_z(4.0, 29.0, 36.0, 2.6, 0.6, BRICK, 'brick')
     for (x, z) in ((-11.0, 34.0), (-2.0, 32.5), (31.0, 34.0), (-34.0, 35.0)): m.block(x, 0, z, 2.0, 1.2, 1.6, WOOD, 'wood')
     # ---------------- cortile della fonderia (centro, condiviso): l'altoforno, i crogioli, le casse
     m.block(0, 0, 0, 7.0, 9.0, 7.0, CONC_DARK, 'concrete', m.SHARED)                           # altoforno
     m.block(0, 9.0, 0, 4.0, 4.0, 4.0, RUST, 'metal', m.SHARED)                                 # bocca del forno
     m.block(0, 13.0, 0, 1.6, 6.0, 1.6, IRON, 'metal', m.SHARED)                                 # ciminiera
     for sgn in (1, -1):
-        m.block(sgn * 9.0, 0, sgn * -3.0, 3.0, 2.0, 3.0, RUST, 'metal', m.SHARED)               # crogioli
+        m.dressed('sf_calderone', sgn * 9.0, sgn * -3.0, 0.0 if sgn > 0 else 180.0, (3.0, 2.0, 3.0), MS['sf_calderone'], RUST, 'metal', out=m.SHARED)   # crogioli
         m.block(sgn * 6.0, 0, sgn * 7.0, 6.0, 1.1, 1.2, CONC, 'concrete', m.SHARED)              # banchi di colata
         m.block(sgn * -10.0, 0, sgn * 6.0, 1.4, 1.4, 4.0, IRON, 'metal', m.SHARED)              # lingotti
         m.block(sgn * 14.0, 4.0, 0.0, 8.0, 0.6, 0.6, IRON, 'metal', m.SHARED)                   # tubo alto (sopra la testa)
         m.block(sgn * 18.0, 0, 0.0, 0.6, 4.0, 0.6, IRON, 'metal', m.SHARED)                     # suo sostegno
     for (x, z) in ((-20.0, 8.0), (-15.0, 12.5), (17.0, 10.0), (26.0, 6.0), (-27.0, 4.0), (8.5, 13.0), (-6.0, 11.5)):
         m.block(x, 0, z, 1.6, 1.5, 1.6, WOOD, 'wood')                                          # casse sparse
-    m.block(-32.0, 0, 10.0, 5.0, 2.8, 0.6, BRICK, 'concrete'); m.block(32.0, 0, 12.0, 0.6, 2.4, 6.0, BRICK, 'concrete')
+    m.block(-32.0, 0, 10.0, 5.0, 2.8, 0.6, BRICK, 'brick'); m.block(32.0, 0, 12.0, 0.6, 2.4, 6.0, BRICK, 'brick')
     m.border(HX, HZ)
     m.write('vsbot_fonderia', 'Fonderia di Kessel (5 contro 5)', 'Mappa stretta e verticale: piano di sopra, tetti, passerella.', HX, HZ,
             [0.12, 0.11, 0.1, 1.0], [[-8, 0, 48], [-4, 0, 50], [0, 0, 48], [4, 0, 50], [8, 0, 48]])

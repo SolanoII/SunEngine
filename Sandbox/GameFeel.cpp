@@ -497,7 +497,7 @@ namespace SunEngine {
             int mat = Surface_None;
             if (reg.valid(tgt)) if (const auto* sm = reg.try_get<SurfaceMaterialComponent>(tgt)) mat = sm->id;
             if (onTerrain || mat == Surface_Mud || mat == Surface_Earthworks || (mat == Surface_None && axis == 1 && axisSign > 0.0f && e.pos.y < 0.4f)) surf = 0;
-            else if (mat == Surface_Metal) surf = 2;
+            else if (mat == Surface_Metal || mat == Surface_Corrugated) surf = 2;
             else if (mat == Surface_Wood || mat == Surface_Foliage) surf = 3;
             else if (mat == Surface_Sandbags) surf = 4;
             else surf = 1;

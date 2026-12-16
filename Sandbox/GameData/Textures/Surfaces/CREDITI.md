@@ -11,3 +11,6 @@ Tutte CC0 (pubblico dominio), scaricate e convertite da `Tools/SurfaceTextures/s
 - `gravel`: rubble (macerie di cemento) - Poly Haven, https://polyhaven.com/a/rubble
 - `fabric`: denim_fabric_06 (tela di cotone scura e consumata (divise)) - Poly Haven, https://polyhaven.com/a/denim_fabric_06
 - `armour`: metal_plate_02 (lamiera d'acciaio consumata e arrugginita) - Poly Haven, https://polyhaven.com/a/metal_plate_02
+- `corrugated`: corrugated_iron_02 (lamiera ondulata dei capannoni) - Poly Haven, https://polyhaven.com/a/corrugated_iron_02
+- `brick`: dark_brick_wall (mattoni scuri di fabbrica) - Poly Haven, https://polyhaven.com/a/dark_brick_wall
+- `stone`: castle_brick_01 (muratura di pietra (cappella, muretti dei campi, acquedotto)) - Poly Haven, https://polyhaven.com/a/castle_brick_01
