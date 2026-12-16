@@ -362,9 +362,25 @@ namespace SunEngine {
     void GameLayer::RenderStorehouseUI() {
         ImGuiIO& io = ImGui::GetIO();
         auto& bpm = BlueprintManager::Get();
-        ImGui::SetNextWindowPos(ImVec2(20.0f, 80.0f), ImGuiCond_Always);
-        ImGui::SetNextWindowSize(ImVec2(io.DisplaySize.x - 40.0f, io.DisplaySize.y - 100.0f));
-        ImGui::Begin("MAGAZZINO", nullptr, ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoResize);
+        ImGui::SetNextWindowPos(ImVec2(0.0f, 60.0f));
+        ImGui::SetNextWindowSize(ImVec2(io.DisplaySize.x, io.DisplaySize.y - 60.0f));
+        ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(26.0f, 16.0f));
+        ImGui::PushStyleVar(ImGuiStyleVar_WindowBorderSize, 0.0f);
+        ImGui::Begin("##MAGAZZINO", nullptr, ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoResize |
+            ImGuiWindowFlags_NoBackground | ImGuiWindowFlags_NoBringToFrontOnFocus | ImGuiWindowFlags_NoScrollbar);
+        ImGui::PopStyleVar(2);
+        Ui::Backdrop(ImGui::GetWindowDrawList(), ImVec2(0.0f, 60.0f), io.DisplaySize);   // pagina piena, come Negozio e Server
+        Ui::Title("MAGAZZINO");
+        {   // a destra del titolo: quanti esemplari e quanta energia per potenziare e riparare
+            char st[96]; std::snprintf(st, sizeof(st), "%d ESEMPLARI", static_cast<int>(m_Inventory.size()));
+            ImGui::SameLine(0.0f, 24.0f); ImGui::SetCursorPosY(ImGui::GetCursorPosY() + 8.0f);
+            Ui::Chip(st, Ui::Col::Gold);
+            ImGui::SameLine(0.0f, 18.0f); ImGui::SetCursorPosY(ImGui::GetCursorPosY() + 2.0f);
+            Ui::Currency("ENERGIA", static_cast<long long>(m_Profile.energy), Ui::Col::Gold);
+        }
+        ImGui::TextColored(Ui::Col::Ash, "Gli esemplari trovati e creati: rarita', condizione, tratti. Qui si potenziano, si riparano e si assicurano.");
+        Ui::Divider();
+        ImGui::Spacing();
 
         auto nameOf = [&](const std::string& id) {
             if (const auto* w = bpm.GetWeapon(id)) return w->displayName;
@@ -373,8 +389,8 @@ namespace SunEngine {
         };
 
         // --- elenco
-        ImGui::BeginChild("##store_list", ImVec2(420.0f, 0.0f), true);
-        Ui::Heading("MAGAZZINO");
+        ImGui::BeginChild("##store_list", ImVec2(440.0f, 0.0f), true);
+        Ui::Heading("OGGETTI");
         for (int f = 0; f < 5; ++f) {   // vanno a capo se non ci stanno (caratteri grandi)
             const float need = ImGui::GetFrameHeight() + ImGui::GetStyle().ItemInnerSpacing.x + ImGui::CalcTextSize(kStoreFilters[f]).x;
             if (f) {
@@ -410,13 +426,27 @@ namespace SunEngine {
         ImGui::BeginChild("##store_card", ImVec2(0.0f, 0.0f), false);
         ItemInstance* sel = FindItem(m_SelectedItemUid);
         if (!sel) {
-            Ui::Title("Rarita'");
+            Ui::Heading("LE DIECI RARITA'");
             ImGui::Spacing();
-            for (int r = 0; r < kRarityCount; ++r) {
-                const RarityInfo& ri = Rarity(r);
-                ImGui::TextColored(ri.color, "%-12s", ri.name);
-                ImGui::SameLine(160.0f);
-                ImGui::TextColored(Ui::Col::Bone, "statistiche x%.2f%s", ri.statMult, ri.traits ? (std::string("   + ") + std::to_string(ri.traits) + (ri.traits == 1 ? " tratto" : " tratti")).c_str() : "");
+            {   // scala delle rarita': una fascia per gradino, dal comune al divino
+                ImDrawList* dl = ImGui::GetWindowDrawList();
+                ImFont* fb = Ui::FontBody(); ImFont* fs = Ui::FontSmall();
+                const float rw = std::min(560.0f, ImGui::GetContentRegionAvail().x), rh = 34.0f;
+                for (int r = 0; r < kRarityCount; ++r) {
+                    const RarityInfo& ri = Rarity(r);
+                    const ImVec2 a = ImGui::GetCursorScreenPos(), b(a.x + rw, a.y + rh);
+                    dl->AddRectFilled(a, b, IM_COL32(18, 16, 14, 230));
+                    dl->AddRectFilled(a, ImVec2(a.x + 4.0f, b.y), Ui::U32(ri.color));
+                    dl->AddRectFilledMultiColor(ImVec2(a.x + 4.0f, a.y), ImVec2(a.x + 4.0f + rw * 0.35f, b.y), Ui::U32(ri.color, 0.16f), Ui::U32(ri.color, 0.0f), Ui::U32(ri.color, 0.0f), Ui::U32(ri.color, 0.16f));
+                    dl->AddText(fb, fb->FontSize, ImVec2(a.x + 16.0f, a.y + (rh - fb->FontSize) * 0.5f), Ui::U32(ri.color), ri.name);
+                    char t[64]; std::snprintf(t, sizeof(t), "statistiche x%.2f", ri.statMult);
+                    dl->AddText(fs, fs->FontSize, ImVec2(a.x + 190.0f, a.y + (rh - fs->FontSize) * 0.5f), Ui::U32(Ui::Col::Bone), t);
+                    if (ri.traits) {
+                        std::snprintf(t, sizeof(t), "+%d %s", ri.traits, ri.traits == 1 ? "tratto" : "tratti");
+                        dl->AddText(fs, fs->FontSize, ImVec2(b.x - fs->CalcTextSizeA(fs->FontSize, FLT_MAX, 0.0f, t).x - 14.0f, a.y + (rh - fs->FontSize) * 0.5f), Ui::U32(Ui::Col::Ash), t);
+                    }
+                    ImGui::Dummy(ImVec2(rw, rh + 4.0f));
+                }
             }
             ImGui::Spacing();
             ImGui::PushTextWrapPos(0.0f);

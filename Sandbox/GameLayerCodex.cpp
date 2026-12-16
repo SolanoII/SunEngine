@@ -323,17 +323,28 @@ namespace SunEngine {
         auto& bpm = BlueprintManager::Get();
         ImGuiIO& io = ImGui::GetIO();
 
-        ImGui::SetNextWindowPos(ImVec2(20.0f, 80.0f), ImGuiCond_Always);
-        ImGui::SetNextWindowSize(ImVec2(io.DisplaySize.x - 40.0f, io.DisplaySize.y - 100.0f));
-        ImGui::Begin("CODEX", nullptr, ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoResize);
+        ImGui::SetNextWindowPos(ImVec2(0.0f, 60.0f));
+        ImGui::SetNextWindowSize(ImVec2(io.DisplaySize.x, io.DisplaySize.y - 60.0f));
+        ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(26.0f, 16.0f));
+        ImGui::PushStyleVar(ImGuiStyleVar_WindowBorderSize, 0.0f);
+        ImGui::Begin("##CODEX", nullptr, ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoResize |
+            ImGuiWindowFlags_NoBackground | ImGuiWindowFlags_NoBringToFrontOnFocus | ImGuiWindowFlags_NoScrollbar);
+        ImGui::PopStyleVar(2);
+        Ui::Backdrop(ImGui::GetWindowDrawList(), ImVec2(0.0f, 60.0f), io.DisplaySize);   // pagina piena, come Negozio e Server
+        Ui::Title("CODEX");
+        ImGui::SameLine(0.0f, 24.0f); ImGui::SetCursorPosY(ImGui::GetCursorPosY() + 8.0f);
+        { char st[48]; std::snprintf(st, sizeof(st), "%d VOCI", static_cast<int>(cd.entries.size())); Ui::Chip(st, Ui::Col::Gold); }
+        ImGui::TextColored(Ui::Col::Ash, "Tutto quello che c'e' nel gioco, con le statistiche: unita', armi, equipaggiamento, armature, idee in arrivo.");
+        Ui::Divider();
+        ImGui::Spacing();
 
         int counts[kCodexCount] = {};
         for (const auto& e : cd.entries) counts[e.category]++;
         counts[kCodexOverview] = static_cast<int>(cd.entries.size());
 
         // --- categorie
-        ImGui::BeginChild("##codex_cat", ImVec2(210.0f, 0.0f), true);
-        Ui::Heading("CODEX");
+        ImGui::BeginChild("##codex_cat", ImVec2(230.0f, 0.0f), true);
+        Ui::Heading("SEZIONI");
         for (int c = 0; c < kCodexCount; ++c) {
             char lab[96];
             std::snprintf(lab, sizeof(lab), "%s  (%d)", kCodexCategoryNames[c], counts[c]);
