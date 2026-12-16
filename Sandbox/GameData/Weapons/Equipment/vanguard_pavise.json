@@ -1,0 +1,40 @@
+{
+  "id": "vanguard_pavise",
+  "look_type": "slit_wall",
+  "displayName": "Pavese da Breccia",
+  "comment": "Grande scudo bianco da piantare in terra, con la feritoia per l'arma e il cavalletto dietro. Tieni premuto il sinistro da fermo per 3 secondi: lo pianti davanti a te e spari dalla feritoia. Regge piu' del muro dei Vrepigh. 1 per partita.",
+  "faction": "Vanguard",
+  "allowed_units": [
+    "ordo_schildknappe"
+  ],
+  "equipment_type": "slit_wall",
+  "weight_kg": 9.0,
+  "point_cost": 5,
+  "equipment_uses": 1,
+  "equipment_use_time": 3.0,
+  "barricade_size": [
+    1.4,
+    1.9,
+    0.3
+  ],
+  "structure_health": 480.0,
+  "primary_color": [
+    0.8,
+    0.78,
+    0.72,
+    1.0
+  ],
+  "slot_type": "equipment",
+  "hand_type": "OneHanded",
+  "is_melee": false,
+  "weapon_scale": [
+    0.1,
+    0.1,
+    0.1
+  ],
+  "hold_offset": [
+    0.0,
+    -0.05,
+    0.1
+  ]
+}

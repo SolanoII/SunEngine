@@ -1,0 +1,36 @@
+{
+  "id": "ordo_reliquary",
+  "look_type": "banner",
+  "displayName": "Reliquiario del Votum",
+  "comment": "Teca d'ottone col tetto a spioventi, dentro una scheggia di Vanguardio che pulsa viola. Passiva: chi della tua squadra ti sta entro 12 metri ha il tetto del morale piu' alto del 12%. Non si consuma.",
+  "faction": "Vanguard",
+  "allowed_units": [
+    "vanguard_candidate",
+    "ordo_akoleth"
+  ],
+  "equipment_type": "insignia",
+  "weight_kg": 0.7,
+  "point_cost": 3,
+  "equipment_uses": 0,
+  "equipment_range": 12.0,
+  "morale_bonus": 0.12,
+  "primary_color": [
+    0.6,
+    0.45,
+    0.2,
+    1.0
+  ],
+  "slot_type": "equipment",
+  "hand_type": "OneHanded",
+  "is_melee": false,
+  "weapon_scale": [
+    0.1,
+    0.1,
+    0.1
+  ],
+  "hold_offset": [
+    0.0,
+    -0.05,
+    0.1
+  ]
+}

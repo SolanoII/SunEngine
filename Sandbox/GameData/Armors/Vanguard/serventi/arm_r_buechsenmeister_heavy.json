@@ -1,0 +1,23 @@
+{
+  "id": "arm_r_buechsenmeister_heavy",
+  "resistances": {
+    "pierce": 6,
+    "slash": 8,
+    "blunt": 6
+  },
+  "displayName": "Bracciale Rigido (dx)",
+  "comment": "Bracciale rigido sopra la manica della giubba (parte srv_heavy_arms).",
+  "location": "RightArm",
+  "model_parts": {
+    "arms": "srv_heavy_arms"
+  },
+  "faction": "Vanguard",
+  "allowed_units": [
+    "ordo_buechsenmeister"
+  ],
+  "armor_rating": 10,
+  "coverage": 0.6,
+  "max_durability": 100.0,
+  "weight": 1.6,
+  "point_cost": 2
+}

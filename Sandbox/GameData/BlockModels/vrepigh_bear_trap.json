@@ -1,0 +1,34 @@
+{
+  "id": "vrepigh_bear_trap",
+  "comment": "Tagliola: modello vero dalla forgia (Tools/WeaponForge/arch_equip.py); i blocchi danno solo l'ingombro.",
+  "anchors": {
+    "grip_right": [
+      0,
+      0.04,
+      0
+    ]
+  },
+  "parts": [
+    {
+      "name": "ingombro",
+      "offset": [
+        0.12,
+        0.04,
+        0
+      ],
+      "size": [
+        0.7,
+        0.12,
+        0.34
+      ],
+      "color": [
+        0.4,
+        0.38,
+        0.34,
+        1
+      ],
+      "roughness": 0.7,
+      "metallic": 0.3
+    }
+  ]
+}

@@ -1,0 +1,41 @@
+{
+  "id": "kingship_sandbags",
+  "look_type": "sandbags",
+  "displayName": "Sacchi di Sabbia",
+  "comment": "Tre sacchi di juta vuoti e la pala pieghevole. Tieni premuto il sinistro da fermo per 4 secondi: riempi i sacchi e alzi un riparo basso davanti a te (si spara da sopra). 1 per partita.",
+  "faction": "Kingship",
+  "allowed_units": [
+    "kingship_meatshield",
+    "ordo_knecht"
+  ],
+  "equipment_type": "scrap_barricade",
+  "weight_kg": 3.0,
+  "point_cost": 3,
+  "equipment_uses": 1,
+  "equipment_use_time": 4.0,
+  "barricade_size": [
+    1.8,
+    0.9,
+    0.5
+  ],
+  "structure_health": 300.0,
+  "primary_color": [
+    0.42,
+    0.37,
+    0.27,
+    1.0
+  ],
+  "slot_type": "equipment",
+  "hand_type": "OneHanded",
+  "is_melee": false,
+  "weapon_scale": [
+    0.1,
+    0.1,
+    0.1
+  ],
+  "hold_offset": [
+    0.0,
+    -0.05,
+    0.1
+  ]
+}

@@ -1,0 +1,43 @@
+{
+  "id": "vrepigh_barrel_bomb",
+  "look_type": "frag",
+  "displayName": "Barile Rotolante",
+  "comment": "Fustino d'olio con chiodi saldati tutto intorno e una miccia nel tubo di rame. Click sinistro lo butta rasoterra: rotola lontano, rimbalza sui muri e scoppia dopo 4 secondi (140 danni, 5 m). 1 per partita.",
+  "faction": "Vrepighs",
+  "unassigned": true,
+  "damage_types": {
+    "blast": 60,
+    "pierce": 40
+  },
+  "damage_pure": true,
+  "equipment_type": "grenade",
+  "roll": true,
+  "weight_kg": 6.0,
+  "point_cost": 4,
+  "equipment_uses": 1,
+  "fuse_time": 4.0,
+  "throw_speed": 9.0,
+  "explosion_radius": 5.0,
+  "explosion_damage": 140.0,
+  "armor_penetration": 3,
+  "structure_damage_multiplier": 1.5,
+  "primary_color": [
+    0.4,
+    0.12,
+    0.08,
+    1.0
+  ],
+  "slot_type": "equipment",
+  "hand_type": "OneHanded",
+  "is_melee": false,
+  "weapon_scale": [
+    0.1,
+    0.1,
+    0.1
+  ],
+  "hold_offset": [
+    0.0,
+    -0.05,
+    0.1
+  ]
+}

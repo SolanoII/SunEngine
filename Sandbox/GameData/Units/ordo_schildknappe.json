@@ -1,0 +1,45 @@
+{
+  "id": "ordo_schildknappe",
+  "race": "ordo_humilitatis",
+  "displayName": "Schildknappe",
+  "ai_role": "versatile",
+  "point_cost": 44,
+  "animated_body": "vanguard",
+  "base_speed": 3.55,
+  "stamina": 300.0,
+  "stamina_regen": 24.0,
+  "health": 390.0,
+  "toughness": 48,
+  "armor_rating": 9,
+  "strength": 60,
+  "accuracy_skill": 72,
+  "melee_skill": 82,
+  "morale": 98,
+  "suppression_threshold": 120,
+  "vision_range": 180,
+  "fov_degrees": 110,
+  "weight_capacity": 220.0,
+  "skeleton_scale": 0.95,
+  "comment": "Scudiero dei Cavalieri dell'Ordo Domus Humilitatis: un iniziato dell'aristocrazia che ha passato la Trascrizione e ora impara il mestiere in prima linea. Dotazione base: Spada dello Scudiero, fucile e revolver a proiettili pesanti, 1 frag. Sbloccabili: Pavese da Breccia, Stendardo di Casata, Ascia d'Arme, Mantelletta dell'Ordine, fucile automatico a proiettili pesanti.",
+  "default_loadout": {
+    "primary": "defender_heavy_round_rifle",
+    "secondary": "explorer_heavy_round_pistol",
+    "melee": "ordo_squire_sword",
+    "equipment": [
+      "defender_frag",
+      "",
+      ""
+    ],
+    "armor": {
+      "head": "head_schildknappe",
+      "torso": "torso_schildknappe",
+      "arm_l": "arm_l_schildknappe",
+      "arm_r": "arm_r_schildknappe",
+      "leg_l": "leg_l_schildknappe",
+      "leg_r": "leg_r_schildknappe"
+    }
+  },
+  "strict_loadout": true,
+  "loadout_version": 1,
+  "skeleton": "vanguard_defender"
+}

@@ -153,6 +153,7 @@ namespace SunEngine {
             marker->targetMaxHealth = (health->maxHealth > 1.0f) ? health->maxHealth : 100.0f;
         }
         marker->damage += dealt;
+        marker->sinceHit = 0.0f;
         if (const auto* ts = reg.try_get<UnitStatsComponent>(target)) {   // media dell'effetto del tipo di danno sulla raffica
             marker->typeMult = (marker->typeMult * marker->hits + ts->lastTypeMult) / (marker->hits + 1);
             ++marker->hits;

@@ -8,6 +8,15 @@
 #include <algorithm>
 #include <cmath>
 
+namespace {
+    // pendenza del terreno vero sotto un segno a terra (crateri): il segno si adagia invece di galleggiare o affondare
+    glm::vec3 GroundUp(SunEngine::Scene& scene, const glm::vec3& p) {
+        if (const auto* ts = scene.GetRegistry().ctx().find<SunEngine::TerrainShape>(); ts && ts->Contains(p.x, p.z) &&
+            std::abs(ts->HeightAt(p.x, p.z) - p.y) < 0.05f) return ts->NormalAt(p.x, p.z);
+        return glm::vec3(0.0f, 1.0f, 0.0f);
+    }
+}
+
 namespace SunEngine {
 
     namespace {
@@ -385,6 +394,7 @@ namespace SunEngine {
             if (const auto gy = GetGroundHeightAt(*scene, pos, pos.y + 0.5f, 0.05f); gy && pos.y - *gy < radius) {
                 Mark m{};
                 m.pos = glm::vec3(pos.x, *gy + 0.01f, pos.z); m.axis = 1; m.age = 0.0f;
+                m.up = GroundUp(*scene, glm::vec3(pos.x, *gy, pos.z));
                 m.size = radius * (bile ? 0.75f : 0.6f) * Random::Range(0.9f, 1.1f);
                 m.tint = bile ? glm::vec3(0.05f, 0.012f, 0.07f) : glm::vec3(0.018f, 0.016f, 0.015f);
                 m.heat = bile ? 0.9f : 0.5f; m.cool = bile ? 0.08f : 1.0f;
@@ -431,9 +441,15 @@ namespace SunEngine {
             const glm::vec3 an = glm::abs(n);
             axis = (an.x > an.y && an.x > an.z) ? 0 : (an.y > an.z ? 1 : 2);
             axisSign = n[axis] < 0.0f ? -1.0f : 1.0f;
+            const bool onTerrain = reg.valid(tgt) && reg.all_of<TerrainPieceTag>(tgt);   // terreno vero (anche nelle buche)
+            if (onTerrain) { axis = 1; axisSign = 1.0f; }
             if (dist < 90.0f) {
                 Mark m{};
                 m.pos = e.pos; m.axis = axis; m.age = 0.0f;
+                if (onTerrain) {
+                    if (const auto* ts = reg.ctx().find<TerrainShape>(); ts && ts->Contains(e.pos.x, e.pos.z)) m.pos.y = ts->HeightAt(e.pos.x, e.pos.z) + 0.008f;
+                    m.up = GroundUp(scene, m.pos - glm::vec3(0.0f, 0.008f, 0.0f));
+                }
                 switch (e.fx) {
                 case WeaponFx::HeavyRound: m.size = 0.17f; m.heat = 0.6f; m.glow = glm::vec3(1.0f, 0.5f, 0.15f); break;
                 case WeaponFx::Plasma: m.size = 0.24f; m.heat = 1.0f; m.glow = glm::vec3(0.5f, 0.8f, 1.0f); break;
@@ -459,6 +475,7 @@ namespace SunEngine {
                 if (const auto* uid = reg.try_get<UnitBlueprintId>(tgt)) swarm = uid->id.rfind("sciame_", 0) == 0;
                 Mark m{};
                 m.pos = glm::vec3(at.x, *gy + 0.008f, at.z); m.axis = 1; m.age = 0.0f; m.heat = 0.0f;
+                m.up = GroundUp(scene, glm::vec3(at.x, *gy, at.z));
                 m.size = Random::Range(0.18f, 0.34f) * (e.killed ? 1.6f : 1.0f);
                 m.tint = swarm ? glm::vec3(0.045f, 0.008f, 0.06f) : glm::vec3(0.1f, 0.012f, 0.01f);
                 AddMark(m);
@@ -585,7 +602,11 @@ namespace SunEngine {
             if (glm::distance(k.pos, m_CamPos) > 90.0f) continue;
             glm::vec3 sc(k.size * std::min(1.0f, 0.4f + k.age * 6.0f));   // si allarga in un attimo
             sc[k.axis] = 0.014f;
-            const glm::mat4 at = glm::translate(glm::mat4(1.0f), k.pos);
+            glm::mat4 at = glm::translate(glm::mat4(1.0f), k.pos);
+            if (k.axis == 1 && k.up.y < 0.999f) {   // a terra su una pendenza: si inclina con il terreno
+                const glm::vec3 ax = glm::cross(glm::vec3(0.0f, 1.0f, 0.0f), k.up);
+                if (glm::length(ax) > 1e-4f) at = glm::rotate(at, std::acos(std::clamp(k.up.y, -1.0f, 1.0f)), glm::normalize(ax));
+            }
             const float h = std::clamp(k.heat, 0.0f, 1.0f);
             const glm::vec3 col = glm::mix(k.tint, k.glow, h);
             glm::vec3 n(0.0f); n[k.axis] = 1.0f;

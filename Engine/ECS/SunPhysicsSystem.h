@@ -292,6 +292,16 @@ namespace SunEngine {
             }
         }
 
+        // Il pavimento infinito di Jolt (piano a y = 0) copre le buche dei crateri: con un terreno vero sotto (tasselli e
+        // gradini della mappa hanno i loro corpi) si toglie, cosi' cadaveri e oggetti finiscono dentro le buche.
+        void SetFloorEnabled(bool on) {
+            JPH::BodyInterface& bi = m_PhysicsSystem.GetBodyInterface();
+            if (m_FloorBodyID.IsInvalid()) return;
+            const bool added = bi.IsAdded(m_FloorBodyID);
+            if (on && !added) bi.AddBody(m_FloorBodyID, JPH::EActivation::DontActivate);
+            else if (!on && added) bi.RemoveBody(m_FloorBodyID);
+        }
+
         void SetBodyPosition(Scene& scene, entt::entity entity, const glm::vec3& position) {
             if (scene.GetRegistry().all_of<JoltBodyComponent, ColliderComponent>(entity)) {
                 auto& joltComp = scene.GetRegistry().get<JoltBodyComponent>(entity);

@@ -1,7 +1,9 @@
 {
   "id": "candidate_impulse_pistol",
   "look_type": "impulse_pistol",
-  "damage_types": {"energy": 100},
+  "damage_types": {
+    "energy": 100
+  },
   "displayName": "Pistola a Impulsi",
   "faction": "Vanguard",
   "manufacturer": "vanguard",
@@ -69,6 +71,7 @@
   "spare_magazines": 2,
   "comment": "Sbloccabile del Candidato: pistola a impulsi pesante, stessa linea della Pistola a Proiettili Pesanti ma a misura d'uomo e a energia (fessure, sfoghi e condensatore accesi). Spara con una batteria che entra dal fondo dell'impugnatura e si cambia a ogni ricarica: 10 colpi a batteria e 2 batterie di riserva.",
   "allowed_units": [
-    "vanguard_candidate"
+    "vanguard_candidate",
+    "ordo_halbbruder"
   ]
 }

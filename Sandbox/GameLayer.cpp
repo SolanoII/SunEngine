@@ -346,6 +346,7 @@ namespace SunEngine {
 
             if (st.type == "block") {
                 sj["scale"] = { st.scale.x, st.scale.y, st.scale.z };
+                if (!st.behavior.empty()) sj["behavior"] = st.behavior;   // regola del blocco
             }
             else if (st.type == "building") {
                 sj["width"] = st.width;
@@ -407,6 +408,7 @@ namespace SunEngine {
 
             if (st.type == "block") {
                 sj["scale"] = { st.scale.x, st.scale.y, st.scale.z };
+                if (!st.behavior.empty()) sj["behavior"] = st.behavior;   // regola del blocco
             }
             else if (st.type == "building") {
                 sj["width"] = st.width;
@@ -543,7 +545,7 @@ namespace SunEngine {
         glm::vec3 origin = st.position;
 
         glm::mat4 vp = m_Camera.GetViewProjection();
-        float screenW = m_WindowWidth, screenH = m_WindowHeight;
+        float screenW = ImGui::GetIO().DisplaySize.x, screenH = ImGui::GetIO().DisplaySize.y;   // unita' logiche dell'interfaccia
 
         glm::vec2 center2D = WorldToScreen(origin, vp, screenW, screenH);
         glm::vec2 posX2D = WorldToScreen(origin + glm::vec3(3.0f, 0.0f, 0.0f), vp, screenW, screenH);
@@ -723,11 +725,7 @@ namespace SunEngine {
         }
     }
 
-    // Carnagione dei Vrepighs, come in "Primo Incontro": dal grigio sporco al viola scurissimo (prima erano verdi).
-    // I Pighcib sono un grigio piu' chiaro. Indici: 0 grigio sporco ... 5 viola quasi nero.
-    static const glm::vec3 kVrepighSkin[6] = { { 0.36f, 0.34f, 0.35f }, { 0.31f, 0.28f, 0.32f }, { 0.27f, 0.22f, 0.29f },
-                                               { 0.22f, 0.17f, 0.25f }, { 0.17f, 0.12f, 0.20f }, { 0.12f, 0.08f, 0.15f } };
-    static const glm::vec3 kPighcibSkin{ 0.40f, 0.37f, 0.39f };
+    // Carnagione dei Vrepighs e dei Pighcib: kVrepighSkin / kPighcibSkin in GameLayer.h
     // Profili salvati con le vecchie tinte verdi dei vrepighs: si passa alla tinta nuova piu' vicina per tono
     static glm::vec4 MigrateGreenSkin(const glm::vec4& c, bool pighcib) {
         if (!(c.g > c.r + 0.04f && c.g > c.b + 0.04f)) return c;   // non e' una delle tinte verdi di prima
@@ -741,9 +739,10 @@ namespace SunEngine {
         auto enemyEntity = scene.CreateEntity();
         auto& enemyTransform = scene.GetRegistry().emplace<TransformComponent>(enemyEntity);
 
-        // FIX #21: spawn fuori mappa -> resta alla quota richiesta invece di y=0
-        float groundY = GetGroundHeightAt(scene, spawnPos, spawnPos.y).value_or(spawnPos.y);
-        enemyTransform.Position = spawnPos;
+        // FIX #21: spawn fuori mappa -> resta alla quota richiesta invece di y=0. Punto sicuro: fuori dai muri
+        const glm::vec3 safe = CollisionLegacy() ? spawnPos : MovementSystem::FindSafeSpot(scene, spawnPos, 0.4f, 1.6f);
+        float groundY = GetGroundHeightAt(scene, safe, safe.y).value_or(safe.y);
+        enemyTransform.Position = safe;
         enemyTransform.Position.y = groundY;
         enemyTransform.Scale = glm::vec3(1.0f, 1.0f, 1.0f);
 
@@ -1088,6 +1087,13 @@ namespace SunEngine {
         // Incursione Profonda: la mappa e' generata a ogni corsa e sta accanto al profilo
         m_CurrentMapData = MapLoader::LoadFromFile(m_Scene, mapId == "incursione_run" ? IncursionMapPath() : mapsDir + mapId + ".json");
         m_PhysicsSystem.RefreshBodies(m_Scene);
+        {   // con le buche dei crateri il pavimento infinito di Jolt (y = 0) va tolto: sotto c'e' il terreno della mappa
+            const auto* ts = m_Scene.GetRegistry().ctx().find<TerrainShape>();
+            bool holes = false;
+            if (ts) for (const auto& c : ts->craters) holes = holes || c.hole;
+            m_PhysicsSystem.SetFloorEnabled(CollisionLegacy() || !holes);
+        }
+        m_BotAI.SetArena(m_CurrentMapData.terrainSize);   // confini della ricerca a blocchi dei bot
 
         if (m_CurrentMapData.navMesh) {
             if (!m_NavQuery.Init(m_CurrentMapData.navMesh.get())) {
@@ -1543,6 +1549,7 @@ namespace SunEngine {
         LoadRosterFromProfile();
         LoadResearchTree();   // dopo il roster: le unita' gia' possedute risultano sbloccate
         if (m_PlayerRoster.empty()) BuildStarterRoster();   // albero di ricerca non leggibile: unita' di riserva
+        GiveSphereOnce();                                   // la Sfera: unita' di prova che impugna ogni arma
         CollectLooks();                                     // aspetti sbloccati: dotazioni e oggetti avuti
         for (auto& u : m_PlayerRoster) SanitizeLooks(u);
         LoadBlockModels();
@@ -1580,6 +1587,7 @@ namespace SunEngine {
             {"skinSSS", q.skinSSS}, {"skinDetail", q.skinDetail}, {"gearGrime", q.gearGrime}, {"desaturation", q.desaturation},
             {"mapMaterials", q.mapMaterials}, {"materialRelief", q.materialRelief}, {"mapDecor", q.mapDecor}, {"surfaceDetail", q.surfaceDetail},
             {"taa", q.taa}, {"sharpen", q.sharpen}, {"contactShadows", q.contactShadows},
+            {"ssr", q.ssr}, {"tonemapper", q.tonemapper}, {"sunSize", q.sunSize},
             {"renderScale", q.renderScale}, {"shadowResolution", q.shadowResolution}, {"ssaoHalfRes", q.ssaoHalfRes}, {"vsync", q.vsync},
             {"textureSize", q.textureSize}, {"effectsLevel", q.effectsLevel} };
         j["atmosphere"] = {
@@ -1600,7 +1608,10 @@ namespace SunEngine {
             RenderQuality& q = r.GetQuality();
             JsonBool(g, "sunShadows", q.sunShadows);
             JsonBool(g, "characterShadows", q.characterShadows);
-            if (g.contains("shadowFilter") && g["shadowFilter"].is_number_integer()) q.shadowFilter = std::clamp(g["shadowFilter"].get<int>(), 0, 2);
+            if (g.contains("shadowFilter") && g["shadowFilter"].is_number_integer()) q.shadowFilter = std::clamp(g["shadowFilter"].get<int>(), 0, 3);
+            JsonBool(g, "ssr", q.ssr);
+            if (g.contains("tonemapper") && g["tonemapper"].is_number_integer()) q.tonemapper = std::clamp(g["tonemapper"].get<int>(), 0, 1);
+            JsonFloat(g, "sunSize", q.sunSize, 0.2f, 6.0f);
             JsonFloat(g, "shadowDistance", q.shadowDistance, 20.0f, 150.0f);
             JsonFloat(g, "ssaoRadius", q.ssaoRadius, 0.1f, 2.0f);
             JsonFloat(g, "ssaoStrength", q.ssaoStrength, 0.0f, 3.0f);
@@ -1661,13 +1672,13 @@ namespace SunEngine {
         const char* name;
         float renderScale; int shadowRes; int shadowFilter; float shadowDist; bool charShadows;
         bool ssao; bool ssaoHalf; float ssaoRadius; bool fxaa; bool bloom; bool decor; float relief;
-        int textureSize; int effects;
+        int textureSize; int effects; bool ssr;
     };
     static const GraphicsPreset k_GraphicsPresets[4] = {
-        { "Basso", 0.70f, 1024, 0, 35.0f, false, false, true,  0.45f, true, false, false, 0.6f,  512, 0 },
-        { "Medio", 0.85f, 1024, 1, 45.0f, true,  true,  true,  0.45f, true, true,  true,  1.0f, 1024, 1 },
-        { "Alto",  1.00f, 2048, 1, 60.0f, true,  true,  true,  0.45f, true, true,  true,  1.0f, 2048, 2 },
-        { "Max",   1.00f, 4096, 2, 90.0f, true,  true,  false, 0.55f, true, true,  true,  1.2f,    0, 3 },
+        { "Basso", 0.70f, 1024, 0, 35.0f, false, false, true,  0.45f, true, false, false, 0.6f,  512, 0, false },
+        { "Medio", 0.85f, 1024, 1, 45.0f, true,  true,  true,  0.45f, true, true,  true,  1.0f, 1024, 1, false },
+        { "Alto",  1.00f, 2048, 3, 60.0f, true,  true,  true,  0.45f, true, true,  true,  1.0f, 2048, 2, true },
+        { "Max",   1.00f, 4096, 3, 90.0f, true,  true,  false, 0.55f, true, true,  true,  1.2f,    0, 3, true },
     };
 
     static void ApplyGraphicsPreset(DeferredRenderer& r, int level) {
@@ -1678,9 +1689,12 @@ namespace SunEngine {
         q.shadowDistance = p.shadowDist; q.characterShadows = p.charShadows;
         q.ssaoHalfRes = p.ssaoHalf; q.ssaoRadius = p.ssaoRadius;
         q.bloom = p.bloom; q.mapDecor = p.decor; q.materialRelief = p.relief;
-        q.textureSize = p.textureSize; q.effectsLevel = p.effects;
+        q.textureSize = p.textureSize; q.effectsLevel = p.effects; q.ssr = p.ssr;
         r.SetSSAOEnabled(p.ssao); r.SetFXAAEnabled(p.fxaa);
     }
+
+    // Riprese per i video (GameLayerCapture.cpp): stessa scala dei preset delle opzioni
+    void CaptureApplyGraphicsPreset(DeferredRenderer& r, int level) { ApplyGraphicsPreset(r, level); }
 
     // Quale preset corrisponde alle impostazioni attuali (-1 = personalizzate)
     static int CurrentGraphicsPreset(DeferredRenderer& r) {
@@ -1692,7 +1706,7 @@ namespace SunEngine {
                 eq(q.shadowDistance, p.shadowDist) && q.characterShadows == p.charShadows && r.IsSSAOEnabled() == p.ssao &&
                 (!p.ssao || (q.ssaoHalfRes == p.ssaoHalf && eq(q.ssaoRadius, p.ssaoRadius))) && r.IsFXAAEnabled() == p.fxaa &&
                 q.bloom == p.bloom && q.mapDecor == p.decor && eq(q.materialRelief, p.relief) &&
-                q.textureSize == p.textureSize && q.effectsLevel == p.effects)
+                q.textureSize == p.textureSize && q.effectsLevel == p.effects && q.ssr == p.ssr)
                 return i;
         }
         return -1;
@@ -1926,6 +1940,8 @@ namespace SunEngine {
                     t.armorColor = MigrateGreenSkin(t.armorColor, t.blueprintId == "vrepighs_pighcib");
                 t.facePreset = u.value("facePreset", 0);
                 t.rebuildUntil = u.value("rebuildUntil", static_cast<int64_t>(0));
+                t.uid = u.value("uid", static_cast<uint64_t>(0));
+                t.aggregateOf = u.value("aggregateOf", static_cast<uint64_t>(0));
                 // Armi non piu' presenti nei blueprint (es. "impulse_pistol_mg", mai esistita): torno al default
                 auto weaponOr = [&](const char* key, const std::string& def) {
                     std::string id = u.value(key, def);
@@ -1972,6 +1988,7 @@ namespace SunEngine {
         if (loaded.empty()) return;
 
         m_PlayerRoster = std::move(loaded);
+        EnsureUnitUids();
         MigrateOwnedItems();   // oggetti comprati per unita' -> esemplari del magazzino; slot allineati al magazzino
         m_SelectedVaultIndex = 0;
         m_SelectedSquadIndices.clear();
@@ -1985,6 +2002,7 @@ namespace SunEngine {
     // Riallinea il profilo allo stato corrente e lo scrive solo se e' cambiato (confronto sul JSON
     // serializzato: non serve ricordarsi di segnare "dirty" in ogni punto della UI).
     void GameLayer::SaveProfileIfChanged() {
+        EnsureUnitUids();   // unita' nuove: identita' stabile per le squadre salvate
         m_Profile.resolutionIdx = m_SelectedResolutionIdx;
         m_Profile.fullscreen = m_IsFullscreen;
         m_Profile.volumeSFX = m_VolumeSFX;
@@ -2016,6 +2034,8 @@ namespace SunEngine {
             u["armorColor"] = { t.armorColor.r, t.armorColor.g, t.armorColor.b, t.armorColor.a };
             u["facePreset"] = t.facePreset;
             if (t.rebuildUntil > 0) u["rebuildUntil"] = t.rebuildUntil;
+            if (t.uid) u["uid"] = t.uid;
+            if (t.aggregateOf) u["aggregateOf"] = t.aggregateOf;
             u["primaryWeaponId"] = t.primaryWeaponId;
             u["secondaryWeaponId"] = t.secondaryWeaponId;
             u["meleeWeaponId"] = t.meleeWeaponId;
@@ -2537,6 +2557,7 @@ namespace SunEngine {
             const std::string unitId = AnimUnitIdOf(reg, e);
             if (unitId.empty()) continue;
             if (!CreatureIdOfUnit(unitId).empty()) continue;   // creature: le anima UpdateCreatures
+            if (IsSphereUnit(unitId)) continue;                 // la Sfera: corpo disegnato come sfera (RenderSystem.h)
             const AnimatedBodyKind kind = BodyKindForUnit(unitId);
             if (!AnimatedBodyReady(kind)) continue;
             auto it = m_UnitAnims.find(e);
@@ -2925,6 +2946,23 @@ namespace SunEngine {
         auto& reg = m_Scene.GetRegistry();
         const auto* inv = reg.try_get<InventoryComponent>(m_PlayerEntity);
         if (!inv) return;
+        {   // nemici illuminati da un razzo (FieldGear.h): rombo rosso sopra la testa, anche dietro i muri
+            const glm::mat4 vp = m_Camera.GetViewProjection();
+            ImDrawList* fg = ImGui::GetForegroundDrawList();
+            const auto* mt = reg.try_get<TeamComponent>(m_PlayerEntity);
+            for (auto o : reg.view<RevealedComponent, TransformComponent, HealthComponent>(entt::exclude<CorpseComponent, PlayerTag>)) {
+                const auto* ot = reg.try_get<TeamComponent>(o);
+                if (mt && ot && ot->team == mt->team) continue;
+                float top = 2.0f;
+                if (const auto* col = reg.try_get<ColliderComponent>(o)) top = col->localCenterOffset.y + col->halfExtents.y;
+                const glm::vec3 a3 = reg.get<TransformComponent>(o).Position + glm::vec3(0.0f, top + 0.45f, 0.0f);
+                if ((vp * glm::vec4(a3, 1.0f)).w <= 0.05f) continue;
+                const glm::vec2 sp = WorldToScreen(a3, vp, ImGui::GetIO().DisplaySize.x, ImGui::GetIO().DisplaySize.y);
+                const float r = 9.0f, pulse = 0.75f + 0.25f * std::sin(static_cast<float>(ImGui::GetTime()) * 8.0f);
+                fg->AddQuadFilled(ImVec2(sp.x, sp.y - r), ImVec2(sp.x + r, sp.y), ImVec2(sp.x, sp.y + r), ImVec2(sp.x - r, sp.y), IM_COL32(255, 70, 50, static_cast<int>(230 * pulse)));
+                fg->AddQuad(ImVec2(sp.x, sp.y - r), ImVec2(sp.x + r, sp.y), ImVec2(sp.x, sp.y + r), ImVec2(sp.x - r, sp.y), IM_COL32(20, 10, 8, 255), 1.5f);
+            }
+        }
         const auto* held = BlueprintManager::Get().GetWeapon(inv->GetActiveWeaponId());
         if (!held || held->equipment_type != "scanner") return;
         const float range = std::max(5.0f, held->equipment_range);
@@ -3220,6 +3258,7 @@ namespace SunEngine {
         ImGui::TextColored(ImVec4(0.36f, 0.80f, 0.74f, 1.0f), "Punti studio: +%lld", static_cast<long long>(m_MatchXpTotal));
         ImGui::SameLine(0.0f, 30.0f);
         ImGui::TextColored(ImVec4(0.95f, 0.77f, 0.36f, 1.0f), "Energia: +%lld", static_cast<long long>(m_MatchEnergy));
+        RenderUpkeepRecap();   // Vs Bot: riparazioni, munizioni, netto
         ImGui::Spacing();
 
         // Barre: punti studio di ogni unita' usata verso le sue prossime ricerche (si riempiono dopo il riepilogo)
@@ -3535,7 +3574,7 @@ namespace SunEngine {
         m_OathTime += deltaTime;
         const float bite = drainPerSecond * deltaTime;
         if (hp->currentHealth - bite <= 1.0f) { stop("la vita non basta"); m_OathAutoOff = 2.5f; return; }
-        hp->currentHealth -= bite;
+        if (!hp->invulnerable) hp->currentHealth -= bite;
         m_OathDrainPending += bite;
         auto& b = reg.get_or_emplace<FactionBuffComponent>(m_PlayerEntity);
         b = FactionBuffComponent{};
@@ -3761,14 +3800,27 @@ namespace SunEngine {
         auto& reg = m_Scene.GetRegistry();
         if (!reg.valid(m_PlayerEntity)) return;
         ImDrawList* dl = ImGui::GetForegroundDrawList();
-        ImFont* font = ImGui::GetFont();
-        const float x = 20.0f;
-        float y = 20.0f;
-        const float w = 280.0f;
+        ImFont* font = Ui::FontStrong();               // parole grandi (abilita' di fazione): carattere pieno, nitido
+        const float lh = ImGui::GetTextLineHeight() + 3.0f;
+        const float x = 26.0f;
+        float y = 26.0f;
+        const float w = 320.0f;
+        // pannello di vetro dietro lo stato: si disegna per ultimo (canale 0) quando se ne conosce l'altezza
+        dl->ChannelsSplit(2);
+        dl->ChannelsSetCurrent(1);
+        if (const auto* ub = reg.try_get<UnitBlueprintId>(m_PlayerEntity)) {
+            if (const auto* bp = BlueprintManager::Get().GetUnit(ub->id)) {
+                ImFont* fh = Ui::FontHeading();
+                std::string n = bp->displayName;
+                for (auto& ch : n) ch = static_cast<char>(std::toupper(static_cast<unsigned char>(ch)));
+                dl->AddText(fh, fh->FontSize, ImVec2(x, y - 2.0f), Ui::U32(Ui::Col::Gold), n.c_str());
+                y += fh->FontSize + 6.0f;
+            }
+        }
 
         if (const auto* h = reg.try_get<HealthComponent>(m_PlayerEntity)) {
             const float frac = std::clamp(h->currentHealth / std::max(1.0f, h->maxHealth), 0.0f, 1.0f);
-            const float bh = 24.0f;
+            const float bh = 30.0f;
             // Salute: piastra smussata col bordo d'ottone, riempimento verde spento che vira al sangue sotto il 40%
             const ImVec2 a(x, y), b(x + w, y + bh);
             Ui::ChamferRect(dl, a, b, 7.0f, IM_COL32(14, 12, 12, 215), 0);
@@ -3782,9 +3834,10 @@ namespace SunEngine {
             for (int k = 1; k < 4; ++k) dl->AddLine(ImVec2(x + w * 0.25f * k, y + bh - 6.0f), ImVec2(x + w * 0.25f * k, y + bh - 1.0f), IM_COL32(0, 0, 0, 150));   // tacche dei quarti
             Ui::ChamferRect(dl, a, b, 7.0f, 0, Ui::U32(Ui::Col::Brass, 0.95f), 1.5f);
             char txt[64];
-            std::snprintf(txt, sizeof(txt), "%.0f / %.0f", std::max(0.0f, h->currentHealth), h->maxHealth);
+            if (h->invulnerable) std::snprintf(txt, sizeof(txt), "INVULNERABILE");   // la Sfera
+            else std::snprintf(txt, sizeof(txt), "%.0f / %.0f", std::max(0.0f, h->currentHealth), h->maxHealth);
             ImFont* hf = Ui::FontStrong();
-            const float hfs = hf->FontSize * 0.86f;
+            const float hfs = hf->FontSize;
             const ImVec2 ts = hf->CalcTextSizeA(hfs, FLT_MAX, 0.0f, txt);
             dl->AddText(hf, hfs, ImVec2(x + (w - ts.x) * 0.5f + 1.0f, y + (bh - ts.y) * 0.5f + 1.0f), IM_COL32(0, 0, 0, 230), txt);
             dl->AddText(hf, hfs, ImVec2(x + (w - ts.x) * 0.5f, y + (bh - ts.y) * 0.5f), Ui::U32(Ui::Col::Bone), txt);
@@ -3792,20 +3845,20 @@ namespace SunEngine {
         }
         if (const auto* st = reg.try_get<UnitStatsComponent>(m_PlayerEntity)) {
             const float frac = std::clamp(st->stamina / std::max(1.0f, st->maxStamina), 0.0f, 1.0f);
-            const float bh = 10.0f;
+            const float bh = 9.0f;
             dl->AddRectFilled(ImVec2(x, y), ImVec2(x + w, y + bh), IM_COL32(14, 12, 12, 205));
             // Senza fiato: barra ambra finche' non si torna a poter correre
             const ImU32 stCol = st->staminaExhausted ? Ui::U32(Ui::Col::Rust) : Ui::U32(Ui::Col::Gold, 0.95f);
             if (frac > 0.0f) dl->AddRectFilled(ImVec2(x + 1.0f, y + 1.0f), ImVec2(x + (w - 1.0f) * frac, y + bh - 1.0f), stCol);
             dl->AddRect(ImVec2(x, y), ImVec2(x + w, y + bh), Ui::U32(Ui::Col::Steel, 0.9f), 0.0f, 0, 1.0f);
             y += bh + 8.0f;
-            if (st->staminaExhausted) { dl->AddText(ImVec2(x, y), IM_COL32(230, 130, 60, 255), "Senza fiato"); y += 16.0f; }
+            if (st->staminaExhausted) { dl->AddText(ImVec2(x, y), IM_COL32(230, 130, 60, 255), "SENZA FIATO"); y += lh; }
             // Morale: barra fino al tetto, tacche alle soglie (60/40/20% della statistica), zona e ultimo motivo
             // (non nell'Incursione Profonda: li' il morale non conta)
             if (const auto* mo = m_Inc.active ? nullptr : reg.try_get<MoraleComponent>(m_PlayerEntity)) {
                 if (mo->unbreakable || mo->amoral) {
                     dl->AddText(ImVec2(x, y), mo->amoral ? Ui::U32(Ui::Col::Ash) : Ui::U32(Ui::Col::Gold), mo->amoral ? "AMORALE" : "MORALE INCROLLABILE");
-                    y += 18.0f;
+                    y += lh + 2.0f;
                 }
                 else {
                     const float top = std::max(mo->base, mo->cap + mo->auraCap);
@@ -3818,7 +3871,7 @@ namespace SunEngine {
                     case MoraleZone::Low: col = Ui::U32(Ui::Col::Rust); break;
                     default: { const int p = static_cast<int>(170 + 85 * std::sin(t * 9.0f)); col = IM_COL32(p, 30, 30, 255); break; }
                     }
-                    const float mh = 8.0f;
+                    const float mh = 9.0f;
                     dl->AddRectFilled(ImVec2(x, y), ImVec2(x + w, y + mh), IM_COL32(14, 12, 12, 205));
                     if (frac > 0.0f) dl->AddRectFilled(ImVec2(x + 1.0f, y + 1.0f), ImVec2(x + (w - 1.0f) * frac, y + mh - 1.0f), col);
                     for (float p : { 0.6f, 0.4f, 0.2f }) {   // soglie delle zone
@@ -3834,18 +3887,18 @@ namespace SunEngine {
                     char mt[96];
                     std::snprintf(mt, sizeof(mt), "Morale %s  %.0f / %.0f  (%.0f%%)", Morale::ZoneName(mo->zone), mo->current, mo->base, Morale::Percent(*mo) * 100.0f);
                     dl->AddText(ImVec2(x + 1.0f, y + 1.0f), IM_COL32(0, 0, 0, 200), mt);
-                    dl->AddText(ImVec2(x, y), col, mt); y += 16.0f;
+                    dl->AddText(ImVec2(x, y), col, mt); y += lh;
                     if (mo->zone != MoraleZone::High) {
                         const char* eff = mo->zone == MoraleZone::Medium ? "-5% tiro, mischia e forza"
                                         : (mo->zone == MoraleZone::Low ? "-15% tiro, mischia e forza" : "-50% tiro, mischia e forza  |  +30% velocita' allontanandoti dal nemico");
                         dl->AddText(ImVec2(x + 1.0f, y + 1.0f), IM_COL32(0, 0, 0, 200), eff);
-                        dl->AddText(ImVec2(x, y), IM_COL32(235, 215, 190, 240), eff); y += 16.0f;
+                        dl->AddText(ImVec2(x, y), IM_COL32(235, 215, 190, 240), eff); y += lh;
                     }
                     if (mo->causeTimer > 0.0f && std::fabs(mo->lastDelta) >= 0.5f) {
                         char ct[96];
                         std::snprintf(ct, sizeof(ct), "%s  %+.0f", mo->lastCause.c_str(), mo->lastDelta);
                         dl->AddText(ImVec2(x + 1.0f, y + 1.0f), IM_COL32(0, 0, 0, 200), ct);
-                        dl->AddText(ImVec2(x, y), mo->lastDelta < 0.0f ? IM_COL32(255, 140, 110, 235) : IM_COL32(150, 220, 150, 235), ct); y += 16.0f;
+                        dl->AddText(ImVec2(x, y), mo->lastDelta < 0.0f ? IM_COL32(255, 140, 110, 235) : IM_COL32(150, 220, 150, 235), ct); y += lh;
                     }
                 }
                 // Soppressione: barra fino alla resistenza (oltre la tacca si e' soppressi e piu' lenti)
@@ -3863,7 +3916,7 @@ namespace SunEngine {
                         char sup[96];
                         std::snprintf(sup, sizeof(sup), "SOPPRESSO: -%.0f%% velocita'", mo->slow * 100.0f);
                         dl->AddText(ImVec2(x + 1.0f, y + 1.0f), IM_COL32(0, 0, 0, 200), sup);
-                        dl->AddText(ImVec2(x, y), IM_COL32(255, 150, 70, 255), sup); y += 16.0f;
+                        dl->AddText(ImVec2(x, y), IM_COL32(255, 150, 70, 255), sup); y += lh;
                     }
                 }
             }
@@ -3880,7 +3933,7 @@ namespace SunEngine {
                 dl->AddRect(ImVec2(x, y), ImVec2(x + w, y + mh), Ui::U32(Ui::Col::Steel, 0.9f), 0.0f, 0, 1.0f);
                 y += mh + 4.0f;
                 dl->AddText(ImVec2(x, y), ready ? Ui::U32(Ui::Col::Ember) : Ui::U32(Ui::Col::Ash), ready ? "CARICA PRONTA: travolgi chi hai davanti" : "Slancio: corri dritto per caricare");
-                y += 16.0f;
+                y += lh;
             }
             // Rigenerazione passiva della vita (fuori dal combattimento)
             const auto* hpc = reg.try_get<HealthComponent>(m_PlayerEntity);
@@ -3888,35 +3941,44 @@ namespace SunEngine {
                 char t[64];
                 if (HealthRegenSystem::TimeToRegen(*st) <= 0.0f) {
                     std::snprintf(t, sizeof(t), "Rigenerazione: +%.1f hp/s", HealthRegenSystem::RegenPerSecond(*st));
-                    dl->AddText(ImVec2(x, y), IM_COL32(110, 230, 120, 255), t); y += 16.0f;
+                    dl->AddText(ImVec2(x, y), IM_COL32(110, 230, 120, 255), t); y += lh;
                 }
                 else if (st->outOfCombatTime > 1.0f) {
                     std::snprintf(t, sizeof(t), "Rigenerazione tra %.0f s", std::ceil(HealthRegenSystem::TimeToRegen(*st)));
-                    dl->AddText(ImVec2(x, y), IM_COL32(150, 170, 150, 220), t); y += 16.0f;
+                    dl->AddText(ImVec2(x, y), IM_COL32(150, 170, 150, 220), t); y += lh;
                 }
             }
         }
         // Effetti in corso della dotazione (zaino energetico, insegna del Kingship vicina)
         if (const auto* boost = reg.try_get<SpeedBoostComponent>(m_PlayerEntity)) {
             char t[64]; std::snprintf(t, sizeof(t), "Zaino energetico: +%d%% velocita'  %.0f s", static_cast<int>(std::lround((boost->mult - 1.0f) * 100.0f)), std::ceil(boost->timeLeft));
-            dl->AddText(ImVec2(x, y), IM_COL32(120, 200, 255, 255), t); y += 16.0f;
+            dl->AddText(ImVec2(x, y), IM_COL32(120, 200, 255, 255), t); y += lh;
         }
         if (const auto* aura = reg.try_get<MoraleAuraComponent>(m_PlayerEntity)) {
             char t[64]; std::snprintf(t, sizeof(t), "Insegna del Kingship: tetto del morale +%d", static_cast<int>(std::lround(aura->bonus * 100.0f)));
-            dl->AddText(ImVec2(x, y), IM_COL32(255, 215, 90, 255), t); y += 16.0f;
+            dl->AddText(ImVec2(x, y), IM_COL32(255, 215, 90, 255), t); y += lh;
         }
         if (const auto* cry = reg.try_get<WarCryComponent>(m_PlayerEntity)) {
             char t[64]; std::snprintf(t, sizeof(t), "Gruuk: +%d%% velocita'  %.0f s", static_cast<int>(std::lround((cry->mult - 1.0f) * 100.0f)), std::ceil(cry->timeLeft));
-            dl->AddText(ImVec2(x, y), IM_COL32(200, 150, 255, 255), t); y += 16.0f;
+            dl->AddText(ImVec2(x, y), IM_COL32(200, 150, 255, 255), t); y += lh;
         }
         if (reg.any_of<SpeedBoostComponent, MoraleAuraComponent, WarCryComponent>(m_PlayerEntity)) y += 4.0f;
+        {
+            dl->ChannelsSetCurrent(0);
+            const ImVec2 pa(x - 14.0f, 12.0f), pb(x + w + 14.0f, y + 8.0f);
+            dl->AddRectFilledMultiColor(pa, pb, IM_COL32(6, 6, 8, 215), IM_COL32(6, 6, 8, 170), IM_COL32(6, 6, 8, 170), IM_COL32(6, 6, 8, 215));
+            Ui::ChamferRect(dl, pa, pb, 10.0f, 0, Ui::U32(Ui::Col::Brass, 0.55f), 1.0f);
+            dl->AddRectFilled(ImVec2(pa.x, pa.y + 10.0f), ImVec2(pa.x + 3.0f, pb.y - 10.0f), Ui::U32(Ui::Col::Gold, 0.8f));
+            dl->ChannelsMerge();
+            y += 18.0f;
+        }
         if (m_Inc.active) return;   // Incursione Profonda: niente ordini ne' abilita' di fazione
 
         if (m_FactionBuffFaction == "kingship") {
             // "FOLLOW ORDERS": le lettere si accendono d'oro da sinistra a destra man mano che la barra si carica
             const char* word = "FOLLOW ORDERS";
             const int n = static_cast<int>(std::strlen(word));
-            const float size = 28.0f;
+            const float size = font->FontSize * 1.15f;
             const bool active = m_OrderActive >= 0;
             const float frac = active ? m_OrderTimer / kOrderDuration : m_HungryPoints / kOrdersMax;
             const bool full = !active && m_HungryPoints >= kOrdersMax;
@@ -3941,13 +4003,13 @@ namespace SunEngine {
             if (active) std::snprintf(info, sizeof(info), "%s  %.0f s", kOrderNames[m_OrderActive], std::ceil(m_OrderTimer));
             else if (full) std::snprintf(info, sizeof(info), "PRONTO: tieni [V]");
             else std::snprintf(info, sizeof(info), "%.0f / %.0f", m_HungryPoints, kOrdersMax);
-            dl->AddText(ImVec2(lx + 10.0f, y + size * 0.5f - 7.0f), (active || full) ? on : IM_COL32(200, 200, 200, 220), info);
+            dl->AddText(ImVec2(lx + 10.0f, y + (size - ImGui::GetTextLineHeight()) * 0.5f), (active || full) ? on : IM_COL32(200, 200, 200, 220), info);
             float ly = y + size + 2.0f;
-            if (active) { dl->AddText(ImVec2(x, ly), IM_COL32(240, 220, 160, 230), kOrderEffects[m_OrderActive]); ly += 16.0f; }
+            if (active) { dl->AddText(ImVec2(x, ly), IM_COL32(240, 220, 160, 230), kOrderEffects[m_OrderActive]); ly += lh; }
             else {
                 if (m_CohesionDelay > 0.0f) {
                     char d[64]; std::snprintf(d, sizeof(d), "Coesione attiva tra %.0f s", std::ceil(m_CohesionDelay));
-                    dl->AddText(ImVec2(x, ly), IM_COL32(170, 170, 160, 220), d); ly += 16.0f;
+                    dl->AddText(ImVec2(x, ly), IM_COL32(170, 170, 160, 220), d); ly += lh;
                 }
                 if (m_FactionEnemyBehind) dl->AddText(ImVec2(x, ly), IM_COL32(255, 90, 70, 255), "Non voltare le spalle al nemico!");
             }
@@ -3957,7 +4019,7 @@ namespace SunEngine {
             const auto* uid = reg.try_get<UnitBlueprintId>(m_PlayerEntity);
             if (!uid || uid->id != "vanguard_konrad") return;
             // Giuramento di Sangue: rosso che pulsa quando e' acceso, lucchetto per i primi 3 secondi
-            const float size = 28.0f;
+            const float size = font->FontSize * 1.15f;
             const float t = static_cast<float>(ImGui::GetTime());
             const float pulse = m_OathActive ? 0.7f + 0.3f * std::sin(t * 6.0f) : 1.0f;
             const ImU32 col = m_OathActive ? IM_COL32(static_cast<int>(255 * pulse), static_cast<int>(40 * pulse), 40, 255) : IM_COL32(200, 196, 188, 230);
@@ -3969,11 +4031,11 @@ namespace SunEngine {
             if (m_OathActive && m_OathTime < kOathLock) std::snprintf(info, sizeof(info), "ATTIVO - si puo' togliere tra %.1f s", kOathLock - m_OathTime);
             else if (m_OathActive) std::snprintf(info, sizeof(info), "ATTIVO - [V] per toglierlo");
             else std::snprintf(info, sizeof(info), "[V] per giurare");
-            dl->AddText(ImVec2(x + ts.x + 11.0f, y + size * 0.5f - 6.0f), IM_COL32(0, 0, 0, 200), info);
-            dl->AddText(ImVec2(x + ts.x + 10.0f, y + size * 0.5f - 7.0f), col, info);
+            dl->AddText(ImVec2(x + ts.x + 11.0f, y + (size - ImGui::GetTextLineHeight()) * 0.5f + 1.0f), IM_COL32(0, 0, 0, 200), info);
+            dl->AddText(ImVec2(x + ts.x + 10.0f, y + (size - ImGui::GetTextLineHeight()) * 0.5f), col, info);
             float ly = y + size + 2.0f;
             if (m_OathActive) {
-                dl->AddText(ImVec2(x, ly), IM_COL32(255, 190, 170, 235), "+10% velocita'  +15% velocita' d'attacco  +10% danni in mischia  +15% tiro  +20% ricarica"); ly += 16.0f;
+                dl->AddText(ImVec2(x, ly), IM_COL32(255, 190, 170, 235), "+10% velocita'  +15% velocita' d'attacco  +10% danni in mischia  +15% tiro  +20% ricarica"); ly += lh;
                 char d[64]; std::snprintf(d, sizeof(d), "-%.0f%% della vita al secondo", kOathDrain * 100.0f);
                 dl->AddText(ImVec2(x, ly), IM_COL32(255, 80, 70, 255), d);
             }
@@ -3983,7 +4045,7 @@ namespace SunEngine {
         if (m_FactionBuffFaction != "vrepighs") return;
         // "HUNGRY!": ogni carattere vale 50 punti e si accende di verde da sinistra a destra (anche a meta')
         static const char* kLetters[7] = { "H", "U", "N", "G", "R", "Y", "!" };
-        const float size = 34.0f;
+        const float size = font->FontSize * 1.35f;
         const bool active = m_HungryTimer > 0.0f;
         const float lit = active ? (m_HungryTimer / kHungryDuration) * kHungryMax : m_HungryPoints;   // attiva: si svuota
         const float pulse = active ? 0.75f + 0.25f * std::sin(static_cast<float>(ImGui::GetTime()) * 10.0f) : 1.0f;
@@ -4007,12 +4069,12 @@ namespace SunEngine {
         if (active) std::snprintf(info, sizeof(info), "HUNGRY!  %.0f s", std::ceil(m_HungryTimer));
         else if (ready) std::snprintf(info, sizeof(info), "PRONTA: premi [V]");
         else std::snprintf(info, sizeof(info), "%.0f / %.0f", m_HungryPoints, kHungryMax);
-        dl->AddText(ImVec2(lx + 10.0f, y + size * 0.5f - 7.0f), (active || ready) ? on : IM_COL32(200, 200, 200, 220), info);
+        dl->AddText(ImVec2(lx + 10.0f, y + (size - ImGui::GetTextLineHeight()) * 0.5f), (active || ready) ? on : IM_COL32(200, 200, 200, 220), info);
         if (active) dl->AddText(ImVec2(x, y + size + 2.0f), IM_COL32(170, 240, 170, 230),
             "+15% velocita'  +40% ricarica  +20% colpi in mischia  +15% danni in mischia");
         else if (m_FactionFightIdle > 5.0f && m_HungryPoints > 0.0f)
             dl->AddText(ImVec2(x, y + size + 2.0f), IM_COL32(255, 120, 80, 240), "Niente rissa: la fame HUNGRY! si sta spegnendo!");
-        RenderGruukHud(x, y + size + 22.0f);
+        RenderGruukHud(x, y + size + lh + 6.0f);
     }
 
     // Gruuk sotto la HUNGRY!: pronto (viola acceso) o in ricarica, e quanti alleati l'hanno sentito
@@ -4021,8 +4083,9 @@ namespace SunEngine {
         const auto* uid = reg.try_get<UnitBlueprintId>(m_PlayerEntity);
         if (!uid || uid->id != kGruukUnit) return;
         ImDrawList* dl = ImGui::GetForegroundDrawList();
-        ImFont* font = ImGui::GetFont();
-        const float size = 26.0f;
+        ImFont* font = Ui::FontStrong();
+        const float lh = ImGui::GetTextLineHeight() + 3.0f;
+        const float size = font->FontSize * 1.05f;
         const bool ready = m_GruukCooldown <= 0.0f;
         const float pulse = ready ? 0.8f + 0.2f * std::sin(static_cast<float>(ImGui::GetTime()) * 5.0f) : 1.0f;
         const ImU32 col = ready ? IM_COL32(static_cast<int>(190 * pulse), static_cast<int>(120 * pulse), 255, 255) : IM_COL32(120, 110, 130, 220);
@@ -4033,12 +4096,12 @@ namespace SunEngine {
         char info[96];
         if (ready) std::snprintf(info, sizeof(info), "PRONTO: premi [G]");
         else std::snprintf(info, sizeof(info), "di nuovo tra %.0f s", std::ceil(m_GruukCooldown));
-        dl->AddText(ImVec2(x + ts.x + 11.0f, y + size * 0.5f - 6.0f), IM_COL32(0, 0, 0, 200), info);
-        dl->AddText(ImVec2(x + ts.x + 10.0f, y + size * 0.5f - 7.0f), col, info);
+        dl->AddText(ImVec2(x + ts.x + 11.0f, y + (size - ImGui::GetTextLineHeight()) * 0.5f + 1.0f), IM_COL32(0, 0, 0, 200), info);
+        dl->AddText(ImVec2(x + ts.x + 10.0f, y + (size - ImGui::GetTextLineHeight()) * 0.5f), col, info);
         float ly = y + size + 2.0f;
         char d[96];
         std::snprintf(d, sizeof(d), "+%.0f%% velocita' per %.0f s a te e agli alleati entro %.0f m", kGruukSpeed * 100.0f, kGruukDuration, kGruukRadius);
-        dl->AddText(ImVec2(x, ly), IM_COL32(200, 185, 220, 220), d); ly += 16.0f;
+        dl->AddText(ImVec2(x, ly), IM_COL32(200, 185, 220, 220), d); ly += lh;
         if (m_GruukMsg > 0.0f) {
             if (m_GruukHeard > 0) std::snprintf(d, sizeof(d), "Il branco ti ha sentito: %d %s", m_GruukHeard, m_GruukHeard == 1 ? "alleato" : "alleati");
             else std::snprintf(d, sizeof(d), "Nessun alleato abbastanza vicino da sentirti");
@@ -4330,34 +4393,39 @@ namespace SunEngine {
         ImDrawList* dl = ImGui::GetForegroundDrawList();
         ImFont* font = ImGui::GetFont();
         const float baseSize = ImGui::GetFontSize();
-        const float right = io.DisplaySize.x - 30.0f;
-        float y = io.DisplaySize.y - 30.0f;
+        const float right = io.DisplaySize.x - 34.0f;
+        const float bottom = io.DisplaySize.y - 30.0f;
+        float y = bottom;
+        float widest = 260.0f;   // il pannello di vetro dietro il blocco si allarga al testo piu' lungo
 
-        // Testo allineato a destra, con ombra per leggerlo su ogni sfondo
+        // Testo allineato a destra, con ombra per leggerlo su ogni sfondo. Grandezze: il corpo, poco sopra (nomi) o
+        // grande (numeri): ogni grandezza col suo carattere, cosi' resta nitido.
         auto textRight = [&](const std::string& t, float size, ImU32 col) {
-            ImFont* f = size > baseSize * 1.5f ? Ui::FontStrong() : font;   // i numeri grandi col carattere pieno
-            const ImVec2 sz = f->CalcTextSizeA(size, FLT_MAX, 0.0f, t.c_str());
+            ImFont* f = size > baseSize * 1.7f ? Ui::FontBig() : (size > baseSize * 1.08f ? Ui::FontHeading() : font);
+            const float fs = size > baseSize * 1.7f ? f->FontSize : (size > baseSize * 1.08f ? f->FontSize : baseSize);
+            const ImVec2 sz = f->CalcTextSizeA(fs, FLT_MAX, 0.0f, t.c_str());
             y -= sz.y;
             const ImVec2 p(right - sz.x, y);
-            dl->AddText(f, size, ImVec2(p.x + 2.0f, p.y + 2.0f), IM_COL32(0, 0, 0, 190), t.c_str());
-            dl->AddText(f, size, p, col, t.c_str());
+            dl->AddText(f, fs, ImVec2(p.x + 2.0f, p.y + 2.0f), IM_COL32(0, 0, 0, 190), t.c_str());
+            dl->AddText(f, fs, p, col, t.c_str());
+            widest = std::max(widest, sz.x);
             y -= 4.0f;
         };
+        dl->ChannelsSplit(2);
+        dl->ChannelsSetCurrent(1);
 
         const std::string heldId = inv->GetActiveWeaponId();
         const auto* held = BlueprintManager::Get().GetWeapon(heldId);
         const int rangedIdx = Ammo::HeldRangedIndex(*inv);
         const ImU32 white = Ui::U32(Ui::Col::Bone), grey = Ui::U32(Ui::Col::Ash);
         const ImU32 red = Ui::U32(Ui::Col::Ember), yellow = Ui::U32(Ui::Col::Gold);
-        // filo d'ottone a destra del blocco delle munizioni
-        dl->AddRectFilled(ImVec2(right + 8.0f, io.DisplaySize.y - 110.0f), ImVec2(right + 10.0f, io.DisplaySize.y - 30.0f), Ui::U32(Ui::Col::Brass, 0.85f));
 
         // Barra dell'equipaggiamento in basso al centro: un riquadro per slot con l'icona dell'oggetto (Tools/Icons),
         // bordo del colore della rarita', tasto da premere; quello in mano piu' grande e acceso.
         {
             std::vector<int> shown = { 0, 1, 2 };
             for (int s = 4; s <= 6; ++s) if (inv->HasSlotItem(s)) shown.push_back(s);
-            const float tile = 58.0f, big = 74.0f, gap = 8.0f;
+            const float tile = 60.0f, big = 78.0f, gap = 8.0f;
             float total = 0.0f;
             for (int s : shown) total += (s == inv->currentSlot ? big : tile) + gap;
             total -= gap;
@@ -4393,7 +4461,12 @@ namespace SunEngine {
                 const ImU32 border = info.isInstance ? ImGui::GetColorU32(Rarity(info.rarity).color) : IM_COL32(90, 82, 66, 220);
                 dl->AddRect(p, q, active ? Ui::U32(Ui::Col::Gold) : border, 4.0f, 0, active ? 3.0f : 2.0f);
                 if (active && info.isInstance) dl->AddRect(ImVec2(p.x + 3, p.y + 3), ImVec2(q.x - 3, q.y - 3), border, 3.0f, 0, 1.5f);
-                dl->AddText(ImVec2(p.x + 5.0f, p.y + 3.0f), active ? Ui::U32(Ui::Col::Gold) : IM_COL32(200, 190, 170, 200), keys[s]);
+                if (*keys[s]) {   // tasto: tassello scuro nell'angolo, leggibile sopra l'icona
+                    ImFont* kf = Ui::FontSmall();
+                    const ImVec2 ks = kf->CalcTextSizeA(kf->FontSize, FLT_MAX, 0.0f, keys[s]);
+                    dl->AddRectFilled(ImVec2(p.x + 2.0f, p.y + 2.0f), ImVec2(p.x + ks.x + 12.0f, p.y + ks.y + 4.0f), IM_COL32(0, 0, 0, 170), 3.0f);
+                    dl->AddText(kf, kf->FontSize, ImVec2(p.x + 7.0f, p.y + 3.0f), active ? Ui::U32(Ui::Col::Gold) : IM_COL32(220, 210, 190, 230), keys[s]);
+                }
                 x += sz + gap;
             }
         }
@@ -4403,7 +4476,7 @@ namespace SunEngine {
             const std::string baseId = heldId.substr(0, heldId.find('#'));
             if (const unsigned int tex = IconTexture("Items/" + baseId)) {
                 const float w = 150.0f, h = 150.0f;
-                const ImVec2 p(right - w, io.DisplaySize.y - 30.0f - 96.0f - h);
+                const ImVec2 p(right - w, bottom - 112.0f - h);
                 const ItemRefInfo info = ParseItemRef(heldId);
                 dl->AddRectFilledMultiColor(p, ImVec2(p.x + w, p.y + h), IM_COL32(0, 0, 0, 0), IM_COL32(0, 0, 0, 90), IM_COL32(0, 0, 0, 90), IM_COL32(0, 0, 0, 0));
                 dl->AddImage(reinterpret_cast<ImTextureID>(static_cast<intptr_t>(tex)), p, ImVec2(p.x + w, p.y + h));
@@ -4468,7 +4541,7 @@ namespace SunEngine {
                           std::to_string(static_cast<int>(held->equipment_range)) + " m per " + std::to_string(static_cast<int>(held->effect_duration)) + " s)", baseSize, grey);
             if (type != "scanner" && type != "power_pack" && type != "insignia")   // passivi o a ricarica: niente usi
                 textRight("Usi: " + std::to_string(uses) + " / " + std::to_string(held->equipment_uses), baseSize * 2.0f, uses > 0 ? white : red);
-            textRight(held->displayName, baseSize * 1.15f, grey);
+            textRight(held->displayName, baseSize * 1.15f, Ui::U32(Ui::Col::Bone));
         }
         else if (rangedIdx >= 0 && held) {
             const int mag = ws->currentAmmo;
@@ -4477,13 +4550,33 @@ namespace SunEngine {
             if (ws->isReloading) textRight("RICARICA...", baseSize, yellow);
             else if (mag == 0 && reserve == 0 && !infinite) textRight("MUNIZIONI ESAURITE - passa a un'altra arma", baseSize, red);
             else if (mag == 0) textRight("CARICATORE VUOTO - premi R", baseSize, red);
-            const std::string count = std::to_string(mag) + " / " + (infinite ? std::string("INF") : std::to_string(reserve));
             const ImU32 col = (mag == 0) ? red : (mag <= std::max(1, held->magazine_size / 4) ? yellow : white);
-            textRight(count, baseSize * 2.2f, col);
-            textRight(held->displayName, baseSize * 1.15f, grey);
+            {   // caricatore grande, riserva accanto piu' piccola; sotto una barretta del caricatore
+                const float barW = 220.0f;
+                const float frac = held->magazine_size > 0 ? std::clamp(static_cast<float>(mag) / held->magazine_size, 0.0f, 1.0f) : 0.0f;
+                y -= 5.0f;
+                dl->AddRectFilled(ImVec2(right - barW, y), ImVec2(right, y + 5.0f), IM_COL32(20, 18, 16, 210));
+                if (frac > 0.0f) dl->AddRectFilled(ImVec2(right - barW * frac, y), ImVec2(right, y + 5.0f), col);
+                y -= 6.0f;
+                ImFont* fb = Ui::FontBig(); ImFont* fr = Ui::FontStrong();
+                const std::string m = std::to_string(mag);
+                const std::string r = "/ " + (infinite ? std::string("INF") : std::to_string(reserve));
+                const ImVec2 ms = fb->CalcTextSizeA(fb->FontSize, FLT_MAX, 0.0f, m.c_str());
+                const ImVec2 rs = fr->CalcTextSizeA(fr->FontSize, FLT_MAX, 0.0f, r.c_str());
+                y -= ms.y;
+                const ImVec2 rp(right - rs.x, y + ms.y - rs.y - 4.0f), mp(rp.x - 10.0f - ms.x, y);
+                dl->AddText(fb, fb->FontSize, ImVec2(mp.x + 2.0f, mp.y + 2.0f), IM_COL32(0, 0, 0, 200), m.c_str());
+                dl->AddText(fb, fb->FontSize, mp, col, m.c_str());
+                dl->AddText(fr, fr->FontSize, ImVec2(rp.x + 1.0f, rp.y + 1.0f), IM_COL32(0, 0, 0, 200), r.c_str());
+                dl->AddText(fr, fr->FontSize, rp, grey, r.c_str());
+                widest = std::max(widest, ms.x + rs.x + 10.0f);
+                y -= 2.0f;
+            }
+            textRight(held->displayName, baseSize * 1.15f, Ui::U32(Ui::Col::Bone));
         }
         else if (held) {
-            textRight(held->displayName, baseSize * 1.15f, grey);   // arma da mischia: solo il nome
+            textRight("MISCHIA", baseSize, grey);
+            textRight(held->displayName, baseSize * 1.15f, Ui::U32(Ui::Col::Bone));   // arma da mischia: il nome
         }
 
         // Messaggi brevi (scatola usata, munizioni ricevute, esaurite...)
@@ -4491,6 +4584,14 @@ namespace SunEngine {
             const int alpha = static_cast<int>(std::clamp(ammo->feedbackTimer / 0.5f, 0.0f, 1.0f) * 255.0f);
             textRight(ammo->feedback, baseSize, IM_COL32(255, 220, 120, alpha));
         }
+        // pannello di vetro dietro arma e munizioni, filo d'oro a destra
+        dl->ChannelsSetCurrent(0);
+        if (y < bottom - 1.0f) {
+            const ImVec2 pa(right - widest - 18.0f, y - 6.0f), pb(right + 16.0f, bottom + 10.0f);
+            dl->AddRectFilledMultiColor(pa, pb, IM_COL32(6, 6, 8, 90), IM_COL32(6, 6, 8, 210), IM_COL32(6, 6, 8, 210), IM_COL32(6, 6, 8, 90));
+            dl->AddRectFilled(ImVec2(pb.x - 3.0f, pa.y + 8.0f), ImVec2(pb.x, pb.y - 8.0f), Ui::U32(Ui::Col::Gold, 0.8f));
+        }
+        dl->ChannelsMerge();
     }
 
     // Munizioni a terra entro 14 m: tipo e colpi sopra la scatoletta. Accese se servono alle tue armi (riserva non
@@ -4513,7 +4614,7 @@ namespace SunEngine {
             if (const auto* col = reg.try_get<ColliderComponent>(e)) top = (col->localCenterOffset.y + col->halfExtents.y) * t.Scale.y;
             const glm::vec3 anchor = t.Position + glm::vec3(0.0f, top + 0.55f, 0.0f);
             if ((vp * glm::vec4(anchor, 1.0f)).w <= 0.05f) continue;
-            const glm::vec2 sp = WorldToScreen(anchor, vp, m_WindowWidth, m_WindowHeight);
+            const glm::vec2 sp = WorldToScreen(anchor, vp, ImGui::GetIO().DisplaySize.x, ImGui::GetIO().DisplaySize.y);
             const float s = std::clamp(420.0f / std::max(1.0f, dist), 9.0f, 22.0f);
             const ImVec2 a(sp.x, sp.y - s), b(sp.x - s * 1.12f, sp.y + s * 0.85f), c(sp.x + s * 1.12f, sp.y + s * 0.85f);
             dl->AddTriangleFilled(a, b, c, IM_COL32(255, 205, 0, 245));
@@ -4551,7 +4652,7 @@ namespace SunEngine {
                                      : IM_COL32(150, 150, 150, static_cast<int>(150 * fade));
             char txt[96];
             std::snprintf(txt, sizeof(txt), "%s  %d", AmmoTypes::Name(ad.ammoType).c_str(), ad.rounds);
-            const glm::vec2 sp = WorldToScreen(anchor, vp, m_WindowWidth, m_WindowHeight);
+            const glm::vec2 sp = WorldToScreen(anchor, vp, ImGui::GetIO().DisplaySize.x, ImGui::GetIO().DisplaySize.y);
             const ImVec2 ts = ImGui::CalcTextSize(txt);
             dl->AddText(ImVec2(sp.x - ts.x * 0.5f + 1.0f, sp.y + 1.0f), IM_COL32(0, 0, 0, static_cast<int>(180 * fade)), txt);
             dl->AddText(ImVec2(sp.x - ts.x * 0.5f, sp.y), col, txt);
@@ -4579,7 +4680,7 @@ namespace SunEngine {
             const glm::vec3 anchor = t.Position + glm::vec3(0.0f, topY + 0.35f, 0.0f);
             const glm::vec4 clip = vp * glm::vec4(anchor, 1.0f);
             if (clip.w <= 0.05f) continue;
-            const glm::vec2 sp = WorldToScreen(anchor, vp, m_WindowWidth, m_WindowHeight);
+            const glm::vec2 sp = WorldToScreen(anchor, vp, ImGui::GetIO().DisplaySize.x, ImGui::GetIO().DisplaySize.y);
 
             char line1[96], line2[96], line3[96];
             std::snprintf(line1, sizeof(line1), "%s", d.displayName.c_str());
@@ -4627,6 +4728,7 @@ namespace SunEngine {
         for (auto e : markers) {
             auto& m = markers.get<HitMarkerComponent>(e);
             m.age += deltaTime;
+            m.sinceHit += deltaTime;
             if (reg.valid(m.target)) {
                 if (const auto* t = reg.try_get<TransformComponent>(m.target)) m.worldPoint = t->Position + m.localOffset;
             }
@@ -4656,7 +4758,7 @@ namespace SunEngine {
             if (glm::distance(t.pos, me) > 30.0f) continue;
             const glm::vec4 clip = vp * glm::vec4(t.pos, 1.0f);
             if (clip.w <= 0.05f) continue;
-            const glm::vec2 sp = WorldToScreen(t.pos, vp, m_WindowWidth, m_WindowHeight);
+            const glm::vec2 sp = WorldToScreen(t.pos, vp, ImGui::GetIO().DisplaySize.x, ImGui::GetIO().DisplaySize.y);
             const float k = std::clamp(t.age / t.life, 0.0f, 1.0f);
             const float pop = k < 0.12f ? 0.7f + 2.5f * k : 1.0f;   // entra con un piccolo scatto
             const int alpha = static_cast<int>(255 * (1.0f - k * k));
@@ -4675,7 +4777,7 @@ namespace SunEngine {
         if (markers.begin() == markers.end()) return;
 
         const glm::mat4 vp = m_Camera.GetViewProjection();
-        const float screenW = m_WindowWidth, screenH = m_WindowHeight;
+        const float screenW = ImGui::GetIO().DisplaySize.x, screenH = ImGui::GetIO().DisplaySize.y;   // unita' logiche
         const float tanHalfFov = std::tan(glm::radians(m_Camera.GetFovDegrees()) * 0.5f);
         ImDrawList* dl = ImGui::GetForegroundDrawList();
 
@@ -5057,7 +5159,7 @@ namespace SunEngine {
 
     bool GameLayer::IsAnimatedPlayerActive() {
         auto& reg = m_Scene.GetRegistry();
-        return m_UseAnimatedPlayer && AnimatedBodyReady(CurrentAnimatedBodyKind())
+        return m_UseAnimatedPlayer && !PlayerIsSphere() && AnimatedBodyReady(CurrentAnimatedBodyKind())
             && reg.valid(m_AnimatedPlayerEntity) && reg.valid(m_PlayerEntity)
             && !reg.all_of<CorpseComponent>(m_PlayerEntity);
     }
@@ -5089,7 +5191,7 @@ namespace SunEngine {
         }
 
         const bool playerOk = reg.valid(m_PlayerEntity) && reg.all_of<TransformComponent>(m_PlayerEntity);
-        const bool wantAnimated = m_UseAnimatedPlayer && modelReady
+        const bool wantAnimated = m_UseAnimatedPlayer && modelReady && !PlayerIsSphere()   // la Sfera non ha un corpo animato
             && playerOk && !reg.all_of<CorpseComponent>(m_PlayerEntity);
 
         if (!wantAnimated) {
@@ -5448,7 +5550,8 @@ namespace SunEngine {
                 if (wBPR) {
                     // Modello animato: arma sull'osso della mano destra (i cubi del corpo restano hitbox)
                     const BlockModel* rightModel = m_BlockModels.Find(rightLook);
-                    const bool placedOnHand = IsAnimatedPlayerActive() && PlaceWeaponOnAnimatedHand(false, wTransR, rightModel, wBPR, !leftWeaponId.empty());
+                    const bool placedOnHand = IsAnimatedPlayerActive() ? PlaceWeaponOnAnimatedHand(false, wTransR, rightModel, wBPR, !leftWeaponId.empty())
+                                                                       : (PlayerIsSphere() && PlaceWeaponOnSphere(false, wTransR, rightModel, wBPR, !leftWeaponId.empty()));
                     // sfoderare: l'arma nuova parte dal suo posto sul corpo
                     if (!m_PlayerDraw.init || rightWeaponId != m_PlayerDraw.held) {
                         const float strength = m_Scene.GetRegistry().all_of<UnitStatsComponent>(m_PlayerEntity) ? m_Scene.GetRegistry().get<UnitStatsComponent>(m_PlayerEntity).strength : 50.0f;
@@ -5527,7 +5630,8 @@ namespace SunEngine {
                 const auto* wBPL = BlueprintManager::Get().GetWeapon(leftWeaponId);
                 if (wBPL) {
                     const BlockModel* leftModel = m_BlockModels.Find(leftLook);
-                    const bool placedOnHandL = IsAnimatedPlayerActive() && PlaceWeaponOnAnimatedHand(true, wTransL, leftModel, wBPL, true);
+                    const bool placedOnHandL = IsAnimatedPlayerActive() ? PlaceWeaponOnAnimatedHand(true, wTransL, leftModel, wBPL, true)
+                                                                        : (PlayerIsSphere() && PlaceWeaponOnSphere(true, wTransL, leftModel, wBPL, true));
                     if (placedOnHandL && leftModel && leftModel->hasGripRight) { ikGripL = weaponPoint(wTransL, leftModel->gripRight); ikL = true; }
                     if (placedOnHandL) {
                         glm::vec3 scale = wBPL->weapon_scale;
@@ -5608,6 +5712,26 @@ namespace SunEngine {
 
     void GameLayer::OnUpdate(float deltaTime)
     {
+        // Banco dei duelli: piu' passi di simulazione per fotogramma, a passo fisso (niente grafica)
+        if (m_Duel.active && !m_Duel.inner) {
+            m_Duel.inner = true;
+            for (int i = 0; i < m_Duel.steps && m_Duel.active && m_Duel.stage == 1; ++i) OnUpdate(1.0f / 60.0f);
+            m_Duel.inner = false;
+            return;
+        }
+        // Vs Bot: restano solo bot (nessun giocatore vero con unita' da guidare): x10, cosi' finisce prima
+        if (!m_VsBotFFInner && !m_Duel.active && NetIsAuthority() && VsBotOnlyBots()) {
+            m_VsBotFFInner = true;
+            const double t0 = glfwGetTime();
+            for (int i = 0; i < kVsBotFastForward && VsBotOnlyBots(); ++i) {
+                OnUpdate(deltaTime);
+                if (glfwGetTime() - t0 > 0.05) break;   // PC lento: non blocca il fotogramma
+            }
+            m_VsBotFFInner = false;
+            return;
+        }
+        // Prima partita giocata: il pulsante GIOCA smette di pulsare (il profilo si salva da solo quando cambia)
+        if (m_GameState == GameState::Gameplay && !m_Profile.playedOnce && !m_Capture.active) m_Profile.playedOnce = true;
         // Tempi per il pannello delle prestazioni (F3): fotogramma intero e logica di gioco
         {
             const double now = glfwGetTime();
@@ -5624,6 +5748,12 @@ namespace SunEngine {
         }
         UpdateCodexShots();   // SUN_CODEX_SHOTS: foto delle unita' per il Codex
         UpdateSwarmTest(deltaTime);   // SUN_TEST_VSBOT: partita di prova dello Sciame
+        UpdateCollisionAudit(deltaTime);   // SUN_TEST_COLLISION: banco delle collisioni
+        UpdateWalkTest(deltaTime);         // SUN_TEST_WALK: banco dei percorsi
+        UpdateLockTest(deltaTime);         // SUN_TEST_LOCK: banco dell'aggancio
+        UpdateDuelBench(deltaTime);   // SUN_DUEL: banco dei duelli
+        UpdateCapture(deltaTime);     // SUN_CAPTURE: riprese per i video
+        if (m_Capture.recording) deltaTime *= m_Capture.slowmo;   // rallentatore delle riprese
         m_DeferredRenderer.SetFrameDelta(deltaTime);
         GLFWwindow* window = glfwGetCurrentContext();
         UpdateWindowSize();
@@ -5673,6 +5803,8 @@ namespace SunEngine {
                     return static_cast<int>(BodyKindForUnit(uid ? uid->id : std::string()));
                 });
             UpdateParty(deltaTime);   // squadra e lobby: col tempo vero, anche nei menu
+            UpdateVsBotPending();     // risultato di una partita lasciata in corso
+            UpdatePartyTest(deltaTime);   // SUN_TEST_PARTY: prova in squadra
             if (inMatch && !m_IsPaused) deltaTime *= m_Feel.TimeScale();
         }
 
@@ -5683,6 +5815,7 @@ namespace SunEngine {
             m_Feel.Reset();
             m_GrugnSystem.Clear(m_Scene);
             m_ExplosiveSystem.Clear(m_Scene);
+            m_FieldGear.Clear(m_Scene);
             const bool showcase = m_GameState == GameState::MainMenu && m_CurrentTab == MenuTab::Showcase;
             // la vetrina usa gli effetti (lampi, scie dei fendenti); nel garage restano quelli dei tipi di danno sulle armi
             if (!showcase) { if (m_GameState == GameState::MainMenu) m_ParticleSystem.UpdateIdle(m_Scene, deltaTime); else m_ParticleSystem.Clear(); }
@@ -5873,7 +6006,7 @@ namespace SunEngine {
                 m_RadialVec += mouseDelta;
                 if (glm::length(m_RadialVec) > 90.0f) m_RadialVec = glm::normalize(m_RadialVec) * 90.0f;
             }
-            else {
+            else if (!UpdateLockOn(deltaTime, transform, mouseDelta)) {   // agganciato: la visuale segue il bersaglio
                 transform.AimYaw -= mouseDelta.x * mouseSensitivity;
                 transform.AimPitch -= mouseDelta.y * mouseSensitivity;
                 transform.AimPitch = std::clamp(transform.AimPitch, -85.0f, 85.0f);
@@ -5978,12 +6111,21 @@ namespace SunEngine {
                 // Stessa arma da mischia usata da MeleeCombatSystem e dal calcolo del danno
                 const auto* meleeBP = DamageResolver::ResolveMeleeWeapon(m_Scene.GetRegistry(), m_PlayerEntity);
 
+                // Colpo chiesto durante la pausa neutra dopo un recupero: parte appena la pausa finisce (entro 0,3 s)
+                static std::string pendKey, pendNode;
+                static MeleeAttackType pendType = MeleeAttackType::None;
+                static float pendTimer = 0.0f;
                 auto triggerMeleeNode = [&](const std::string& inputKey, const std::string& defaultNode, MeleeAttackType atkType) {
                     if (m_Scene.GetRegistry().all_of<ManualFireLockedTag>(m_PlayerEntity)) return;   // Incursione: l'arma in mano e' solo da vedere
                     melee.bufferedInput = inputKey;
                     melee.inputBufferTimer = 0.30f;
+                    pendTimer = 0.0f;
 
-                    if (melee.currentPhase == MeleePhase::None) {
+                    if (melee.currentPhase == MeleePhase::None && !DamageResolver::CanStartAttack(melee)) {
+                        pendKey = inputKey; pendNode = defaultNode; pendType = atkType; pendTimer = 0.30f;
+                        return;
+                    }
+                    if (DamageResolver::CanStartAttack(melee)) {
                         std::string nodeToStart = defaultNode;
                         if (meleeBP && meleeBP->hasMoveset && !meleeBP->moveset.entryNode.empty()) {
                             if (defaultNode == "heavy_1" || defaultNode == "low_1") {
@@ -5998,8 +6140,17 @@ namespace SunEngine {
                         melee.currentAttack = atkType;
                         melee.stateTimer = 0.0f;
                         melee.hasHitInThisAttack = false;
+                        // il colpo parte dove si guarda: il corpo si gira subito verso la mira (prima restava
+                        // girato com'era e il fendente sembrava andare dritto davanti al personaggio)
+                        transform.Rotation.y = transform.AimYaw;
                     }
                 };
+
+                if (pendTimer > 0.0f) {
+                    pendTimer -= deltaTime;
+                    if (melee.currentPhase != MeleePhase::None) pendTimer = 0.0f;
+                    else if (DamageResolver::CanStartAttack(melee)) triggerMeleeNode(pendKey, pendNode, pendType);
+                }
 
                 bool cIsDown = Input::IsKeyPressed(GLFW_KEY_C);
                 static bool cWasDown = false;
@@ -6071,7 +6222,9 @@ namespace SunEngine {
             m_WeaponSystem.Update(m_Scene, m_PhysicsSystem, deltaTime);
             m_EquipmentSystem.Update(m_Scene, deltaTime, &m_BlockModels);
             m_ExplosiveSystem.Update(m_Scene, deltaTime);
+            m_FieldGear.Update(m_Scene, deltaTime);
             m_TurretSystem.Update(m_Scene, m_WeaponSystem, m_PhysicsSystem, m_PlayerEntity, true, deltaTime);
+            UpdateDebugUnits();   // la Sfera: vita e munizioni sempre piene
             m_PhysicsSystem.Update(m_Scene, deltaTime);
             // FIX #2: despawn dei cadaveri dopo maxLifetime (ragdoll Jolt + entity)
             CorpseSystem::Update(m_Scene, m_PhysicsSystem, deltaTime, MaxCorpses());
@@ -6083,8 +6236,11 @@ namespace SunEngine {
 
             m_HordeAI.Update(m_Scene, m_NavQuery, deltaTime);
             UpdateSummons(deltaTime);
-            if ((m_VsBotActive || HasSummons() || StoryUsesBots()) && !(m_VsBotActive && m_VsBotWarmup > 0.0f)) m_BotAI.Update(m_Scene, m_NavQuery, deltaTime);   // nel riscaldamento i bot aspettano
+            if ((m_VsBotActive || HasSummons() || StoryUsesBots() || m_Duel.active || m_Capture.active || m_LockTestActive) && !(m_VsBotActive && m_VsBotWarmup > 0.0f)) m_BotAI.Update(m_Scene, m_NavQuery, deltaTime);   // nel riscaldamento i bot aspettano
             m_MeleeCombat.Update(m_Scene, deltaTime);
+            // piedi a terra e fuori dai muri per bot, orda e compagni (regole dei blocchi: MovementSystem::GroundCharacters)
+            m_MovementSystem.GroundCharacters(m_Scene, m_PhysicsSystem, deltaTime,
+                [this](entt::entity e) { return m_Scene.GetRegistry().all_of<TrainingDummyComponent>(e); });
             // Compagni grugn (seguono il padrone e attaccano quello a cui spara) e riparazione con la chiave inglese
             if (!m_GrugnSkeletonLoaded) {   // un solo tentativo: se manca il file il grugn resta un cubo
                 m_GrugnSkeleton = SkeletonLoader::LoadFromFile(FindValidDir("Skeletons") + "grugn.json");
@@ -6112,6 +6268,7 @@ namespace SunEngine {
             CheckUnitDeaths();
             CollectMatchXp(deltaTime, !(m_VsBotActive && m_VsBotResult != 0));
             TrackItemWear();   // consumo degli esemplari con l'uso
+            UpkeepTick();      // Vs Bot: colpi e usi della dotazione da pagare a fine partita
 
             if (m_Scene.GetRegistry().all_of<SkeletonComponent, WeaponBlueprintId>(m_PlayerEntity)) {
                 auto& skel = m_Scene.GetRegistry().get<SkeletonComponent>(m_PlayerEntity);
@@ -6483,6 +6640,13 @@ namespace SunEngine {
                 }
             }
 
+            // Aggancio in mischia: camera un po' piu' indietro e piu' alta, per vedere te e il bersaglio (e il suo indicatore)
+            if (m_Lock.target != entt::null && !isAiming) {
+                dynamicDistance = std::max(dynamicDistance, unitHeight * 2.6f);
+                dynamicHeightOffset += 0.35f;
+                dynamicShoulderOffset += 0.7f;   // tu a sinistra, il bersaglio libero al centro
+            }
+
             // Scossoni (trauma), calci dei colpi presi e pugno di FOV: sopra il rinculo dell'arma
             const GameFeel::CameraKick feelKick = m_Feel.GetCameraKick();
             extraFov += feelKick.fov;
@@ -6522,7 +6686,11 @@ namespace SunEngine {
                         t0 = std::max(t0, ta); t1 = std::min(t1, tb);
                         if (t1 < t0) hit = false;
                     }
-                    if (hit && t0 < frac) frac = t0;
+                    if (hit && t0 < frac) {
+                        frac = t0;
+                        static const bool dbg = std::getenv("SUN_CAM_DBG") != nullptr;
+                        if (dbg) SUN_CORE_INFO("[camera] fermata da {0} a t={1:.2f}: box [{2:.1f},{3:.1f},{4:.1f}]-[{5:.1f},{6:.1f},{7:.1f}]", static_cast<std::uint32_t>(entity), t0, lo.x, lo.y, lo.z, hi.x, hi.y, hi.z);
+                    }
                 }
                 // sotto i piedi: mai sotto il terreno
                 const glm::vec3 camPos = lookTarget + offset * frac;
@@ -6551,6 +6719,7 @@ namespace SunEngine {
                     std::fclose(f);
                 }
             }
+            if (m_Capture.active) { CaptureCamera(deltaTime); shakeOffset = glm::vec3(0.0f); extraFov = 0.0f; }   // riprese: camera del copione
             m_Camera.SetViewportSize(m_WindowWidth, m_WindowHeight, extraFov);
             m_Camera.Update(shakeOffset, 1.0f);
             // Raggio del mirino (centro dello schermo) per far convergere i colpi del giocatore
@@ -6643,7 +6812,7 @@ namespace SunEngine {
                 m_VsBotTWasDown = tDown;
             }
         }
-        else if (m_GameState == GameState::Gameplay && (HasSummons() || m_Net.active)) UpdateBotVisuals();   // rinforzi del radio in modalita' orda, compagni in rete
+        else if (m_GameState == GameState::Gameplay && (HasSummons() || m_Net.active || m_Duel.active || m_Capture.active || m_WalkTestActive || m_LockTestActive)) UpdateBotVisuals();   // anche nel banco dei duelli: arma in mano e bocca della canna   // rinforzi del radio in modalita' orda, compagni in rete
 
         auto vrepighWeaponView = m_Scene.GetRegistry().view<HordeAgentComponent, TransformComponent, SkeletonComponent>();
         for (auto vrepighEnt : vrepighWeaponView) {
@@ -6716,6 +6885,10 @@ namespace SunEngine {
 
     void GameLayer::OnRender()
     {
+        if (m_Duel.active && !std::getenv("SUN_DUEL_DRAW")) return;   // banco dei duelli: niente grafica (SUN_DUEL_DRAW la lascia)
+        static const bool noRender = std::getenv("SUN_TEST_NORENDER") != nullptr;   // prove senza grafica (banco delle collisioni)
+        if (noRender && m_GameState == GameState::Gameplay) return;
+        if (m_Capture.active && !m_Capture.recording && m_Capture.stage == 1) return;   // riprese: la preparazione non si disegna
         {
             const double now = glfwGetTime();
             m_PerfUpdateMs = m_PerfUpdateMs * 0.9f + static_cast<float>((now - m_PerfUpdateStart) * 1000.0) * 0.1f;
@@ -6780,6 +6953,7 @@ namespace SunEngine {
                             const float r = std::max(1.0f, glm::length(bm.boundsMax - bm.boundsMin) * 0.5f * std::max({ t.Scale.x, t.Scale.y, t.Scale.z }));
                             weaponMeshShadows.push_back({ t.GetTransform(), bm.mesh, r });
                             if (bm.action) weaponMeshShadows.push_back({ glm::translate(t.GetTransform(), bm.actionAxis * blockModel->actionOffset), bm.action, r });
+                            if (bm.ammo && !blockModel->ammoHidden) weaponMeshShadows.push_back({ glm::translate(t.GetTransform(), bm.ammoAxis * blockModel->ammoOffset), bm.ammo, r });
                         }
                         continue;
                     }
@@ -6847,13 +7021,14 @@ namespace SunEngine {
         if (m_GameState == GameState::Gameplay && m_UseAnimatedPlayer) RenderHitboxOverlay();   // campo da tiro
         // (rimossi i due modelli di prova disegnati accanto al giocatore)
 
-        if (m_GameState == GameState::Gameplay) {
+        if (m_GameState == GameState::Gameplay && !m_Capture.active) {   // nelle riprese niente mirino
             glm::vec2 screen = glm::vec2(m_WindowWidth, m_WindowHeight);
             glm::vec2 center = screen * 0.5f;
+            const float us = Ui::Scale();   // mirino in scala con la risoluzione, come il resto dell'interfaccia
 
             // (la barra dell'equipaggiamento e' in basso, con le icone: RenderEquipmentBar in RenderAmmoHUD)
 
-            float dotSize = 4.0f;
+            float dotSize = 4.0f * us;
             glm::vec2 dotPos = center - glm::vec2(dotSize * 0.5f);
             // Preparazione del tiro: quattro tacche che si stringono attorno al punto man mano che la mira si
             // assesta; a mira assestata il punto diventa verde (il prossimo colpo va esattamente li').
@@ -6866,7 +7041,9 @@ namespace SunEngine {
             }
             const bool settled = rangedInHand && steady >= 0.98f;
             if (rangedInHand) {
-                const float gap = 4.0f + (1.0f - steady) * 14.0f, len = 5.0f, th = 2.0f;
+                // le tacche si aprono quanto la deviazione vera del prossimo colpo (radianti -> pixel): i colpi cadono dentro
+                const float focal = (screen.y * 0.5f) / std::tan(glm::radians(m_Camera.GetFovDegrees()) * 0.5f);
+                const float gap = std::clamp(WeaponSystem::CurrentCone(m_Scene, m_PlayerEntity) * focal, 4.0f * us, screen.y * 0.18f), len = 5.0f * us, th = 2.0f * us;
                 const glm::vec4 tc = settled ? glm::vec4(0.4f, 1.0f, 0.5f, 0.9f) : glm::vec4(1.0f, 1.0f, 1.0f, 0.55f + 0.35f * steady);
                 Renderer::DrawQuadUI(center + glm::vec2(-th * 0.5f, -gap - len), glm::vec2(th, len), tc, screen);   // su
                 Renderer::DrawQuadUI(center + glm::vec2(-th * 0.5f, gap), glm::vec2(th, len), tc, screen);          // giu'
@@ -6891,13 +7068,13 @@ namespace SunEngine {
                         ? glm::vec4(1.0f, 1.0f, 1.0f, 1.0f)
                         : glm::vec4(1.0f, 0.85f, 0.3f, 0.90f);
 
-                    Renderer::DrawQuadUI(center + glm::vec2(-16.0f, -18.0f), glm::vec2(32.0f, 4.0f), shieldColor, screen);
-                    Renderer::DrawQuadUI(center + glm::vec2(-14.0f, -14.0f), glm::vec2(28.0f, 16.0f), shieldColor, screen);
-                    Renderer::DrawQuadUI(center + glm::vec2(-10.0f, 2.0f), glm::vec2(20.0f, 10.0f), shieldColor, screen);
-                    Renderer::DrawQuadUI(center + glm::vec2(-5.0f, 12.0f), glm::vec2(10.0f, 8.0f), shieldColor, screen);
+                    Renderer::DrawQuadUI(center + glm::vec2(-16.0f, -18.0f) * us, glm::vec2(32.0f, 4.0f) * us, shieldColor, screen);
+                    Renderer::DrawQuadUI(center + glm::vec2(-14.0f, -14.0f) * us, glm::vec2(28.0f, 16.0f) * us, shieldColor, screen);
+                    Renderer::DrawQuadUI(center + glm::vec2(-10.0f, 2.0f) * us, glm::vec2(20.0f, 10.0f) * us, shieldColor, screen);
+                    Renderer::DrawQuadUI(center + glm::vec2(-5.0f, 12.0f) * us, glm::vec2(10.0f, 8.0f) * us, shieldColor, screen);
 
-                    Renderer::DrawQuadUI(center + glm::vec2(-3.0f, -10.0f), glm::vec2(6.0f, 20.0f), coreColor, screen);
-                    Renderer::DrawQuadUI(center + glm::vec2(-10.0f, -4.0f), glm::vec2(20.0f, 6.0f), coreColor, screen);
+                    Renderer::DrawQuadUI(center + glm::vec2(-3.0f, -10.0f) * us, glm::vec2(6.0f, 20.0f) * us, coreColor, screen);
+                    Renderer::DrawQuadUI(center + glm::vec2(-10.0f, -4.0f) * us, glm::vec2(20.0f, 6.0f) * us, coreColor, screen);
                 }
             }
 
@@ -6959,14 +7136,25 @@ namespace SunEngine {
 
     void GameLayer::OnImGuiRender()
     {
+        if (m_Duel.active) return;
         GLFWwindow* window = glfwGetCurrentContext();
         if (!window) return;
         if (m_CodexShotNow) CaptureCodexShot();
-        if (m_SwarmTestShot) CaptureSwarmTestShot();   // SUN_TEST_VSBOT   // foto per il Codex: la scena e' gia' disegnata, l'interfaccia non ancora
+        if (m_Capture.recording && CaptureKey("hud", "0") == "0") CaptureFrame();   // riprese senza interfaccia
+        static const bool testHud = std::getenv("SUN_TEST_HUD") != nullptr;   // SUN_TEST_HUD: foto di prova con l'interfaccia
+        if (m_SwarmTestShot && !testHud) CaptureSwarmTestShot();   // SUN_TEST_VSBOT   // foto per il Codex: la scena e' gia' disegnata, l'interfaccia non ancora
 
         ImGui_ImplOpenGL3_NewFrame();
         ImGui_ImplGlfw_NewFrame();
+        if (m_Capture.active) ImGui::GetIO().AddMousePosEvent(-FLT_MAX, -FLT_MAX);   // riprese: niente mouse sopra i pulsanti
+        // interfaccia in scala con la risoluzione (UiTheme.h): coordinate logiche, caratteri nitidi alla grandezza vera
+        Ui::SetUserScale(m_Profile.uiScale);
+        if (Ui::BeginScaledFrame(ImGui::GetIO().DisplaySize.x, ImGui::GetIO().DisplaySize.y)) {
+            ImGui_ImplOpenGL3_DestroyFontsTexture();
+            ImGui_ImplOpenGL3_CreateFontsTexture();
+        }
         ImGui::NewFrame();
+        Ui::EndScaledFrameSetup();
 
         if (m_GameState == GameState::MainMenu && m_ShowCustomizeModal && m_CurrentTab == MenuTab::StasisVault) {
             // personalizzazione: solo il suo pannello, il resto dello schermo e' l'anteprima del personaggio
@@ -7003,12 +7191,16 @@ namespace SunEngine {
             else if (m_CurrentTab == MenuTab::Storehouse) {
                 RenderStorehouseUI();
             }
+            else if (m_CurrentTab == MenuTab::Home) {
+                RenderHomeUI();
+            }
 
-            if (m_CurrentTab == MenuTab::StasisVault || m_CurrentTab == MenuTab::Deployment) RenderPartyPanel();
+            RenderPartyPanel();   // gruppo di amici: pulsante nella barra in alto, pannello sotto a destra
             RenderPartyOverlay();
             RenderRecruitModal();
             RenderOptionsMenu();
             RenderCustomizeModal();
+            RenderWelcome();
         }
         else if (m_GameState == GameState::MapEditor) {
             RenderTopNavBar();
@@ -7027,6 +7219,8 @@ namespace SunEngine {
                 RenderAmmoDropLabels();
                 RenderRoutMarkers();
                 RenderHitMarkers();
+                RenderShotPreview();
+                RenderLockOnHUD();
                 if (!m_Inc.active) RenderAmmoHUD();   // nell'incursione le armi fanno da sole
                 RenderPlayerStatusHUD();
                 if (!m_Inc.active) { RenderOrdersRadial(); RenderScanner(); RenderTurretHUD(); }
@@ -7037,14 +7231,25 @@ namespace SunEngine {
                 else if (m_Story.active) RenderStoryHUD();
                 else {
                     // Uccisioni dell'orda in alto a destra (in alto a sinistra ci sono salute, stamina e buff)
-                    ImGui::SetNextWindowPos(ImVec2(ImGui::GetIO().DisplaySize.x - 20.0f, 20.0f), ImGuiCond_Always, ImVec2(1.0f, 0.0f));
-                    ImGui::Begin("KillCounterOverlay", nullptr, ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoMove | ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_NoBackground);
-                    ImGui::TextColored(ImVec4(0.90f, 0.30f, 0.17f, 1.0f), "VREPIGHS ELIMINATI: %d", m_KillCount);
-                    ImGui::End();
+                    ImDrawList* fg = ImGui::GetForegroundDrawList();
+                    ImFont* fb = Ui::FontBig(); ImFont* fs = Ui::FontSmall();
+                    char kc[16]; std::snprintf(kc, sizeof(kc), "%d", m_KillCount);
+                    const float r = ImGui::GetIO().DisplaySize.x - 26.0f;
+                    const ImVec2 ks = fb->CalcTextSizeA(fb->FontSize, FLT_MAX, 0.0f, kc);
+                    const char* lab = "VREPIGHS ELIMINATI";
+                    const ImVec2 ls = fs->CalcTextSizeA(fs->FontSize, FLT_MAX, 0.0f, lab);
+                    const float pw = std::max(ks.x, ls.x) + 30.0f;
+                    const ImVec2 pa(r - pw, 14.0f), pb(r + 12.0f, 26.0f + ks.y + ls.y);
+                    fg->AddRectFilledMultiColor(pa, pb, IM_COL32(6, 6, 8, 110), IM_COL32(6, 6, 8, 210), IM_COL32(6, 6, 8, 210), IM_COL32(6, 6, 8, 110));
+                    fg->AddRectFilled(ImVec2(pb.x - 3.0f, pa.y + 8.0f), ImVec2(pb.x, pb.y - 8.0f), Ui::U32(Ui::Col::Ember));
+                    fg->AddText(fs, fs->FontSize, ImVec2(r - ls.x, 18.0f), Ui::U32(Ui::Col::Ash), lab);
+                    fg->AddText(fb, fb->FontSize, ImVec2(r - ks.x + 2.0f, 20.0f + ls.y + 2.0f), IM_COL32(0, 0, 0, 200), kc);
+                    fg->AddText(fb, fb->FontSize, ImVec2(r - ks.x, 20.0f + ls.y), Ui::U32(Ui::Col::Ember), kc);
                 }
             }
 
             if (!isPlayerDead) RenderSwarmHud();   // Sciame: legame, ordini, bonus
+            if (!isPlayerDead) RenderAggregateHud();   // aggregati: vita, distanza, ordine
             if (m_VsBotActive) RenderKillFeed();
             if (m_VsBotActive && m_VsBotResult == 0 && Input::IsKeyPressed(GLFW_KEY_TAB)) RenderVsBotScoreboard();
 
@@ -7064,7 +7269,7 @@ namespace SunEngine {
                 RenderStoryIntro();
             }
             else if (isPlayerDead && m_VsBotActive) {
-                RenderVsBotDeathUI();
+                if (m_VsBotAway) RenderVsBotAway(); else RenderVsBotDeathUI();
             }
             else if (isPlayerDead) {
                 RenderRespawnUI();
@@ -7087,23 +7292,22 @@ namespace SunEngine {
                     Ui::Divider();
                 }
 
-                if (Ui::PlainButton("Riprendi Gioco", ImVec2(-1, 40))) {
+                if (Ui::Button("RIPRENDI", ImVec2(-1.0f, 44.0f), Ui::Btn::Primary)) {
                     m_IsPaused = false;
                     glfwSetInputMode(window, GLFW_CURSOR, GLFW_CURSOR_DISABLED);
                 }
 
                 ImGui::Spacing();
 
-                if (Ui::PlainButton("Opzioni", ImVec2(-1, 40))) {
+                if (Ui::Button("OPZIONI", ImVec2(-1.0f, 40.0f), Ui::Btn::Normal)) {
                     m_ShowOptionsMenu = true;
                 }
 
                 ImGui::Spacing();
 
-                bool backToMenu = Ui::PlainButton("Torna al Menu Principale", ImVec2(-1, 40));
+                bool backToMenu = Ui::Button(m_VsBotActive ? "ABBANDONA E TORNA AL MENU" : "TORNA AL MENU", ImVec2(-1.0f, 40.0f), m_VsBotActive ? Ui::Btn::Danger : Ui::Btn::Normal);
                 if (backToMenu && m_VsBotActive) {
-                    if (m_VsBotResult == 0) SettleBattleItems(true);   // PvP: chi abbandona perde gli oggetti delle unita' cadute
-                    LeaveVsBotMatch();   // abbandono della partita Vs Bot: nessuna ricompensa
+                    VsBotAbandon();   // la partita continua senza di te (qui o dall'host): il risultato arriva alla fine
                     backToMenu = false;
                 }
                 if (backToMenu) {
@@ -7128,7 +7332,7 @@ namespace SunEngine {
                     if (window) glfwSetInputMode(window, GLFW_CURSOR, GLFW_CURSOR_NORMAL);
                 }
 
-                if (Ui::PlainButton("Esci dal Gioco", ImVec2(-1, 40))) {
+                if (Ui::Button("ESCI DAL GIOCO", ImVec2(-1.0f, 40.0f), Ui::Btn::Ghost)) {
                     // FIX #15: uscita pulita. Application::Run controlla glfwWindowShouldClose, poi
                     // vengono eseguiti i distruttori (ImGui/audio/GL). std::exit(0) li saltava tutti.
                     if (window) glfwSetWindowShouldClose(window, GLFW_TRUE);
@@ -7140,7 +7344,8 @@ namespace SunEngine {
         }
 
         // Primo avvio: avviso della qualita' grafica scelta in automatico (una volta sola)
-        if (!m_GfxAutoNotice.empty() && m_GameState == GameState::MainMenu) {
+        RenderVsBotPendingResult();   // risultato della partita lasciata in corso
+        if (!m_GfxAutoNotice.empty() && m_GameState == GameState::MainMenu && m_Profile.welcomeSeen && !m_ShowWelcome) {   // dopo il benvenuto
             const ImVec2 ds = ImGui::GetIO().DisplaySize;
             ImGui::SetNextWindowPos(ImVec2(ds.x * 0.5f, ds.y - 24.0f), ImGuiCond_Always, ImVec2(0.5f, 1.0f));
             ImGui::SetNextWindowSize(ImVec2(std::min(620.0f, ds.x - 40.0f), 0.0f));
@@ -7148,9 +7353,9 @@ namespace SunEngine {
             if (ImGui::Begin("##GfxAuto", nullptr, ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_AlwaysAutoResize)) {
                 ImGui::TextColored(ImVec4(0.95f, 0.77f, 0.36f, 1.0f), "QUALITA' GRAFICA");
                 ImGui::TextWrapped("%s", m_GfxAutoNotice.c_str());
-                if (Ui::PlainButton("Ok", ImVec2(90, 0))) m_GfxAutoNotice.clear();
+                if (Ui::Button("OK", ImVec2(90.0f, 0.0f), Ui::Btn::Primary)) m_GfxAutoNotice.clear();
                 ImGui::SameLine();
-                if (Ui::PlainButton("Apri le opzioni", ImVec2(140, 0))) { m_GfxAutoNotice.clear(); m_ShowOptionsMenu = true; }
+                if (Ui::Button("APRI LE OPZIONI", ImVec2(160.0f, 0.0f), Ui::Btn::Normal)) { m_GfxAutoNotice.clear(); m_ShowOptionsMenu = true; }
             }
             ImGui::End();
         }
@@ -7158,6 +7363,8 @@ namespace SunEngine {
         Ui::DecorateWindows();   // angolari d'ottone e testate su tutte le finestre
         ImGui::Render();
         ImGui_ImplOpenGL3_RenderDrawData(ImGui::GetDrawData());
+        if (m_Capture.recording && CaptureKey("hud", "0") != "0") CaptureFrame();   // riprese con l'interfaccia
+        if (m_SwarmTestShot && testHud) CaptureSwarmTestShot();
     }
 
     // Pannello delle prestazioni (F3, oppure Opzioni -> GRAFICA): dice dove va il tempo di ogni fotogramma
@@ -7213,61 +7420,105 @@ namespace SunEngine {
         dl->AddRectFilled(ImVec2(0.0f, 58.0f), barB, Ui::U32(Ui::Col::Brass, 0.9f));
         dl->AddRectFilled(ImVec2(0.0f, 55.0f), ImVec2(io.DisplaySize.x, 56.0f), Ui::U32(Ui::Col::Brass, 0.25f));
         Ui::EclipseSigil(dl, ImVec2(34.0f, 29.0f), 19.0f, Ui::U32(Ui::Col::Gold));
+        // il nome del gioco riporta all'ingresso
+        ImFont* logoF = Ui::FontTitle();
+        const float logoSize = 22.5f;   // fisso: il nome non deve spingere GIOCA quando cambiano i caratteri
+        const float logoEnd = 64.0f + logoF->CalcTextSizeA(logoSize, FLT_MAX, 0.0f, "PROJECT SUNCOLLECTOR").x;
+        ImGui::SetCursorPos(ImVec2(0.0f, 0.0f));
+        if (ImGui::InvisibleButton("##home", ImVec2(logoEnd + 6.0f, 56.0f))) m_PendingNav = "HOME";
+        Ui::Tip("Torna all'ingresso.");
         {
-            ImFont* ft = Ui::FontTitle(); ImFont* fs = Ui::FontSmall();
-            dl->AddText(ft, ft->FontSize * 0.80f, ImVec2(64.0f, 8.0f), Ui::U32(Ui::Col::Bone), "PROJECT SUNCOLLECTOR");
-            dl->AddText(fs, fs->FontSize, ImVec2(66.0f, 35.0f), Ui::U32(Ui::Col::Ash), "S U N   E N G I N E");
+            ImFont* fs = Ui::FontSmall();
+            dl->AddText(logoF, logoSize, ImVec2(64.0f, 8.0f), Ui::U32(Ui::Col::Bone), "PROJECT SUNCOLLECTOR");
+            dl->AddText(fs, 14.0f, ImVec2(66.0f, 36.0f), Ui::U32(Ui::Col::Ash), "S U N   E N G I N E");
         }
 
         const bool inMenu = (m_GameState == GameState::MainMenu);
-        // Schede di navigazione, centrate
-        struct Nav { const char* label; bool active; ImVec4 accent; };
+        // GIOCA: l'azione principale del gioco, sempre al primo posto e sempre uguale (oro pieno). Porta allo
+        // schieramento: modalita', squadra, mappa, avvio.
+        const float playX = std::floor(logoEnd + 22.0f), playW = 160.0f;
+        bool playClicked = false;
+        {
+            ImGui::SetCursorPos(ImVec2(playX, 9.0f));
+            const ImVec2 pa = ImGui::GetCursorScreenPos();
+            if (!m_Profile.playedOnce) {   // finche' non hai mai giocato: un alone che pulsa
+                const float pulse = 0.5f + 0.5f * std::sin(static_cast<float>(ImGui::GetTime()) * 3.2f);
+                Ui::ChamferRect(dl, ImVec2(pa.x - 4.0f, pa.y - 4.0f), ImVec2(pa.x + playW + 4.0f, pa.y + 44.0f), 10.0f, 0, Ui::U32(Ui::Col::Gold, 0.25f + 0.55f * pulse), 2.0f);
+            }
+            playClicked = Ui::Button("GIOCA", ImVec2(playW, 40.0f), Ui::Btn::Primary);
+            Ui::Tip("Inizia una partita: scegli la modalita' (SANDBOX per provare i comandi, VS BOT per combattere), la squadra e la mappa, poi avvia.");
+            if (inMenu && m_CurrentTab == MenuTab::Deployment) {
+                dl->AddRectFilled(ImVec2(pa.x, 55.0f), ImVec2(pa.x + playW, 58.0f), Ui::U32(Ui::Col::Gold));
+            }
+        }
+        // Le altre schede, a gruppi (gioco / il tuo esercito / consultare / strumenti), con la loro spiegazione
+        struct Nav { const char* label; bool active; ImVec4 accent; int group; const char* tip; };
         const Nav navs[] = {
-            { "GARAGE", inMenu && m_CurrentTab == MenuTab::StasisVault, Ui::Col::Gold },
-            { "MAGAZZINO", inMenu && m_CurrentTab == MenuTab::Storehouse, Ui::Col::Gold },
-            { "SCHIERAMENTO", inMenu && m_CurrentTab == MenuTab::Deployment, Ui::Col::Gold },
-            { "PVE-STORY", inMenu && m_CurrentTab == MenuTab::Story, Ui::Col::Amethyst },
-            { "SERVER", inMenu && m_CurrentTab == MenuTab::Servers, Ui::Col::Phosphor },
-            { "RICERCA", inMenu && m_CurrentTab == MenuTab::Research, Ui::Col::Gold },
-            { "NEGOZIO", inMenu && m_CurrentTab == MenuTab::Shop, Ui::Col::Amethyst },
-            { "VETRINA", inMenu && m_CurrentTab == MenuTab::Showcase, Ui::Col::Gold },
-            { "CODEX", inMenu && m_CurrentTab == MenuTab::Codex, Ui::Col::Phosphor },
-            { "EDITOR", m_GameState == GameState::MapEditor, Ui::Col::Rust },
-            { "OPZIONI", false, Ui::Col::Phosphor },
+            { "PVE-STORY", inMenu && m_CurrentTab == MenuTab::Story, Ui::Col::Amethyst, 0, "Le storie del mondo, capitolo per capitolo, ognuna coi suoi personaggi." },
+            { "SERVER", inMenu && m_CurrentTab == MenuTab::Servers, Ui::Col::Phosphor, 0, "Partite in rete: lobby aperte, ingresso col codice, server d'incontro." },
+            { "GARAGE", inMenu && m_CurrentTab == MenuTab::StasisVault, Ui::Col::Gold, 1, "Le tue unita': guardale, cambia armi e armature, congedale." },
+            { "MAGAZZINO", inMenu && m_CurrentTab == MenuTab::Storehouse, Ui::Col::Gold, 1, "Gli oggetti trovati e creati, con rarita', condizione e tratti." },
+            { "RICERCA", inMenu && m_CurrentTab == MenuTab::Research, Ui::Col::Gold, 1, "Sblocca unita' nuove e il loro equipaggiamento coi punti studio guadagnati giocando." },
+            { "NEGOZIO", inMenu && m_CurrentTab == MenuTab::Shop, Ui::Col::Amethyst, 1, "Vantaggi e posti nel garage col Vanguardio." },
+            { "VETRINA", inMenu && m_CurrentTab == MenuTab::Showcase, Ui::Col::Gold, 2, "Le razze del gioco e le loro animazioni, da vicino." },
+            { "CODEX", inMenu && m_CurrentTab == MenuTab::Codex, Ui::Col::Phosphor, 2, "Tutto quello che c'e' nel gioco: unita', nemici, armi, armature, con le statistiche." },
+            { "EDITOR", m_GameState == GameState::MapEditor, Ui::Col::Rust, 3, "Costruisci e modifica le mappe." },
+            { "OPZIONI", false, Ui::Col::Phosphor, 3, "Grafica, audio, comandi e la guida rapida." },
         };
         constexpr int kNavCount = static_cast<int>(sizeof(navs) / sizeof(navs[0]));
+        constexpr float kGroupGap = 22.0f;   // spazio con un filo d'ottone fra un gruppo e l'altro
+        const float partyW = inMenu ? 150.0f : 0.0f;
         float navW[kNavCount], totalNav = 0.0f, currencyW = 270.0f;
         {
-            // le schede non devono finire sotto le valute a destra (circa 270 px): con la finestra stretta si stringono
+            // le schede non devono finire sotto le valute a destra: con la finestra stretta si stringono
             ImFont* fh = Ui::FontHeading();
             float textW = 0.0f;
             for (int i = 0; i < kNavCount; ++i) { navW[i] = fh->CalcTextSizeA(fh->FontSize * 0.92f, FLT_MAX, 0.0f, navs[i].label).x; textW += navW[i]; }
-            // larghezza delle valute (stesso calcolo di sotto)
             ImFont* fs = Ui::FontSmall(); ImFont* fv = Ui::FontStrong();
             char eb[32], sb[32];
             std::snprintf(eb, sizeof(eb), "%lld", static_cast<long long>(m_Profile.energy));
             std::snprintf(sb, sizeof(sb), "%lld", static_cast<long long>(m_Profile.blackStone));
             currencyW = 26.0f + fs->CalcTextSizeA(fs->FontSize, FLT_MAX, 0.0f, "ENERGIA").x + fv->CalcTextSizeA(fv->FontSize, FLT_MAX, 0.0f, eb).x
                       + 26.0f + fs->CalcTextSizeA(fs->FontSize, FLT_MAX, 0.0f, "VANGUARDIO").x + fv->CalcTextSizeA(fv->FontSize, FLT_MAX, 0.0f, sb).x + 80.0f;
-            const float avail = io.DisplaySize.x - 300.0f - currencyW;
-            // troppe schede per la larghezza: carattere piu' piccolo (fino al 70%) invece di finire sotto le valute
+            const float avail = io.DisplaySize.x - (playX + playW + 16.0f) - currencyW - partyW - 3.0f * kGroupGap;
             const float navScale = std::clamp((avail - 8.0f * static_cast<float>(kNavCount)) / std::max(1.0f, textW), 0.7f, 1.0f);
             Ui::SetNavTextScale(navScale);
             textW *= navScale;
             for (int i = 0; i < kNavCount; ++i) navW[i] *= navScale;
-            const float padTab = std::clamp((avail - textW) / static_cast<float>(kNavCount), 4.0f, 34.0f);
+            const float padTab = std::clamp((avail - textW) / static_cast<float>(kNavCount), 4.0f, 30.0f);
             for (int i = 0; i < kNavCount; ++i) { navW[i] += padTab; totalNav += navW[i]; }
         }
-        ImGui::SetCursorPos(ImVec2(std::max(300.0f, std::min(io.DisplaySize.x * 0.5f - totalNav * 0.5f, io.DisplaySize.x - currencyW - totalNav)), 0.0f));
-        ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, ImVec2(0.0f, 0.0f));
+        float navX = playX + playW + 16.0f;
         int clickedNav = -1;
         for (int i = 0; i < kNavCount; ++i) {
+            if (i > 0 && navs[i].group != navs[i - 1].group) {
+                dl->AddLine(ImVec2(navX + kGroupGap * 0.5f, 16.0f), ImVec2(navX + kGroupGap * 0.5f, 42.0f), Ui::U32(Ui::Col::Brass, 0.45f), 1.0f);
+                navX += kGroupGap;
+            }
+            ImGui::SetCursorPos(ImVec2(navX, 0.0f));
             if (Ui::NavTab(navs[i].label, navW[i], 58.0f, navs[i].active, navs[i].accent)) clickedNav = i;
-            if (i < kNavCount - 1) ImGui::SameLine();
+            Ui::Tip(navs[i].tip);
+            navX += navW[i];
         }
-        ImGui::PopStyleVar();
+        // GRUPPO (giocare con gli amici in rete): pulsante nella barra, il pannello si apre qui sotto a destra
+        if (inMenu) {
+            const Net::PartyState ps = m_Party.GetState();
+            char gl[48];
+            if (ps == Net::PartyState::InParty) std::snprintf(gl, sizeof(gl), "GRUPPO  %d/%d", static_cast<int>(m_Party.Members().size()), m_Party.MaxMembers());
+            else if (ps == Net::PartyState::Joining) std::snprintf(gl, sizeof(gl), "GRUPPO  ...");
+            else std::snprintf(gl, sizeof(gl), "GRUPPO");
+            ImGui::SetCursorPos(ImVec2(io.DisplaySize.x - currencyW - partyW + 30.0f, 12.0f));
+            if (Ui::Button(gl, ImVec2(partyW - 24.0f, 34.0f), m_PartyPanelOpen ? Ui::Btn::Primary : Ui::Btn::Normal)) m_PartyPanelOpen = !m_PartyPanelOpen;
+            Ui::Tip("Gioca con gli amici: crea un gruppo o entra in quello di qualcun altro, poi avviate la partita insieme.");
+        }
         // dalla scheda cliccata all'azione (per nome: l'ordine delle schede si puo' cambiare liberamente)
-        const std::string nav = clickedNav >= 0 ? navs[clickedNav].label : "";
+        std::string nav = clickedNav >= 0 ? navs[clickedNav].label : "";
+        if (nav.empty() && !m_PendingNav.empty()) {   // chiesta dall'ingresso
+            nav = m_PendingNav;
+            if (nav == "GIOCA") playClicked = true;
+            m_PendingNav.clear();
+        }
+        if (nav == "HOME") { m_GameState = GameState::MainMenu; m_CurrentTab = MenuTab::Home; }
         if (nav == "SERVER") {
             m_GameState = GameState::MainMenu;
             m_CurrentTab = MenuTab::Servers;
@@ -7285,7 +7536,7 @@ namespace SunEngine {
             m_GameState = GameState::MainMenu;
             m_CurrentTab = MenuTab::Story;
         }
-        clickedNav = nav == "GARAGE" ? 0 : nav == "SCHIERAMENTO" ? 1 : nav == "RICERCA" ? 2 : nav == "NEGOZIO" ? 3 : nav == "VETRINA" ? 4 : nav == "EDITOR" ? 5 : nav == "OPZIONI" ? 6 : -1;
+        clickedNav = nav == "GARAGE" ? 0 : (nav == "SCHIERAMENTO" || playClicked) ? 1 : nav == "RICERCA" ? 2 : nav == "NEGOZIO" ? 3 : nav == "VETRINA" ? 4 : nav == "EDITOR" ? 5 : nav == "OPZIONI" ? 6 : -1;
 
         if (clickedNav == 0) {
             m_GameState = GameState::MainMenu;
@@ -7393,6 +7644,15 @@ namespace SunEngine {
                 m_WeaponMeshes[id + "#action"] = std::move(am);
             }
         }
+        // munizioni a vista accanto: <id>_ammo.glb
+        const std::string ammoPath = it->second.substr(0, it->second.size() - 4) + "_ammo.glb";
+        if (bm->hasAmmoPart && std::filesystem::is_regular_file(ammoPath, ec)) {
+            auto mm = std::make_unique<SkinnedModel>();
+            if (LoadAuthoredProp(ammoPath, *mm) && !mm->meshes.empty()) {
+                bm->ammo = mm.get();
+                m_WeaponMeshes[id + "#ammo"] = std::move(mm);
+            }
+        }
     }
 
     // Pompa che arretra e torna avanti fra un colpo e l'altro: segue l'attesa del colpo successivo (fireCooldown)
@@ -7412,7 +7672,20 @@ namespace SunEngine {
         auto& reg = m_Scene.GetRegistry();
         auto set = [&](entt::entity weapon, entt::entity shooter) {
             if (weapon == entt::null || !reg.valid(weapon)) return;
-            if (auto* bmc = reg.try_get<BlockModelComponent>(weapon)) bmc->actionOffset = ActionOffsetFor(shooter, bmc->model);
+            if (auto* bmc = reg.try_get<BlockModelComponent>(weapon)) {
+                bmc->actionOffset = ActionOffsetFor(shooter, bmc->model);
+                // munizioni a vista: scendono col caricatore, spariscono a vuoto (in mano a chi spara; altrove piene)
+                bmc->ammoOffset = 0.0f; bmc->ammoHidden = false;
+                const BlockModel* bm = bmc->model;
+                const auto* ws = (bm && bm->ammo && shooter != entt::null && reg.valid(shooter)) ? reg.try_get<WeaponStateComponent>(shooter) : nullptr;
+                const auto* inv = ws ? reg.try_get<InventoryComponent>(shooter) : nullptr;
+                const WeaponBlueprint* wbp = inv ? BlueprintManager::Get().GetWeapon(inv->GetActiveWeaponId()) : nullptr;
+                if (wbp && wbp->magazine_size > 0 && BlueprintManager::BaseId(wbp->id) == bm->id) {
+                    const float full = std::clamp(static_cast<float>(ws->currentAmmo) / static_cast<float>(wbp->magazine_size), 0.0f, 1.0f);
+                    bmc->ammoOffset = bm->ammoTravel * (1.0f - full);
+                    bmc->ammoHidden = bm->ammoHideEmpty && ws->currentAmmo <= 0;
+                }
+            }
         };
         set(m_WeaponEntity, m_PlayerEntity);
         for (auto e : reg.view<BotBrainComponent>()) set(reg.get<BotBrainComponent>(e).weaponEntity, e);
@@ -8379,47 +8652,43 @@ namespace SunEngine {
         ImGui::TextColored(Ui::Col::Ash, "Unita' nel garage: %d / %d", (int)m_PlayerRoster.size(), MaxRosterSize());
         ImGui::Separator(); ImGui::Spacing();
 
+        if (!m_Profile.playedOnce) {   // chi apre il gioco la prima volta: dove si comincia
+            ImGui::PushTextWrapPos(0.0f);
+            ImGui::TextColored(Ui::Col::Gold, "Per giocare premi GIOCA in alto a sinistra.");
+            ImGui::TextColored(Ui::Col::Ash, "Qui scegli un'unita' per guardarla e cambiarle armi e armature.");
+            ImGui::PopTextWrapPos();
+            ImGui::Spacing();
+        }
         for (int i = 0; i < static_cast<int>(m_PlayerRoster.size()); ++i) {
-            bool isSelected = (m_SelectedVaultIndex == i);
-            if (isSelected) ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(0.42f, 0.31f, 0.13f, 1.0f));
-            else ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(0.15f, 0.15f, 0.15f, 1.0f));
-
+            const bool isSelected = (m_SelectedVaultIndex == i);
             const auto* rbp = BlueprintManager::Get().GetUnit(m_PlayerRoster[i].blueprintId);
-            std::string btnText = m_PlayerRoster[i].customName + "\n" + (rbp ? rbp->displayName : std::string("Unita'")) + "  -  EXP " + std::to_string(m_PlayerRoster[i].exp);
+            std::string sub = (rbp ? rbp->displayName : std::string("Unita'")) + "  -  EXP " + std::to_string(m_PlayerRoster[i].exp);
             if (const int64_t left = RebuildSecondsLeft(m_PlayerRoster[i]); left > 0)   // personaggio speciale caduto
-                btnText = m_PlayerRoster[i].customName + "\nIN RICOSTRUZIONE  " + std::to_string(left / 60) + ":" + (left % 60 < 10 ? "0" : "") + std::to_string(left % 60);
-            if (Ui::PlainButton(btnText.c_str(), ImVec2(-1, 50))) {
+                sub = "IN RICOSTRUZIONE  " + std::to_string(left / 60) + ":" + (left % 60 < 10 ? "0" : "") + std::to_string(left % 60);
+            const std::string id = "##vault" + std::to_string(i);
+            if (Ui::ListItem(id.c_str(), m_PlayerRoster[i].customName.c_str(), sub.c_str(), isSelected, ImVec2(-1.0f, 54.0f))) {
                 m_SelectedVaultIndex = i;
                 ApplyUnitVisuals(m_PlayerRoster[i]);
             }
-            if (ImGui::IsItemHovered()) {
-                const auto* tbp = BlueprintManager::Get().GetUnit(m_PlayerRoster[i].blueprintId);
-                ImGui::SetTooltip("%s  -  %s", m_PlayerRoster[i].customName.c_str(), tbp ? tbp->displayName.c_str() : "");
-            }
-            ImGui::PopStyleColor();
+            ImGui::Dummy(ImVec2(0.0f, 2.0f));
         }
 
         if (static_cast<int>(m_PlayerRoster.size()) < MaxRosterSize()) {
             ImGui::Spacing();
             // Le nuove unita' non si reclutano piu' liberamente: si sbloccano e si acquistano nella Ricerca
-            if (Ui::PlainButton("+ NUOVA UNITA (RICERCA)", ImVec2(-1, 40))) {
+            if (Ui::Button("+  NUOVA UNITA'", ImVec2(-1.0f, 40.0f), Ui::Btn::Ghost)) {
                 m_CurrentTab = MenuTab::Research;
             }
+            Ui::Tip("Le unita' nuove si sbloccano e si comprano nella RICERCA.");
         }
         // congedo dell'unita' scelta: in fondo alla lista; serve almeno un'altra unita' nel garage, e non durante un
         // capitolo della PVE-STORY (il garage e' messo da parte)
         if (m_SelectedVaultIndex >= 0 && m_SelectedVaultIndex < static_cast<int>(m_PlayerRoster.size())) {
             const bool canDismiss = m_PlayerRoster.size() > 1 && !m_Story.active;
             ImGui::SetCursorPosY(std::max(ImGui::GetCursorPosY() + 12.0f, ImGui::GetWindowHeight() - 52.0f));
-            ImGui::BeginDisabled(!canDismiss);
-            ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(0.30f, 0.08f, 0.07f, 1.0f));
-            ImGui::PushStyleColor(ImGuiCol_ButtonHovered, ImVec4(0.42f, 0.10f, 0.08f, 1.0f));
             const std::string label = "CONGEDA " + m_PlayerRoster[m_SelectedVaultIndex].customName;
-            if (Ui::PlainButton(label.c_str(), ImVec2(-1, 34))) m_DismissIndex = m_SelectedVaultIndex;
-            ImGui::PopStyleColor(2);
-            ImGui::EndDisabled();
-            if (!canDismiss && ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled))
-                ImGui::SetTooltip(m_Story.active ? "Non durante un capitolo della PVE-STORY." : "Nel garage deve restare almeno un'unita'.");
+            if (Ui::Button(label.c_str(), ImVec2(-1.0f, 36.0f), Ui::Btn::Danger, canDismiss)) m_DismissIndex = m_SelectedVaultIndex;
+            if (!canDismiss) Ui::Tip(m_Story.active ? "Non durante un capitolo della PVE-STORY." : "Nel garage deve restare almeno un'unita'.");
         }
         ImGui::End();
 
@@ -8511,15 +8780,13 @@ namespace SunEngine {
             RenderRebuildPanel(m_SelectedVaultIndex);
             ImGui::SetCursorPosY(std::max(ImGui::GetCursorPosY() + 8.0f, io.DisplaySize.y - 180.0f));   // in fondo, o sotto il pannello di ricostruzione
             ImGui::Separator(); ImGui::Spacing();
-            ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(0.20f, 0.34f, 0.17f, 1.0f));
-            ImGui::PushStyleColor(ImGuiCol_ButtonHovered, ImVec4(0.20f, 0.34f, 0.17f, 1.0f));
-            if (Ui::PlainButton("MODIFICA ED EQUIPAGGIA", ImVec2(-1, 60))) {
+            if (Ui::Button("MODIFICA ED EQUIPAGGIA", ImVec2(-1.0f, 56.0f), Ui::Btn::Primary)) {
                 m_ShowCustomizeModal = true;
                 m_CustomizeMainTab = 0;
                 m_CustomizeHasBackup = false;   // la copia per ANNULLA si prende alla prima schermata
                 m_CustomizeZoom = 1.0f;
             }
-            ImGui::PopStyleColor(2);
+            Ui::Tip("Armi, armature, aspetto e nome dell'unita' scelta.");
             ImGui::End();
         }
         RenderDismissModal();
@@ -8545,12 +8812,9 @@ namespace SunEngine {
                                              "Per riavere un'unita' di questo tipo dovrai ricomprarla nella Ricerca.");
             ImGui::PopTextWrapPos();
             ImGui::Spacing(); ImGui::Separator(); ImGui::Spacing();
-            ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(0.42f, 0.10f, 0.08f, 1.0f));
-            ImGui::PushStyleColor(ImGuiCol_ButtonHovered, ImVec4(0.56f, 0.12f, 0.09f, 1.0f));
-            const bool yes = Ui::PlainButton("CONGEDA", ImVec2(205, 40));
-            ImGui::PopStyleColor(2);
+            const bool no = Ui::Button("ANNULLA", ImVec2(205.0f, 40.0f), Ui::Btn::Ghost);   // annullare a sinistra, l'azione a destra, come ovunque
             ImGui::SameLine();
-            const bool no = Ui::PlainButton("ANNULLA", ImVec2(205, 40));
+            const bool yes = Ui::Button("CONGEDA", ImVec2(205.0f, 40.0f), Ui::Btn::Danger);
             if (yes) {
                 const std::string name = u.customName;
                 if (DismissUnit(m_DismissIndex)) SUN_CORE_INFO("Garage: '{0}' congedato", name);
@@ -8566,6 +8830,7 @@ namespace SunEngine {
     bool GameLayer::DismissUnit(int rosterIdx) {
         if (m_Story.active || m_Inc.active) return false;
         if (rosterIdx < 0 || rosterIdx >= static_cast<int>(m_PlayerRoster.size()) || m_PlayerRoster.size() <= 1) return false;
+        ForgetUnitInPresets(m_PlayerRoster[rosterIdx].uid);   // le squadre salvate non la chiamano piu'
         m_PlayerRoster.erase(m_PlayerRoster.begin() + rosterIdx);
         std::vector<int> squad;
         for (int idx : m_SelectedSquadIndices) {
@@ -8661,384 +8926,7 @@ namespace SunEngine {
         }
     }
 
-    // Schermata di personalizzazione: pannello a sinistra, personaggio in anteprima nel resto dello schermo (la
-    // scena del garage con la camera dedicata, vedi OnUpdate). Ogni modifica si vede subito sul modello.
-    void GameLayer::RenderCustomizeModal() {
-        if (!m_ShowCustomizeModal) return;
-
-        ImGuiIO& io = ImGui::GetIO();
-        const float panelW = std::min(600.0f, io.DisplaySize.x * 0.42f);
-        ImGui::SetNextWindowPos(ImVec2(0.0f, 0.0f), ImGuiCond_Always);
-        ImGui::SetNextWindowSize(ImVec2(panelW, io.DisplaySize.y), ImGuiCond_Always);
-        ImGui::SetNextWindowBgAlpha(0.88f);
-
-        if (ImGui::Begin("##PersonalizzaUnita", nullptr, ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoTitleBar)) {
-
-            if (m_PlayerRoster.empty() || m_SelectedVaultIndex >= m_PlayerRoster.size()) {
-                m_ShowCustomizeModal = false;
-                ImGui::End();
-                return;
-            }
-
-            TrainedUnit& activeUnit = m_PlayerRoster[m_SelectedVaultIndex];
-            if (!m_CustomizeHasBackup) { m_CustomizeBackup = activeUnit; m_CustomizeHasBackup = true; }
-            const auto* unitBpHead = BlueprintManager::Get().GetUnit(activeUnit.blueprintId);
-            const int bodyKind = static_cast<int>(BodyKindForUnit(activeUnit.blueprintId));
-            const char* bodyLabel = BodyLabelOf(bodyKind);
-
-            ImGui::TextColored(ImVec4(0.95f, 0.77f, 0.36f, 1.0f), "PERSONALIZZA");
-            ImGui::SameLine();
-            ImGui::TextColored(ImVec4(0.85f, 0.85f, 0.85f, 1.0f), "%s  -  %s", activeUnit.customName.c_str(), unitBpHead ? unitBpHead->displayName.c_str() : activeUnit.blueprintId.c_str());
-            ImGui::Separator();
-
-            const char* tabNames[3] = { "ASPETTO", "EQUIPAGGIAMENTO", "ARMATURA" };
-            const int tabOrder[3] = { 0, 1, 2 };
-            const float tabW = (panelW - 24.0f) / 3.0f;
-            for (int i = 0; i < 3; ++i) {
-                if (i > 0) ImGui::SameLine();
-                const bool on = m_CustomizeMainTab == tabOrder[i];
-                ImGui::PushStyleColor(ImGuiCol_Button, on ? ImVec4(0.42f, 0.31f, 0.13f, 1.0f) : ImVec4(0.2f, 0.2f, 0.2f, 1.0f));
-                if (Ui::PlainButton(tabNames[i], ImVec2(tabW, 38))) m_CustomizeMainTab = tabOrder[i];
-                ImGui::PopStyleColor();
-            }
-
-            ImGui::Spacing(); ImGui::Separator(); ImGui::Spacing();
-            ImGui::BeginChild("##contenuto", ImVec2(0, io.DisplaySize.y - 190.0f), false);
-
-            if (m_CustomizeMainTab == 0) {
-                ImGui::TextColored(ImVec4(0.95f, 0.77f, 0.36f, 1.0f), "ANAGRAFICA E IDENTITA'");
-                char nameBuf[64];
-                std::snprintf(nameBuf, sizeof(nameBuf), "%s", activeUnit.customName.c_str());
-                if (ImGui::InputText("Nome Unita'", nameBuf, IM_ARRAYSIZE(nameBuf))) {
-                    activeUnit.customName = nameBuf;
-                }
-
-                ImGui::Spacing(); ImGui::Spacing();
-                ImGui::TextColored(ImVec4(0.95f, 0.77f, 0.36f, 1.0f), "CARNAGIONE");
-                // tinte tipiche della razza (Vrepighs dal grigio sporco al viola scurissimo, Pighcib grigi,
-                // ogre e umani dal pallido allo scuro)
-                std::vector<glm::vec3> tones;
-                const std::string lb = bodyLabel;
-                if (lb == "vrepigh") tones.assign(std::begin(kVrepighSkin), std::end(kVrepighSkin));
-                else if (lb == "pighcib") tones = { kPighcibSkin, { 0.44f, 0.41f, 0.43f }, kVrepighSkin[0], kVrepighSkin[1], { 0.34f, 0.30f, 0.33f }, kVrepighSkin[2] };
-                else tones = { { 0.86f, 0.68f, 0.58f }, { 0.80f, 0.62f, 0.52f }, { 0.70f, 0.52f, 0.40f }, { 0.56f, 0.40f, 0.30f }, { 0.42f, 0.29f, 0.21f }, { 0.30f, 0.20f, 0.15f } };
-                for (size_t i = 0; i < tones.size(); ++i) {
-                    if (i > 0) ImGui::SameLine();
-                    ImGui::PushID(static_cast<int>(i));
-                    if (ImGui::ColorButton("##tono", ImVec4(tones[i].r, tones[i].g, tones[i].b, 1.0f), ImGuiColorEditFlags_NoTooltip, ImVec2(48, 48))) {
-                        activeUnit.armorColor = glm::vec4(tones[i], 1.0f);
-                        ApplyUnitVisuals(activeUnit);
-                    }
-                    ImGui::PopID();
-                }
-                if (ImGui::ColorEdit3("Tinta libera", glm::value_ptr(activeUnit.armorColor))) {
-                    ApplyUnitVisuals(activeUnit);
-                }
-                ImGui::TextDisabled("La pelle ha gia' i muscoli, le vene e le chiazze della razza: la tinta li colora.");
-
-                ImGui::Spacing(); ImGui::Spacing();
-                ImGui::TextColored(ImVec4(0.95f, 0.77f, 0.36f, 1.0f), "ANTEPRIMA");
-                ImGui::TextWrapped("Trascina col tasto sinistro sul personaggio per girarlo, rotellina per avvicinarti.");
-            }
-            else if (m_CustomizeMainTab == 1) {
-                CollectLooks();   // aspetti sbloccati (anche unita' e oggetti appena comprati)
-
-                if (ImGui::RadioButton("Armi da Fuoco / Corpo a Corpo", m_EquipSubTab == 0)) m_EquipSubTab = 0;
-                ImGui::SameLine();
-                if (ImGui::RadioButton("Dotazione Tattica", m_EquipSubTab == 1)) m_EquipSubTab = 1;
-                ImGui::Spacing(); ImGui::Separator(); ImGui::Spacing();
-
-                if (m_EquipSubTab == 0) {
-                    ImGui::Text("Filtro Categoria Armi:");
-                    if (Ui::PlainButton("Armi Laser", ImVec2(100, 25))) m_WeaponCategoryTab = 0; ImGui::SameLine();
-                    if (Ui::PlainButton("Proiettili", ImVec2(100, 25))) m_WeaponCategoryTab = 1; ImGui::SameLine();
-                    if (Ui::PlainButton("Plasma (WIP)", ImVec2(100, 25))) m_WeaponCategoryTab = 2;
-                    ImGui::Spacing();
-
-                    if (m_WeaponCategoryTab == 2) {
-                        ImGui::TextColored(ImVec4(0.90f, 0.30f, 0.17f, 1.0f), "Le armi al Plasma sono attualmente in sviluppo nella Forgia.");
-                    }
-                    else {
-                        const auto* primBP = BlueprintManager::Get().GetWeapon(activeUnit.primaryWeaponId);
-                        std::string primName = primBP ? ItemLabel(activeUnit.primaryWeaponId, BlueprintManager::Get().GetWeapon(BlueprintManager::BaseId(activeUnit.primaryWeaponId))->displayName) : "Nessuna";
-
-                        if (ImGui::BeginCombo("Seleziona Primaria", primName.c_str())) {
-                            if (ImGui::Selectable("[Nessuna]", activeUnit.primaryWeaponId.empty())) {
-                                activeUnit.primaryWeaponId = "";
-                                ApplyUnitVisuals(activeUnit);
-                            }
-                            for (const auto& [wId, wBP] : BlueprintManager::Get().GetWeapons()) {
-                                if (wBP.slot_type == WeaponSlotType::Primary && BlueprintManager::Get().CanEquip(wBP, activeUnit.blueprintId)) {
-                                    if (DrawItemOption(activeUnit, activeUnit.primaryWeaponId, wId, wBP)) ApplyUnitVisuals(activeUnit);   // con acquisto degli oggetti ricercati
-                                    if (ImGui::IsItemHovered()) {
-                                        ImGui::SetTooltip("%s (Fazione: %s | Danno: %.0f | Colpi: %d / %d)\nTipo di danno: %s", wBP.displayName.c_str(), wBP.faction.c_str(),
-                                            wBP.base_damage, wBP.magazine_size, Ammo::StartingReserve(wBP, activeUnit.blueprintId), wBP.damage.Text().c_str());
-                                    }
-                                }
-                            }
-                            ImGui::EndCombo();
-                        }
-                        if (ImGui::IsItemHovered()) {
-                            ImGui::SetTooltip("%s", primName.c_str());
-                        }
-                        if (DrawLookCombo(activeUnit, 0)) ApplyUnitVisuals(activeUnit);
-
-                        const auto* secBP = BlueprintManager::Get().GetWeapon(activeUnit.secondaryWeaponId);
-                        std::string secName = secBP ? ItemLabel(activeUnit.secondaryWeaponId, secBP->displayName) : "Nessuna";
-
-                        if (ImGui::BeginCombo("Seleziona Secondaria", secName.c_str())) {
-                            if (ImGui::Selectable("[Nessuna]", activeUnit.secondaryWeaponId.empty())) {
-                                activeUnit.secondaryWeaponId = "";
-                                ApplyUnitVisuals(activeUnit);
-                            }
-                            for (const auto& [wId, wBP] : BlueprintManager::Get().GetWeapons()) {
-                                if (wBP.slot_type == WeaponSlotType::Secondary && BlueprintManager::Get().CanEquip(wBP, activeUnit.blueprintId)) {
-                                    if (DrawItemOption(activeUnit, activeUnit.secondaryWeaponId, wId, wBP)) ApplyUnitVisuals(activeUnit);   // con acquisto degli oggetti ricercati
-                                    if (ImGui::IsItemHovered()) {
-                                        ImGui::SetTooltip("%s (Fazione: %s | Danno: %.0f | Colpi: %d / %d)\nTipo di danno: %s", wBP.displayName.c_str(), wBP.faction.c_str(),
-                                            wBP.base_damage, wBP.magazine_size, Ammo::StartingReserve(wBP, activeUnit.blueprintId), wBP.damage.Text().c_str());
-                                    }
-                                }
-                            }
-                            ImGui::EndCombo();
-                        }
-                        if (ImGui::IsItemHovered()) {
-                            ImGui::SetTooltip("%s", secName.c_str());
-                        }
-                        if (DrawLookCombo(activeUnit, 1)) ApplyUnitVisuals(activeUnit);
-
-                        const auto* meleeBP = BlueprintManager::Get().GetWeapon(activeUnit.meleeWeaponId);
-                        std::string meleeName = meleeBP ? ItemLabel(activeUnit.meleeWeaponId, meleeBP->displayName) : "[Nessuna / Disarmato]";
-                        const auto* unitForMelee = BlueprintManager::Get().GetUnit(activeUnit.blueprintId);
-                        const bool noMelee = unitForMelee && unitForMelee->no_melee;
-                        if (noMelee) {
-                            activeUnit.meleeWeaponId = "";
-                            ImGui::TextColored(ImVec4(0.7f, 0.7f, 0.7f, 1.0f), "Arma Melee: non utilizzabile da questa unita' (in mischia usa l'arma che ha addosso)");
-                        }
-
-                        if (!noMelee && ImGui::BeginCombo("Seleziona Arma Melee", meleeName.c_str())) {
-
-                            if (ImGui::Selectable("[Nessuna / Disarmato]", activeUnit.meleeWeaponId.empty() || activeUnit.meleeWeaponId == "none")) {
-                                activeUnit.meleeWeaponId = "";
-                                ApplyUnitVisuals(activeUnit);
-                            }
-
-                            for (const auto& [wId, wBP] : BlueprintManager::Get().GetWeapons()) {
-                                if ((wBP.slot_type == WeaponSlotType::Melee || wBP.is_melee) && BlueprintManager::Get().CanEquip(wBP, activeUnit.blueprintId)) {
-                                    if (DrawItemOption(activeUnit, activeUnit.meleeWeaponId, wId, wBP)) ApplyUnitVisuals(activeUnit);   // con acquisto degli oggetti ricercati
-                                    if (ImGui::IsItemHovered()) {
-                                        ImGui::SetTooltip("%s (Danno Base: %.0f | Tipo: %s)\nTipo di danno: %s", wBP.displayName.c_str(), wBP.base_damage, wBP.default_melee_type.c_str(), wBP.damage.Text().c_str());
-                                    }
-                                }
-                            }
-                            ImGui::EndCombo();
-                        }
-                        if (ImGui::IsItemHovered()) {
-                            ImGui::SetTooltip("%s", meleeName.c_str());
-                        }
-                        if (!noMelee && DrawLookCombo(activeUnit, 2)) ApplyUnitVisuals(activeUnit);
-                    }
-                }
-                else if (m_EquipSubTab == 1) {
-                    // Slot equipaggiamento 1-3 (in partita: tasti 4, 5, 6). Solo la dotazione permessa all'unita'.
-                    ImGui::TextColored(ImVec4(0.95f, 0.77f, 0.36f, 1.0f), "SLOT EQUIPAGGIAMENTO (tasti 4 - 5 - 6 in partita)");
-                    ImGui::Spacing();
-                    for (int slot = 0; slot < 3; ++slot) {
-                        const auto* eqBP = BlueprintManager::Get().GetWeapon(activeUnit.equipmentSlots[slot]);
-                        const std::string eqName = eqBP ? ItemLabel(activeUnit.equipmentSlots[slot], eqBP->displayName) : "[Vuoto]";
-                        const std::string label = "Slot " + std::to_string(slot + 1) + " (tasto " + std::to_string(slot + 4) + ")";
-                        if (ImGui::BeginCombo(label.c_str(), eqName.c_str())) {
-                            if (ImGui::Selectable("[Vuoto]", activeUnit.equipmentSlots[slot].empty())) {
-                                activeUnit.equipmentSlots[slot] = "";
-                                ApplyUnitVisuals(activeUnit);
-                            }
-                            for (const auto& [wId, wBP] : BlueprintManager::Get().GetWeapons()) {
-                                if (!wBP.is_equipment || !BlueprintManager::Get().CanEquip(wBP, activeUnit.blueprintId)) continue;
-                                if (DrawItemOption(activeUnit, activeUnit.equipmentSlots[slot], wId, wBP)) ApplyUnitVisuals(activeUnit);
-                                if (ImGui::IsItemHovered()) {
-                                    ImGui::SetTooltip("%s | Usi: %d | Portata: %.0f m | %.1f s per rifornimento", wBP.displayName.c_str(),
-                                        wBP.equipment_uses, wBP.equipment_range, wBP.equipment_use_time);
-                                }
-                            }
-                            ImGui::EndCombo();
-                        }
-                        if (DrawLookCombo(activeUnit, 3 + slot)) ApplyUnitVisuals(activeUnit);
-                    }
-                    ImGui::Spacing();
-                    if (Ui::PlainButton("Ripristina dotazione base", ImVec2(220, 28))) {
-                        activeUnit.ApplyDefaultLoadout();
-                        ApplyUnitVisuals(activeUnit);
-                    }
-                    ImGui::Spacing();
-                    ImGui::TextColored(ImVec4(0.6f, 0.6f, 0.6f, 1.0f), "Scatola di munizioni in mano: click sinistro rifornisce te,");
-                    ImGui::TextColored(ImVec4(0.6f, 0.6f, 0.6f, 1.0f), "click destro un compagno entro la portata.");
-                    ImGui::TextColored(ImVec4(0.6f, 0.6f, 0.6f, 1.0f), "Grugn: basta averlo in uno slot, ti segue da solo.");
-                }
-                // Esito dell'ultimo acquisto di un oggetto ricercato
-                if (m_ResearchMessageTimer > 0.0f && !m_ResearchMessage.empty()) {
-                    m_ResearchMessageTimer -= ImGui::GetIO().DeltaTime;
-                    ImGui::Spacing();
-                    ImGui::TextColored(ImVec4(0.50f, 0.74f, 0.44f, 1.0f), "%s", m_ResearchMessage.c_str());
-                }
-            }
-            else if (m_CustomizeMainTab == 2) {
-                const auto* unitBp = BlueprintManager::Get().GetUnit(activeUnit.blueprintId);
-                float maxWeight = unitBp ? unitBp->weight_capacity : 60.0f;
-                float currentWeight = activeUnit.CalculateTotalWeight();
-                int unitPoints = activeUnit.CalculateBattlePoints();
-
-                ImGui::TextColored(ImVec4(0.95f, 0.77f, 0.36f, 1.0f), "ISPEZIONE HITBOX E PIASTRE CORAZZATE");
-                ImGui::Text("Punti Unita': %d Pti  |  Carico: %.1f / %.1f kg", unitPoints, currentWeight, maxWeight);
-
-                float weightRatio = std::clamp(currentWeight / maxWeight, 0.0f, 1.0f);
-                ImVec4 weightColor = (weightRatio > 1.0f) ? ImVec4(0.90f, 0.30f, 0.17f, 1.0f) : ImVec4(0.42f, 0.31f, 0.13f, 1.0f);
-                ImGui::PushStyleColor(ImGuiCol_PlotHistogram, weightColor);
-                ImGui::ProgressBar(weightRatio, ImVec2(-1, 12), "");
-                ImGui::PopStyleColor();
-
-                if (currentWeight > maxWeight) {
-                    ImGui::TextColored(ImVec4(0.90f, 0.30f, 0.17f, 1.0f), "ATTENZIONE: Sovraccarico! L'unita' subira' penalita' di movimento.");
-                }
-
-                ImGui::Spacing(); ImGui::Separator(); ImGui::Spacing();
-
-                CollectLooks();
-                auto drawArmorSlotCombo = [&](const char* slotLabel, int slotIdx, std::string& currentId) {
-                    const auto* currentBp = BlueprintManager::Get().GetArmorPiece(currentId);
-
-                    ImGui::PushID(slotLabel);
-                    ImGui::TextColored(ImVec4(0.95f, 0.77f, 0.36f, 1.0f), "[%s]", slotLabel);
-
-                    std::string comboName = currentBp ? ItemLabel(currentId, currentBp->displayName) + " (" + std::to_string(currentBp->pointCost) + " Pti)" : "[Scoperto / Nessuna Protezione]";
-
-                    if (ImGui::BeginCombo("##combo", comboName.c_str())) {
-
-                        if (ImGui::Selectable("[Scoperto / Nessuna Protezione]", currentId.empty() || currentId == "none")) {
-                            currentId = "none";
-                            ApplyUnitVisuals(activeUnit);
-                        }
-
-                        for (const auto& [aId, aBp] : BlueprintManager::Get().GetArmorPieces()) {
-
-                            bool isCorrectLocation = (aBp.slot == slotIdx);
-                            bool isAllowedForThisUnit = BlueprintManager::Get().CanEquip(aBp, activeUnit.blueprintId);
-
-                            if (isCorrectLocation && isAllowedForThisUnit) {
-                                bool isSelected = (currentId == aId);
-                                std::string itemLabel = aBp.displayName + " | AR: " + std::to_string(aBp.armorRating) +
-                                    " | HP: " + std::to_string((int)aBp.maxDurability) +
-                                    " | " + std::to_string((int)aBp.pointCost) + " Pti";
-
-                                (void)isSelected; (void)itemLabel;
-                                // dotazione base, esemplari del magazzino e "+ Crea" dopo la ricerca (GameLayerItems.cpp)
-                                if (DrawSlotChoices(activeUnit, currentId, aId, aBp.displayName + " | AR " + std::to_string(aBp.armorRating), true)) ApplyUnitVisuals(activeUnit);
-                                if (ImGui::IsItemHovered()) {
-                                    ImGui::SetTooltip("%s\nPotere d'Arresto (AR): %d | Durabilita': %.0f HP | Peso: %.1f kg | Costo: %d Pti\nDifese: %s",
-                                        aBp.displayName.c_str(), aBp.armorRating, aBp.maxDurability, aBp.weight, aBp.pointCost, ResistText(aBp.resist).c_str());
-                                }
-
-                                if (isSelected) ImGui::SetItemDefaultFocus();
-                            }
-                        }
-                        ImGui::EndCombo();
-                    }
-
-                    if (ImGui::IsItemHovered()) {
-                        ImGui::SetTooltip("%s", comboName.c_str());
-                    }
-
-                    if (currentBp) {
-                        ImGui::TextColored(ImVec4(0.6f, 0.6f, 0.6f, 1.0f), "  Potere d'Arresto (AR): %d  |  Copertura: %.0f%%",
-                            currentBp->armorRating, currentBp->coverage * 100.0f);
-                        ImGui::TextColored(ImVec4(0.6f, 0.6f, 0.6f, 1.0f), "  Integrita' (HP): %.0f  |  Peso: %.1f kg",
-                            currentBp->maxDurability, currentBp->weight);
-                        ImGui::PushTextWrapPos(0.0f);
-                        ImGui::TextColored(ImVec4(0.6f, 0.6f, 0.6f, 1.0f), "  Difese: %s", ResistText(currentBp->resist).c_str());
-                        ImGui::PopTextWrapPos();
-                    }
-                    else if (slotIdx < 6) {
-                        ImGui::TextColored(ImVec4(0.90f, 0.30f, 0.17f, 1.0f), "  ! ATTENZIONE: Questo arto subira' danni letali completi !");
-                    }
-                    else ImGui::TextDisabled("  Vuoto: le statistiche del pezzo si sommano alla zona su cui sta.");
-                    if (DrawLookCombo(activeUnit, 6 + slotIdx)) ApplyUnitVisuals(activeUnit);
-                    ImGui::PopID();
-                    ImGui::Spacing();
-                };
-
-                ImGui::Columns(2, "ArmorMixColumns", false);
-
-                drawArmorSlotCombo(ArmorSlotLabel(kSlotHead), kSlotHead, activeUnit.armorHeadId);
-                drawArmorSlotCombo(ArmorSlotLabel(kSlotTorso), kSlotTorso, activeUnit.armorTorsoId);
-                drawArmorSlotCombo(ArmorSlotLabel(kSlotArmL), kSlotArmL, activeUnit.armorLeftArmId);
-
-                ImGui::NextColumn();
-
-                drawArmorSlotCombo(ArmorSlotLabel(kSlotArmR), kSlotArmR, activeUnit.armorRightArmId);
-                drawArmorSlotCombo(ArmorSlotLabel(kSlotLegL), kSlotLegL, activeUnit.armorLeftLegId);
-                drawArmorSlotCombo(ArmorSlotLabel(kSlotLegR), kSlotLegR, activeUnit.armorRightLegId);
-
-                ImGui::Columns(1);
-                // Pezzi in piu': tre decorazioni che non si sovrappongono (bacino, sopra lo zaino, testa), schiena e volto
-                ImGui::Spacing(); ImGui::Separator(); ImGui::Spacing();
-                ImGui::TextColored(ImVec4(0.95f, 0.77f, 0.36f, 1.0f), "DECORAZIONI, SCHIENA E VOLTO");
-                ImGui::Columns(2, "ArmorExtraColumns", false);
-                drawArmorSlotCombo(ArmorSlotLabel(kSlotWaist), kSlotWaist, *activeUnit.ArmorSlotRef(kSlotWaist));
-                drawArmorSlotCombo(ArmorSlotLabel(kSlotBackDeco), kSlotBackDeco, *activeUnit.ArmorSlotRef(kSlotBackDeco));
-                drawArmorSlotCombo(ArmorSlotLabel(kSlotHeadDeco), kSlotHeadDeco, *activeUnit.ArmorSlotRef(kSlotHeadDeco));
-                ImGui::NextColumn();
-                drawArmorSlotCombo(ArmorSlotLabel(kSlotBack), kSlotBack, *activeUnit.ArmorSlotRef(kSlotBack));
-                drawArmorSlotCombo(ArmorSlotLabel(kSlotFace), kSlotFace, *activeUnit.ArmorSlotRef(kSlotFace));
-                ImGui::Columns(1);
-                if (Ui::PlainButton("Ripristina armatura base", ImVec2(220, 26))) {
-                    activeUnit.ApplyDefaultArmor();
-                    ApplyUnitVisuals(activeUnit);
-                }
-                if (m_ResearchMessageTimer > 0.0f && !m_ResearchMessage.empty()) {
-                    m_ResearchMessageTimer -= ImGui::GetIO().DeltaTime;
-                    ImGui::SameLine();
-                    ImGui::TextColored(ImVec4(0.50f, 0.74f, 0.44f, 1.0f), "%s", m_ResearchMessage.c_str());
-                }
-            }
-
-            ImGui::EndChild();
-
-            ImGui::Separator(); ImGui::Spacing();
-            const float half = (panelW - 24.0f) * 0.5f;
-            ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(0.20f, 0.34f, 0.17f, 1.0f));
-            if (Ui::PlainButton("SALVA E CHIUDI", ImVec2(half, 44))) {
-                m_ShowCustomizeModal = false;
-                m_CustomizeHasBackup = false;
-                SaveProfileIfChanged();
-            }
-            ImGui::PopStyleColor();
-            ImGui::SameLine();
-            if (Ui::PlainButton("ANNULLA MODIFICHE", ImVec2(half, 44))) {
-                if (m_CustomizeHasBackup) { activeUnit = m_CustomizeBackup; ApplyUnitVisuals(activeUnit); }
-                m_ShowCustomizeModal = false;
-                m_CustomizeHasBackup = false;
-            }
-        }
-        ImGui::End();
-
-        // Barra dell'anteprima (in basso, sopra la scena)
-        if (m_ShowCustomizeModal) {
-            const float barW = 520.0f;
-            ImGui::SetNextWindowPos(ImVec2(panelW + (io.DisplaySize.x - panelW - barW) * 0.5f, io.DisplaySize.y - 70.0f), ImGuiCond_Always);
-            ImGui::SetNextWindowSize(ImVec2(barW, 56.0f), ImGuiCond_Always);
-            ImGui::SetNextWindowBgAlpha(0.7f);
-            ImGui::Begin("##AnteprimaBarra", nullptr, ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoMove);
-            static const char* anims[4] = { "Fermo", "Mira", "Cammina", "Corre" };
-            for (int i = 0; i < 4; ++i) {
-                if (i > 0) ImGui::SameLine();
-                if (ImGui::RadioButton(anims[i], m_CustomizePreviewAnim == i)) m_CustomizePreviewAnim = i;
-            }
-            ImGui::SameLine();
-            ImGui::Checkbox("Ruota", &m_CustomizeAutoRotate);
-            ImGui::SameLine();
-            if (Ui::PlainButton("Centra")) { m_CustomizeYaw = 200.0f; m_CustomizeZoom = 1.0f; }
-            ImGui::End();
-        }
-    }
+    // Schermata di personalizzazione: GameLayerCustomize.cpp
 
     void GameLayer::RenderMapEditorUI() {
         if (m_GameState != GameState::MapEditor) return;
@@ -9049,31 +8937,19 @@ namespace SunEngine {
 
         ImGui::Begin("MAP BUILDER (Solemnace Forge)", nullptr, ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_NoMove);
 
-        ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(0.42f, 0.22f, 0.08f, 1.0f));
-        if (Ui::PlainButton("+ CREA NUOVA MAPPA DA ZERO", ImVec2(-1, 35))) {
+        if (Ui::Button("+  CREA NUOVA MAPPA DA ZERO", ImVec2(-1.0f, 36.0f), Ui::Btn::Normal)) {
             CreateNewMap();
         }
-        ImGui::PopStyleColor();
 
         ImGui::Spacing(); ImGui::Separator(); ImGui::Spacing();
 
         ImGui::Text("Modalita' Manipolazione (Tasti Rapidi):");
-        if (m_GizmoMode == EditorGizmoMode::Translate) ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(0.95f, 0.77f, 0.36f, 1.0f));
-        else ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(0.2f, 0.2f, 0.2f, 1.0f));
-        if (Ui::PlainButton("[W] Sposta", ImVec2(110, 28))) m_GizmoMode = EditorGizmoMode::Translate;
-        ImGui::PopStyleColor();
-
+        // modalita' scelta = scheda accesa (come le schede in alto), non un pulsante d'oro
+        if (Ui::NavTab("[W] Sposta", 110.0f, 30.0f, m_GizmoMode == EditorGizmoMode::Translate)) m_GizmoMode = EditorGizmoMode::Translate;
         ImGui::SameLine();
-        if (m_GizmoMode == EditorGizmoMode::Rotate) ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(0.95f, 0.77f, 0.36f, 1.0f));
-        else ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(0.2f, 0.2f, 0.2f, 1.0f));
-        if (Ui::PlainButton("[E] Ruota", ImVec2(110, 28))) m_GizmoMode = EditorGizmoMode::Rotate;
-        ImGui::PopStyleColor();
-
+        if (Ui::NavTab("[E] Ruota", 110.0f, 30.0f, m_GizmoMode == EditorGizmoMode::Rotate)) m_GizmoMode = EditorGizmoMode::Rotate;
         ImGui::SameLine();
-        if (m_GizmoMode == EditorGizmoMode::Scale) ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(0.95f, 0.77f, 0.36f, 1.0f));
-        else ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(0.2f, 0.2f, 0.2f, 1.0f));
-        if (Ui::PlainButton("[R] Scala", ImVec2(110, 28))) m_GizmoMode = EditorGizmoMode::Scale;
-        ImGui::PopStyleColor();
+        if (Ui::NavTab("[R] Scala", 110.0f, 30.0f, m_GizmoMode == EditorGizmoMode::Scale)) m_GizmoMode = EditorGizmoMode::Scale;
 
         ImGui::Spacing(); ImGui::Separator(); ImGui::Spacing();
 
@@ -9188,6 +9064,12 @@ namespace SunEngine {
 
             if (st.type == "block") {
                 if (ImGui::DragFloat3("Scala (W,H,D)", glm::value_ptr(st.scale), 0.5f, 0.1f, 200.0f)) changed = true;
+                // regola del blocco: solido (non si attraversa, nessuno ci nasce dentro), scalabile (ci si sale; chi ci
+                // finisce dentro esce sopra), cavo (edificio con porte e tetto: si entra), attraversabile (solo da vedere)
+                static const char* kRules[] = { "dedotta (alto > 1,3 m: solido)", "solido", "scalabile", "cavo", "attraversabile" };
+                int cur = 0;
+                for (int k = 1; k < 5; ++k) if (st.behavior == kRules[k]) cur = k;
+                if (ImGui::Combo("Regola", &cur, kRules, 5)) st.behavior = cur == 0 ? std::string() : std::string(kRules[cur]);
             }
             else if (st.type == "building") {
                 if (ImGui::DragFloat("Larghezza", &st.width, 0.5f, 2.0f, 100.0f)) changed = true;
@@ -9200,31 +9082,25 @@ namespace SunEngine {
 
             if (changed) SyncEditorEntitiesWithScene();
 
-            ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(0.90f, 0.30f, 0.17f, 1.0f));
-            if (Ui::PlainButton("Elimina Oggetto", ImVec2(-1, 26))) {
+            if (Ui::Button("ELIMINA OGGETTO", ImVec2(-1.0f, 30.0f), Ui::Btn::Danger)) {
                 m_EditorMap.structures.erase(m_EditorMap.structures.begin() + m_SelectedStructureIdx);
                 m_SelectedStructureIdx = -1;
                 SyncEditorEntitiesWithScene();
             }
-            ImGui::PopStyleColor();
         }
 
         ImGui::Spacing(); ImGui::Separator(); ImGui::Spacing();
 
-        ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(0.20f, 0.34f, 0.17f, 1.0f));
-        if (Ui::PlainButton("SALVA E GIOCA IN-GAME", ImVec2(-1, 38))) {
+        if (Ui::Button("SALVA E GIOCA LA MAPPA", ImVec2(-1.0f, 40.0f), Ui::Btn::Primary)) {
             SaveMapToJSON();
             LoadMapIntoPreview();
         }
-        ImGui::PopStyleColor();
 
         ImGui::Spacing();
 
-        ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(0.42f, 0.31f, 0.13f, 1.0f));
-        if (Ui::PlainButton("ESPORTA PER CONDIVISIONE (External)", ImVec2(-1, 38))) {
+        if (Ui::Button("ESPORTA PER CONDIVIDERLA", ImVec2(-1.0f, 38.0f), Ui::Btn::Normal)) {
             ExportMapToExternal();
         }
-        ImGui::PopStyleColor();
 
         if (!m_LastExportPathStatus.empty()) {
             ImGui::TextWrapped("Esportato in:\n%s", m_LastExportPathStatus.c_str());
@@ -9257,7 +9133,7 @@ namespace SunEngine {
         ImDrawList* dl = ImGui::GetWindowDrawList();
         Ui::Backdrop(dl, ImVec2(0.0f, top), io.DisplaySize);
 
-        const float W = std::min(1120.0f, io.DisplaySize.x - 60.0f);
+        const float W = std::min(1320.0f, io.DisplaySize.x - 60.0f);
         const float x0 = std::floor((io.DisplaySize.x - W) * 0.5f);
         const float yTop = top + 18.0f;
         const float yFoot = io.DisplaySize.y - 64.0f - 50.0f;   // riga dei pulsanti INDIETRO / AVANTI, sopra la linguetta della squadra
@@ -9363,7 +9239,7 @@ namespace SunEngine {
             float y = yBody + Ui::FontTitle()->FontSize + 10.0f;
             if (squadMatch) {
                 const char* note = m_Party.IsLeader()
-                    ? "Sei il capo squadra: la modalita' che scegli vale per tutti i compagni."
+                    ? "Sei il capo del gruppo: la modalita' che scegli vale per tutti i compagni."
                     : "In squadra modalita', mappa e coda le sceglie il capo. Tu scegli solo le tue unita' al passo 2.";
                 text(dl, Ui::FontBody(), ImVec2(x0, y), Ui::Col::Phosphor, note, W);
                 y += textH(Ui::FontBody(), note, W) + 10.0f;
@@ -9383,7 +9259,16 @@ namespace SunEngine {
                 text(dl, Ui::FontTitle(), ImVec2(a.x + 24.0f, ty), Ui::Col::Bone, m.name, cw - 94.0f);
                 ty += textH(Ui::FontTitle(), m.name, cw - 94.0f) + 14.0f;
                 text(dl, Ui::FontRead(), ImVec2(a.x + 24.0f, ty), sel ? Ui::Col::Bone : Ui::Col::Ash, m.desc, cw - 48.0f);
-                if (sel) text(dl, Ui::FontSmall(), ImVec2(a.x + 24.0f, a.y + ch - 30.0f), Ui::Col::Gold, "SCELTA");
+                if (sel) text(dl, Ui::FontSmall(), ImVec2(a.x + 24.0f, a.y + ch - 30.0f), Ui::Col::Gold, "SCELTA  -  premi AVANTI in basso a destra");
+                else text(dl, Ui::FontSmall(), ImVec2(a.x + 24.0f, a.y + ch - 30.0f), Ui::Col::Ash, "clicca per sceglierla");
+                if (m.idx == 3 && !m_Profile.playedOnce) {   // chi non ha mai giocato: da dove cominciare
+                    const char* t = "CONSIGLIATA PER INIZIARE";
+                    ImFont* fs = Ui::FontSmall();
+                    const ImVec2 ts = fs->CalcTextSizeA(fs->FontSize, FLT_MAX, 0.0f, t);
+                    const ImVec2 ca(a.x + 24.0f, a.y + ch - 66.0f), cb(a.x + 44.0f + ts.x, a.y + ch - 42.0f);
+                    Ui::ChamferRect(dl, ca, cb, 5.0f, Ui::U32(Ui::Col::Verdigris, 0.18f), Ui::U32(Ui::Col::Verdigris), 1.0f);
+                    text(dl, fs, ImVec2(ca.x + 10.0f, ca.y + (cb.y - ca.y - ts.y) * 0.5f), Ui::Col::Verdigris, t);
+                }
             }
         }
 
@@ -9394,15 +9279,22 @@ namespace SunEngine {
         // ======================= 2. SQUADRA =======================
         else if (m_DeployStep == 1) {
             text(dl, Ui::FontTitle(), ImVec2(x0, yBody), Ui::Col::Bone, "SCEGLI LA SQUADRA");
-            const char* hint = "Clicca un'unita' per metterla in squadra o toglierla. Ogni unita' e' un rientro in partita: entra per prima la prima della lista.";
+            const char* hint = "Clicca un'unita' per metterla in squadra o toglierla. Ogni unita' e' un rientro in partita: entra per prima la prima "
+                               "dell'ordine, che cambi con le frecce a destra. Le squadre che usi spesso salvale a sinistra.";
             const float hy = yBody + Ui::FontTitle()->FontSize + 8.0f;
-            const float leftW = std::floor(W * 0.60f);
-            text(dl, Ui::FontBody(), ImVec2(x0, hy), Ui::Col::Ash, hint, leftW);
-            const float listY = hy + textH(Ui::FontBody(), hint, leftW) + 12.0f;
+            text(dl, Ui::FontBody(), ImVec2(x0, hy), Ui::Col::Ash, hint, W);
+            const float listY = hy + textH(Ui::FontBody(), hint, W) + 12.0f;
             const float listH = yFoot - 14.0f - listY;
+            const float colGap = 20.0f;
+            const float presetW = std::floor(W * 0.22f), sumW = std::floor(W * 0.28f);
+            const float leftW = W - presetW - sumW - colGap * 2.0f;   // elenco del garage, in mezzo
+            const float listX = x0 + presetW + colGap;
+
+            // --- squadre salvate, a sinistra ---
+            RenderSquadPresets(x0, listY, presetW, listH);
 
             // --- elenco del garage ---
-            ImGui::SetCursorScreenPos(ImVec2(x0, listY));
+            ImGui::SetCursorScreenPos(ImVec2(listX, listY));
             ImGui::PushStyleColor(ImGuiCol_ChildBg, ImVec4(0, 0, 0, 0));
             ImGui::BeginChild("##deployroster", ImVec2(leftW, listH), false);
             ImDrawList* ld = ImGui::GetWindowDrawList();
@@ -9471,12 +9363,13 @@ namespace SunEngine {
             ImGui::PopStyleColor();
 
             // --- riepilogo a destra ---
-            const float rx = x0 + leftW + 24.0f, rw = W - leftW - 24.0f;
+            const float rx = listX + leftW + colGap, rw = sumW;
             const ImVec2 ra(rx, listY), rb(rx + rw, yFoot - 14.0f);
             Ui::ChamferRect(dl, ra, rb, 14.0f, IM_COL32(14, 13, 15, 230), Ui::U32(Ui::Col::Brass, 0.7f), 1.0f);
             ImGui::SetCursorScreenPos(ImVec2(rx + 18.0f, listY + 14.0f));
-            ImGui::BeginGroup();
-            ImGui::PushTextWrapPos(rx + rw - 18.0f);
+            ImGui::PushStyleColor(ImGuiCol_ChildBg, ImVec4(0, 0, 0, 0));
+            ImGui::BeginChild("##squadsummary", ImVec2(rw - 24.0f, rb.y - listY - 24.0f), false);
+            ImGui::PushTextWrapPos(rw - 42.0f);
             Ui::Heading("LA TUA SQUADRA");
             char v1[32], v2[16];
             std::snprintf(v1, sizeof(v1), "%d / %d", squadPoints, MAX_SQUAD_POINTS);
@@ -9498,14 +9391,12 @@ namespace SunEngine {
                 ImGui::Spacing();
             }
             ImGui::TextColored(Ui::Col::Ash, "Ordine di ingresso:");
-            for (size_t k = 0; k < m_SelectedSquadIndices.size(); ++k) {
-                const int idx = m_SelectedSquadIndices[k];
-                if (idx < 0 || idx >= static_cast<int>(m_PlayerRoster.size())) continue;
-                ImGui::TextColored(k == 0 ? Ui::Col::Gold : Ui::Col::Bone, "%d.  %s", static_cast<int>(k) + 1, m_PlayerRoster[idx].customName.c_str());
-            }
+            RenderSquadOrder(rw - 42.0f);
+            RenderSquadAggregates(rw - 42.0f);
             if (!m_DeployMessage.empty()) { ImGui::Spacing(); ImGui::TextColored(Ui::Col::Rust, "%s", m_DeployMessage.c_str()); }
             ImGui::PopTextWrapPos();
-            ImGui::EndGroup();
+            ImGui::EndChild();
+            ImGui::PopStyleColor();
         }
 
         // ======================= 3. ALMANACCO E AVVIO (Incursione Profonda) =======================
@@ -9526,7 +9417,7 @@ namespace SunEngine {
                 float y = o.y + Ui::FontTitle()->FontSize + 12.0f;
                 const bool chooser = !squadMatch || m_Party.IsLeader();
                 if (!chooser) {
-                    text(d3, Ui::FontBody(), ImVec2(o.x, y), Ui::Col::Phosphor, "La mappa e la modalita' le sceglie il capo squadra: quando avvia, entri con lui con le unita' scelte al passo 2.", W);
+                    text(d3, Ui::FontBody(), ImVec2(o.x, y), Ui::Col::Phosphor, "La mappa e la modalita' le sceglie il capo del gruppo: quando avvia, entri con lui con le unita' scelte al passo 2.", W);
                     y += 40.0f;
                 }
                 const float gap = 18.0f, cw = (W - gap) * 0.5f, ch = 92.0f;
@@ -9551,12 +9442,12 @@ namespace SunEngine {
                 const float bw = std::min(520.0f, W);
                 ImGui::SetCursorScreenPos(ImVec2(o.x + (W - bw) * 0.5f, ImGui::GetCursorScreenPos().y));
                 if (squadMatch && m_Party.Playing()) {   // partita gia' in corso (anche per il capo): si entra in quella
-                    if (Ui::Button("ENTRA IN PARTITA CON LA SQUADRA", ImVec2(bw, 62.0f), Ui::Btn::Primary)) NetJoinRunningMatch();
+                    if (Ui::Button("ENTRA IN PARTITA COL GRUPPO", ImVec2(bw, 62.0f), Ui::Btn::Primary)) NetJoinRunningMatch();
                 }
                 else if (squadMatch && !m_Party.IsLeader()) {
-                    Ui::Button("LA AVVIA IL CAPO SQUADRA", ImVec2(bw, 62.0f), Ui::Btn::Normal, false);
+                    Ui::Button("LA AVVIA IL CAPO DEL GRUPPO", ImVec2(bw, 62.0f), Ui::Btn::Normal, false);
                 }
-                else if (Ui::Button(squadMatch ? "AVVIA PER TUTTA LA SQUADRA" : "AVVIA LA PARTITA", ImVec2(bw, 62.0f), Ui::Btn::Primary, !m_SelectedSquadIndices.empty())) {
+                else if (Ui::Button(squadMatch ? "AVVIA PER TUTTO IL GRUPPO" : "AVVIA LA PARTITA", ImVec2(bw, 62.0f), Ui::Btn::Primary, !m_SelectedSquadIndices.empty())) {
                     if (squadMatch) NetLeaderStartMatch();
                     else StartDeployment(0);
                 }
@@ -9624,6 +9515,7 @@ namespace SunEngine {
                 const int n = static_cast<int>(m_CurrentMapData.playerSpawnPoints.size());
                 const int k = std::max(0, spawnSlot);
                 playerTrans.Position = m_CurrentMapData.playerSpawnPoints[k % n] + glm::vec3(1.6f * static_cast<float>(k / n), 0.0f, 0.0f);
+                if (!CollisionLegacy()) playerTrans.Position = MovementSystem::FindSafeSpot(m_Scene, playerTrans.Position, 0.4f, 1.8f);   // mai dentro un muro
                 m_PhysicsSystem.SetBodyPosition(m_Scene, m_PlayerEntity, playerTrans.Position);
             }
         }
@@ -9676,7 +9568,7 @@ namespace SunEngine {
 
             ImGui::Spacing(); ImGui::Separator(); ImGui::Spacing();
 
-            if (Ui::PlainButton("Torna al Menu Principale (Garage)", ImVec2(-1, 50))) {
+            if (Ui::Button("TORNA AL MENU", ImVec2(-1.0f, 50.0f), Ui::Btn::Primary)) {
                 m_GameState = GameState::MainMenu;
                 m_PlayerDeathHandled = false;
                 g_HungryActive = false;
@@ -9728,6 +9620,7 @@ namespace SunEngine {
                             if (!m_CurrentMapData.playerSpawnPoints.empty()) {
                                 int randomSpawnIdx = Random::RangeInt(0, static_cast<int>(m_CurrentMapData.playerSpawnPoints.size()) - 1);
                                 playerTrans.Position = m_CurrentMapData.playerSpawnPoints[randomSpawnIdx];
+                                if (!CollisionLegacy()) playerTrans.Position = MovementSystem::FindSafeSpot(m_Scene, playerTrans.Position, 0.4f, 1.8f);   // mai dentro un muro
                                 m_PhysicsSystem.SetBodyPosition(m_Scene, m_PlayerEntity, playerTrans.Position);
                             }
                         }
@@ -9849,6 +9742,15 @@ namespace SunEngine {
             ImGui::SliderFloat("Nitidezza", &q.sharpen, 0.0f, 1.5f, "%.2f");
             ImGui::EndDisabled();
             ImGui::SliderFloat("Ombre di contatto", &q.contactShadows, 0.0f, 1.0f, "%.2f");
+            ImGui::BeginDisabled(!q.taa);
+            ImGui::Checkbox("Riflessi a schermo (SSR)", &q.ssr);
+            ImGui::EndDisabled();
+            hint("Metalli, armature lisce e superfici bagnate riflettono davvero cio' che hanno intorno (soldati, muri, fuoco), non solo il cielo. Servono l'antialiasing temporale.");
+            {
+                static const char* kTone[] = { "ACES (contrastata)", "AgX (fotografica)" };
+                ImGui::Combo("Resa dei colori", &q.tonemapper, kTone, 2);
+                hint("AgX: le luci forti sbiancano come in una foto e i bianchi tengono il dettaglio. ACES: colori piu' saturi e contrastati.");
+            }
             hint("Piccole ombre del sole calcolate sullo schermo: pieghe dei vestiti, viso sotto l'elmetto, fessure fra le assi.");
             if (ImGui::Checkbox("Occlusione ambientale (SSAO)", &ssao)) r.SetSSAOEnabled(ssao);
             hint("Angoli, pieghe e punti di contatto piu' scuri: gli oggetti 'poggiano' davvero sul terreno.");
@@ -9874,8 +9776,10 @@ namespace SunEngine {
             ImGui::BeginDisabled(!q.sunShadows);
             ImGui::Checkbox("Ombre dei personaggi", &q.characterShadows);
             hint("Corpi, vestiti, armature e grugn proiettano l'ombra che segue l'animazione.");
-            const char* filters[] = { "Netto", "Morbido", "Molto morbido" };
-            ImGui::Combo("Bordo delle ombre", &q.shadowFilter, filters, 3);
+            const char* filters[] = { "Netto", "Morbido", "Molto morbido", "Realistico" };
+            ImGui::Combo("Bordo delle ombre", &q.shadowFilter, filters, 4);
+            hint("Realistico: l'ombra e' netta dove l'oggetto tocca il terreno e si sfuma allontanandosi, come sotto un sole velato.");
+            if (q.shadowFilter == 3) ImGui::SliderFloat("Grandezza del sole (gradi)", &q.sunSize, 0.3f, 4.0f, "%.1f");
             {
                 const char* res[] = { "1024 (veloce)", "2048", "4096 (nitide)" };
                 int ri = q.shadowResolution <= 1024 ? 0 : (q.shadowResolution <= 2048 ? 1 : 2);
@@ -9990,10 +9894,29 @@ namespace SunEngine {
                         ImGui::TextDisabled("Ogni effetto si regola nella scheda GRAFICA.");
                     }
 
-                    ImGui::Spacing(); ImGui::Separator(); ImGui::Spacing();
-
-                    if (Ui::PlainButton("Applica Video", ImVec2(140, 35))) {
+                    ImGui::Spacing();
+                    if (Ui::Button("APPLICA RISOLUZIONE E SCHERMO", ImVec2(320.0f, 42.0f), Ui::Btn::Primary)) {
                         ApplyDisplaySettings(g_Resolutions[m_SelectedResolutionIdx].width, g_Resolutions[m_SelectedResolutionIdx].height, m_IsFullscreen);
+                    }
+
+                    // Interfaccia: segue da sola la risoluzione; qui si aggiunge o toglie qualcosa sopra
+                    ImGui::Spacing(); ImGui::Spacing();
+                    Ui::Heading("INTERFACCIA E CARATTERI");
+                    {
+                        static float pending = -1.0f;   // si applica al rilascio: mentre trascini l'interfaccia non ti scappa da sotto
+                        if (pending < 0.0f) pending = m_Profile.uiScale;
+                        const float autoPct = Ui::AutoScale(io.DisplaySize.x * Ui::Scale(), io.DisplaySize.y * Ui::Scale()) * 100.0f;
+                        ImGui::PushTextWrapPos(0.0f);
+                        ImGui::TextColored(Ui::Col::Ash, "Menu, HUD e caratteri crescono e calano da soli con la risoluzione (adesso %.0f%%). "
+                                                         "Qui li ingrandisci o rimpicciolisci ancora.", autoPct);
+                        ImGui::PopTextWrapPos();
+                        float pct = pending * 100.0f;
+                        ImGui::SetNextItemWidth(320.0f);
+                        if (ImGui::SliderFloat("##uiscale", &pct, 70.0f, 140.0f, "Grandezza %.0f%%")) pending = std::round(pct / 5.0f) * 0.05f;
+                        if (ImGui::IsItemDeactivatedAfterEdit()) m_Profile.uiScale = pending;
+                        ImGui::SameLine();
+                        if (Ui::Button("100%", ImVec2(80.0f, 0.0f), Ui::Btn::Ghost)) { pending = 1.0f; m_Profile.uiScale = 1.0f; }
+                        if (!ImGui::IsAnyItemActive()) pending = m_Profile.uiScale;
                     }
                     ImGui::EndTabItem();
                 }
@@ -10112,9 +10035,17 @@ namespace SunEngine {
                 ImGui::EndTabBar();
             }
 
-            ImGui::SetCursorPosY(310.0f);
+            ImGui::SetCursorPosY(std::max(ImGui::GetCursorPosY() + 8.0f, ImGui::GetWindowHeight() - 62.0f));
             ImGui::Separator(); ImGui::Spacing();
-            if (Ui::PlainButton("Chiudi Menu", ImVec2(-1, 32))) {
+            const float hw = (ImGui::GetContentRegionAvail().x - ImGui::GetStyle().ItemSpacing.x) * 0.5f;
+            if (Ui::Button("GUIDA RAPIDA E COMANDI", ImVec2(hw, 36.0f), Ui::Btn::Normal)) {
+                m_ShowWelcome = m_GameState == GameState::MainMenu;   // la guida si apre nel menu
+                m_ShowOptionsMenu = false;
+                ImGui::CloseCurrentPopup();
+            }
+            Ui::Tip("Come si gioca, i comandi e cosa vogliono dire i colori dei pulsanti.");
+            ImGui::SameLine();
+            if (Ui::Button("CHIUDI", ImVec2(hw, 36.0f), Ui::Btn::Ghost)) {
                 m_ShowOptionsMenu = false;
                 ImGui::CloseCurrentPopup();
             }
@@ -10147,7 +10078,7 @@ namespace SunEngine {
         if (squad) {
             const char* note = nullptr;
             if (m_Party.Playing()) note = "La squadra e' gia' in partita.";
-            else if (!m_Party.IsLeader()) note = "La coda la sceglie il capo squadra: entri in partita con lui, con le unita' scelte (quelle che stanno nel "
+            else if (!m_Party.IsLeader()) note = "La coda la sceglie il capo del gruppo: entri in partita con lui, con le unita' scelte (quelle che stanno nel "
                                                  "cap della coda). Nei 20 secondi prima dell'inizio puoi passare all'altra squadra con [T].";
             else note = "Avvii per tutta la squadra: i compagni prendono il posto di altrettanti bot dalla tua parte. Nei 20 secondi prima "
                         "dell'inizio ognuno puo' passare all'altra squadra con [T] (al posto di un bot): cosi' si prova il PvP.";
@@ -10155,7 +10086,7 @@ namespace SunEngine {
             y += fB->CalcTextSizeA(fB->FontSize, FLT_MAX, W, note).y + 10.0f;
             if (m_Party.Playing()) {
                 ImGui::SetCursorScreenPos(ImVec2(o.x, y));
-                if (Ui::Button("ENTRA IN PARTITA CON LA SQUADRA", ImVec2(420.0f, 56.0f), Ui::Btn::Primary)) NetJoinRunningMatch();
+                if (Ui::Button("ENTRA IN PARTITA COL GRUPPO", ImVec2(420.0f, 56.0f), Ui::Btn::Primary)) NetJoinRunningMatch();
                 return;
             }
             canStart = m_Party.IsLeader();
@@ -10170,7 +10101,8 @@ namespace SunEngine {
         int okCount = 0;
         for (int i = 0; i < 3; ++i) {
             const auto& tier = kVsBotTiers[i];
-            const bool ok = VsBotEligible(pts, n, tier) && capProblem.empty();
+            const bool debt = i > 0 && m_Profile.energy < 0;   // in debito: solo la CODA I
+            const bool ok = VsBotEligible(pts, n, tier) && capProblem.empty() && !debt;
             okCount += ok ? 1 : 0;
             const ImVec2 a(o.x + i * (cw + gap), y), b(a.x + cw, a.y + ch);
             const ImVec4 acc = ok ? Ui::Col::Verdigris : Ui::Col::Steel;
@@ -10194,11 +10126,16 @@ namespace SunEngine {
             if (pts > tier.minExclusive) dl->AddRectFilled(ImVec2(a.x + 24.0f, ty), ImVec2(a.x + 24.0f + barW * f, ty + 6.0f), Ui::U32(pts <= tier.cap ? Ui::Col::Verdigris : Ui::Col::Ember, alpha));
             ty += 16.0f;
             if (ok) std::snprintf(line, sizeof(line), "La tua squadra: %d / %d punti", pts, tier.cap);
+            else if (debt) std::snprintf(line, sizeof(line), "In debito di energia (%lld): gioca la CODA I per rientrare", static_cast<long long>(m_Profile.energy));
             else if (n < 1) std::snprintf(line, sizeof(line), "Serve almeno un'unita' in squadra");
             else if (!capProblem.empty()) std::snprintf(line, sizeof(line), "Troppe unita' dello stesso tipo");
             else if (pts > tier.cap) std::snprintf(line, sizeof(line), "Squadra troppo forte: %d punti, massimo %d", pts, tier.cap);
             else std::snprintf(line, sizeof(line), "Squadra troppo debole: servono piu' di %d punti (ne hai %d)", tier.minExclusive, pts);
             dl->AddText(fB, fB->FontSize, ImVec2(a.x + 24.0f, ty), Ui::U32(ok ? Ui::Col::Bone : Ui::Col::Ember, ok ? 1.0f : 0.85f), line, nullptr, cw - 48.0f);
+            if (ok) {   // il conto peggiore: tutta la squadra a terra
+                std::snprintf(line, sizeof(line), "Riparazioni se cadono tutti: %lld energia", static_cast<long long>(SquadServiceMax()));
+                dl->AddText(fB, fB->FontSize, ImVec2(a.x + 24.0f, ty + fB->FontSize + 6.0f), Ui::U32(Ui::Col::Ash), line, nullptr, cw - 48.0f);
+            }
             if (ok) {
                 ImGui::SetCursorScreenPos(ImVec2(a.x + 24.0f, b.y - 24.0f - 52.0f));
                 char id[48]; std::snprintf(id, sizeof(id), "%s###queue%d", canStart ? (squad ? "AVVIA PER LA SQUADRA" : "ENTRA IN CODA") : "LA SCEGLIE IL CAPO", i);
@@ -10363,8 +10300,11 @@ namespace SunEngine {
 
         SwapPlayerUnit(m_Scene, e, unit.blueprintId);   // statistiche, salute, scheletro, collider, colore
 
-        // Piedi a terra: il collider avvolge lo scheletro, che puo' scendere sotto l'origine
-        if (const auto* col = reg.try_get<ColliderComponent>(e)) t.Position.y = spawnPos.y - (col->localCenterOffset.y - col->halfExtents.y);
+        // Piedi a terra: il collider avvolge lo scheletro, che puo' scendere sotto l'origine. Prima il punto sicuro: fuori
+        // dai muri (regole dei blocchi), con i piedi sul terreno vero
+        const glm::vec3 safe = CollisionLegacy() ? spawnPos : MovementSystem::FindSafeSpot(m_Scene, spawnPos, 0.45f, 1.8f);
+        t.Position.x = safe.x; t.Position.z = safe.z;
+        if (const auto* col = reg.try_get<ColliderComponent>(e)) t.Position.y = safe.y - (col->localCenterOffset.y - col->halfExtents.y);
         reg.emplace<RigidBodyComponent>(e, glm::vec3(0.0f), 0.0f, false);
 
         auto& color = reg.get_or_emplace<ColorComponent>(e);
@@ -10441,6 +10381,10 @@ namespace SunEngine {
             return false;
         }
         if (tierIdx < 0 || tierIdx > 2 || m_SelectedSquadIndices.empty()) return false;
+        if (tierIdx > 0 && m_Profile.energy < 0) {   // in debito: si torna a farmare nella CODA I
+            m_VsBotMessage = "Sei in debito di energia: finche' non torna positiva puoi entrare solo nella CODA I.";
+            return false;
+        }
         const VsBotQueueTier& tier = kVsBotTiers[tierIdx];
         const int squadPoints = CalculateSquadPoints();
         const int squadSize = static_cast<int>(m_SelectedSquadIndices.size());
@@ -10465,6 +10409,7 @@ namespace SunEngine {
                 while (a <= list.size()) { size_t b = list.find(',', a); if (b == std::string::npos) b = list.size(); const std::string pre = list.substr(a, b - a); if (!pre.empty() && id.rfind(pre, 0) == 0) ok = true; a = b + 1; }
                 if (!ok) continue;
             }
+            if (bp.debug_unit) continue;   // personaggi di prova (la Sfera): mai nelle squadre dell'IA
             const ResearchNode* rn = m_ResearchTree.FindNodeByUnit(id);
             if (!rn || rn->premium) continue;   // le unita' d'elite (Konrad) e i personaggi delle storie (Kragh, Gorvakh) non le usano i bot
             if (m_ResearchTree.IsHiddenUnit(id)) continue;   // oltre il grado mostrato nell'albero: la storia non c'e' ancora arrivata
@@ -10511,6 +10456,7 @@ namespace SunEngine {
             for (size_t i : order) AddBotExtras(p.squad[i].unit, budget);
             for (auto& s : p.squad) s.points = s.unit.CalculateBattlePoints();
             std::shuffle(p.squad.begin(), p.squad.end(), rng);
+            VsBotAssignAggregates(p, false);   // Sciame: i capi si prendono i loro aggregati
             players.push_back(p);
         };
         for (int i = humansIn; i < kVsBotTeamSize; ++i) makeAi(0);
@@ -10579,6 +10525,7 @@ namespace SunEngine {
         auto view = m_Scene.GetRegistry().view<ColliderComponent>(entt::exclude<PlayerTag>);
         for (auto e : view) { m_PhysicsSystem.DestroyJoltBody(m_Scene, e); m_Scene.DestroyEntity(e); }
         m_VsBotUnits.clear();
+        m_VsBotRemoteAggr.clear();
         if (m_VsBotMap.empty()) m_VsBotMap = VsBotPickMap();
         if (!ReloadMap(m_VsBotMap)) SUN_CORE_WARN("Vs Bot: mappa {0} caricata senza navmesh, i bot non potranno muoversi", m_VsBotMap);
         m_VsBotSpawns[0] = m_CurrentMapData.playerSpawnPoints;
@@ -10614,9 +10561,12 @@ namespace SunEngine {
         m_VsBotDeadTime = 0.0f;
         m_VsBotSpectate = 0;
         ClearPlayerDeathState();
-        ApplyUnitVisuals(my.squad[0].unit);
-        my.squad[0].state = VsBotSlotState::InField;
-        my.active = 0;
+        VsBotAssignAggregates(my, true);   // in rete i bot degli aggregati li muove l'host, per tutti
+        int first = 0;   // il primo che non e' aggregato di qualcuno (gli aggregati entrano col capo)
+        for (int i = 0; i < static_cast<int>(my.squad.size()); ++i) if (my.squad[i].leader < 0) { first = i; break; }
+        ApplyUnitVisuals(my.squad[first].unit);
+        my.squad[first].state = VsBotSlotState::InField;
+        my.active = first;
         m_VsBotPlayers = std::move(players);
         {   // armi di tutte le squadre: si caricano adesso, nel riscaldamento, non a meta' partita
             std::vector<std::string> ids;
@@ -10631,6 +10581,9 @@ namespace SunEngine {
         reg.emplace_or_replace<TeamComponent>(m_PlayerEntity, TeamComponent{ m_VsBotMyTeam });
         VsBotPlaceMe(false);
         if (auto* hp = reg.try_get<HealthComponent>(m_PlayerEntity)) hp->currentHealth = hp->maxHealth;
+        if (const int mi = VsBotMeIndex(); mi >= 0) VsBotSpawnAggregates(m_VsBotPlayers[mi], m_VsBotPlayers[mi].active, m_PlayerEntity);
+        UpkeepReset();
+        if (const int mi = VsBotMeIndex(); mi >= 0 && m_VsBotPlayers[mi].active >= 0) UpkeepBeginLife(m_VsBotPlayers[mi].squad[m_VsBotPlayers[mi].active].unit);
 
         // I giocatori IA non scendono ancora in campo: entrano negli ultimi 3 secondi del riscaldamento (UpdateVsBot),
         // cosi' fino ad allora un compagno che arriva in ritardo puo' prendere il posto di uno di loro
@@ -10669,6 +10622,7 @@ namespace SunEngine {
         }
         if (auto* pt = reg.try_get<TransformComponent>(m_PlayerEntity)) {
             pt->Position = VsBotSpawnPoint(team, idx, respawn);
+            if (!CollisionLegacy()) pt->Position = MovementSystem::FindSafeSpot(m_Scene, pt->Position, 0.4f, 1.8f);   // fuori dai muri della base
             pt->AimYaw = m_VsBotYaw[team]; pt->Rotation.y = m_VsBotYaw[team]; pt->AimPitch = 0.0f;
             m_PhysicsSystem.SetBodyPosition(m_Scene, m_PlayerEntity, pt->Position);
         }
@@ -10696,6 +10650,7 @@ namespace SunEngine {
         if (b < 0) { m_PartyToasts.push_back({ "Nell'altra squadra non c'e' un bot da sostituire", 3.0f }); return; }
         auto& bot = m_VsBotPlayers[b];
         auto& reg = m_Scene.GetRegistry();
+        VsBotClearAggregatesInField(bot);   // anche i suoi aggregati
         if (bot.active >= 0 && bot.active < static_cast<int>(bot.squad.size())) {   // la sua unita' in campo rientra dall'altra base
             auto& s = bot.squad[bot.active];
             if (reg.valid(s.entity)) {
@@ -10718,16 +10673,42 @@ namespace SunEngine {
     // Host: un compagno arrivato dopo l'avvio entra nel Vs Bot prendendo il posto di un bot che non e' ancora sceso in
     // campo (fino agli ultimi 3 secondi del riscaldamento). Prima la squadra del capo, poi l'altra.
     bool GameLayer::VsBotAdmitHuman(std::uint64_t owner, const std::string& name) {
-        if (!m_VsBotActive || m_VsBotResult != 0 || m_VsBotWarmup <= kVsBotBotsEnterAt) return false;
+        if (!m_VsBotActive || m_VsBotResult != 0) return false;
         for (const auto& p : m_VsBotPlayers) if (p.human && p.owner == owner) return true;   // c'e' gia'
+        // prima la squadra dei compagni (quella con piu' giocatori veri; a pari, la 0): si gioca insieme, poi col [T]
+        // nel riscaldamento si puo' passare dall'altra parte
+        int humans[2] = { 0, 0 };
+        for (const auto& p : m_VsBotPlayers) if (p.human) ++humans[p.team == 1 ? 1 : 0];
+        const int order[2] = { humans[1] > humans[0] ? 1 : 0, humans[1] > humans[0] ? 0 : 1 };
         int pick = -1;
-        for (int team = 0; team < 2 && pick < 0; ++team)
+        for (int k = 0; k < 2 && pick < 0; ++k)   // bot non ancora in campo
             for (int i = static_cast<int>(m_VsBotPlayers.size()) - 1; i >= 0; --i) {
                 const auto& p = m_VsBotPlayers[i];
-                if (!p.human && (p.team == 1 ? 1 : 0) == team && p.active < 0) { pick = i; break; }
+                if (!p.human && (p.team == 1 ? 1 : 0) == order[k] && p.active < 0) { pick = i; break; }
+            }
+        // partita gia' iniziata (o tutti i bot gia' in campo): si prende il posto di un bot, che lascia il campo
+        for (int k = 0; k < 2 && pick < 0; ++k)
+            for (int i = static_cast<int>(m_VsBotPlayers.size()) - 1; i >= 0; --i) {
+                const auto& p = m_VsBotPlayers[i];
+                if (!p.human && (p.team == 1 ? 1 : 0) == order[k]) { pick = i; break; }
             }
         if (pick < 0) return false;
         auto& p = m_VsBotPlayers[pick];
+        VsBotClearAggregatesInField(p);   // i suoi aggregati lasciano il campo con lui
+        if (p.active >= 0 && p.active < static_cast<int>(p.squad.size())) {
+            auto& reg = m_Scene.GetRegistry();
+            const entt::entity e = p.squad[p.active].entity;
+            if (reg.valid(e) && !reg.all_of<CorpseComponent>(e)) {
+                NetDespawnEnemy(e);   // sparisce anche dagli altri computer
+                if (const auto* br = reg.try_get<BotBrainComponent>(e); br && br->weaponEntity != entt::null && reg.valid(br->weaponEntity)) {
+                    m_PhysicsSystem.DestroyJoltBody(m_Scene, br->weaponEntity);
+                    m_Scene.DestroyEntity(br->weaponEntity);
+                }
+                m_VsBotUnits.erase(e);
+                m_PhysicsSystem.DestroyJoltBody(m_Scene, e);
+                m_Scene.DestroyEntity(e);
+            }
+        }
         SUN_CORE_INFO("Vs Bot: {0} entra al posto di {1}", name, p.name);
         p.human = true; p.local = false; p.owner = owner; p.name = name;
         p.squad.clear(); p.active = -1; p.respawnTimer = 0.0f;   // la sua squadra arriva da lui (NM_Squad)
@@ -10804,6 +10785,7 @@ namespace SunEngine {
         const bool auth = NetIsAuthority();
         if (m_VsBotWarmup > 0.0f) m_VsBotWarmup = std::max(0.0f, m_VsBotWarmup - deltaTime);
         else m_VsBotTime += deltaTime;
+        UpdateVsBotRules(deltaTime);   // raggi X dopo 60 s senza scontri, al massimo 10 s nella propria base
         auto& reg = m_Scene.GetRegistry();
         // la mia squadra e' cambiata (passaggio all'altra parte durante il riscaldamento): si rientra dall'altra base
         const int me = VsBotMeIndex();
@@ -10811,16 +10793,29 @@ namespace SunEngine {
             m_VsBotMyTeam = m_VsBotPlayers[me].team == 1 ? 1 : 0;
             reg.emplace_or_replace<TeamComponent>(m_PlayerEntity, TeamComponent{ m_VsBotMyTeam });
             const auto* hp = reg.try_get<HealthComponent>(m_PlayerEntity);
-            if (hp && hp->currentHealth > 0.0f && !reg.all_of<CorpseComponent>(m_PlayerEntity)) VsBotPlaceMe(true);
+            if (hp && hp->currentHealth > 0.0f && !reg.all_of<CorpseComponent>(m_PlayerEntity)) {
+                VsBotPlaceMe(true);
+                VsBotClearAggregatesInField(m_VsBotPlayers[me]);   // i miei aggregati rientrano con me dall'altra base
+                VsBotSpawnAggregates(m_VsBotPlayers[me], m_VsBotPlayers[me].active, m_PlayerEntity);
+            }
             m_PartyToasts.push_back({ m_VsBotMyTeam == 0 ? "Ora giochi con la squadra della base nord" : "Ora giochi con la squadra della base sud", 4.0f });
         }
         for (auto& p : m_VsBotPlayers) {
-            if (p.human && !p.local) continue;   // gli altri giocatori veri: lo stato lo mandano loro
+            if (p.human && !p.local && auth && m_Net.active) {   // host: chi esce lascia la squadra all'IA
+                const bool here = m_Net.remotes.find(p.owner) != m_Net.remotes.end();
+                if (here) p.seen = true;
+                else if (p.seen && m_VsBotWarmup <= 0.0f) VsBotDepartedToAi(p);
+            }
+            if (p.human && !p.local) {   // gli altri giocatori veri: lo stato lo mandano loro; i loro aggregati li muovo io (host)
+                if (auth) VsBotUpdateRemoteAggregates(p);
+                continue;
+            }
             if (!p.human && !auth) continue;     // i bot li muove chi li simula (l'host)
+            VsBotTrackField(p);                  // aggregati in campo caduti
             if (p.active >= 0 && p.active < static_cast<int>(p.squad.size())) {
                 auto& s = p.squad[p.active];
                 bool dead;
-                if (p.local) {
+                if (p.local && !m_VsBotAway) {
                     const auto* hp = reg.try_get<HealthComponent>(m_PlayerEntity);
                     dead = !hp || hp->currentHealth <= 0.0f;
                 }
@@ -10830,12 +10825,25 @@ namespace SunEngine {
                 }
                 if (dead) {
                     if (p.local && !m_Story.active) MarkSpecialFallen(s.rosterIdx);   // personaggio speciale: si ricostruisce
-                    m_SwarmNodeOfPlayer[static_cast<int>(&p - m_VsBotPlayers.data())] = SwarmNodeOf(p.local ? m_PlayerEntity : s.entity);   // Sciame: rinasce dal nodo
+                    if (p.local && !m_VsBotAway) {   // mantenimento: colpi di questa vita; esemplari addosso: -34% di condizione
+                        UpkeepEndLife();
+                        FlushItemWear();
+                        ApplyDeathToItems(s.rosterIdx, DeathRule::Wear);
+                    }
+                    m_SwarmNodeOfPlayer[static_cast<int>(&p - m_VsBotPlayers.data())] = SwarmNodeOf(p.local && !m_VsBotAway ? m_PlayerEntity : s.entity);   // Sciame: rinasce dal nodo
                     m_VsBotUnits.erase(s.entity);
                     s.state = VsBotSlotState::Fallen;
                     s.entity = entt::null;
+                    const int fallen = p.active;
                     p.active = -1;
-                    p.respawnTimer = p.local ? kVsBotHumanRespawn : kVsBotAiRespawn;
+                    p.respawnTimer = p.human ? kVsBotHumanRespawn : kVsBotAiRespawn;
+                    VsBotReleaseAggregates(p, fallen);   // capo caduto: gli aggregati restano, sciolti
+                    if (!p.human) {   // IA: prende subito il controllo di un suo aggregato ancora in vita
+                        for (int k = 0; k < static_cast<int>(p.squad.size()); ++k)
+                            if (p.squad[k].leader == fallen && p.squad[k].state == VsBotSlotState::InField && reg.valid(p.squad[k].entity)) {
+                                p.active = k; p.respawnTimer = 0.0f; break;
+                            }
+                    }
                 }
                 continue;
             }
@@ -10845,12 +10853,12 @@ namespace SunEngine {
             // IA: entra (o rientra) con un'unita' fra quelle in riserva: la prima volta la prima della sua squadra,
             // ai rientri una a caso (l'avversario non sa cosa arriva)
             std::vector<int> reserve;
-            for (int i = 0; i < static_cast<int>(p.squad.size()); ++i) if (p.squad[i].state == VsBotSlotState::Reserve) reserve.push_back(i);
+            for (int i = 0; i < static_cast<int>(p.squad.size()); ++i) if (p.squad[i].state == VsBotSlotState::Reserve && !VsBotSlotWaitsLeader(p, i)) reserve.push_back(i);
             if (reserve.empty()) continue;
-            if (static_cast<int>(reserve.size()) == static_cast<int>(p.squad.size())) {   // primo ingresso: dal suo posto nella base
+            if (p.CountState(VsBotSlotState::Reserve) == static_cast<int>(p.squad.size())) {   // primo ingresso: dal suo posto nella base
                 int idx = 0;
                 for (const auto& q : m_VsBotPlayers) { if (&q == &p) break; if ((q.team == 1 ? 1 : 0) == (p.team == 1 ? 1 : 0)) ++idx; }
-                VsBotSpawnAi(p, 0, VsBotSpawnPoint(p.team, idx, false));
+                VsBotSpawnAi(p, reserve[0], VsBotSpawnPoint(p.team, idx, false));
                 m_PhysicsSystem.RefreshBodies(m_Scene);
                 continue;
             }
@@ -10899,6 +10907,8 @@ namespace SunEngine {
         SettleBattleItems(result == 2);
         if (NetIsAuthority() && VsBotIsPvp() && m_VsBotWinner >= 0) NetSendBattleLoot(m_VsBotWinner);
         ApplyMatchXp(outcome, label);
+        ApplyVsBotUpkeep();   // riparazioni, munizioni e dotazione
+        if (m_Net.active && NetIsAuthority()) NetSendVsResults();   // a chi era uscito: il risultato della sua squadra
         m_VsBotReward = static_cast<int>(m_MatchEnergy);
         m_IsPaused = true;   // la simulazione si ferma sotto la schermata dei risultati
         if (GLFWwindow* window = glfwGetCurrentContext()) glfwSetInputMode(window, GLFW_CURSOR, GLFW_CURSOR_NORMAL);
@@ -10906,6 +10916,8 @@ namespace SunEngine {
     }
 
     void GameLayer::LeaveVsBotMatch() {
+        if (m_VsBotActive && m_VsBotResult == 0) ApplyVsBotUpkeep();   // abbandono: il conto si paga (salvo partita lasciata in corso: lo fa il risultato)
+        m_VsBotAway = false;
         auto& reg = m_Scene.GetRegistry();
         std::vector<entt::entity> toDestroy;
         auto view = reg.view<HealthComponent>(entt::exclude<PlayerTag>);
@@ -10956,6 +10968,7 @@ namespace SunEngine {
         s.entity = e;
         s.state = VsBotSlotState::InField;
         p.active = slot;
+        VsBotSpawnAggregates(p, slot, e);
     }
 
     // Rientri: il giocatore sceglie un'unita' in riserva della sua squadra e riparte dal punto di schieramento.
@@ -10964,19 +10977,36 @@ namespace SunEngine {
         if (meIdx < 0) return;
         auto& me = m_VsBotPlayers[meIdx];
         if (slot < 0 || slot >= static_cast<int>(me.squad.size()) || me.squad[slot].state != VsBotSlotState::Reserve || me.respawnTimer > 0.0f) return;
+        if (VsBotSlotWaitsLeader(me, slot)) return;   // aggregato: entra col suo capo
+        VsBotEnterHuman(slot);
+    }
+
+    void GameLayer::VsBotEnterHuman(int slot, const glm::vec3* at, float yaw, float hpFrac) {
+        const int meIdx = VsBotMeIndex();
+        if (meIdx < 0) return;
+        auto& me = m_VsBotPlayers[meIdx];
+        if (slot < 0 || slot >= static_cast<int>(me.squad.size()) || me.squad[slot].state != VsBotSlotState::Reserve) return;
         auto& s = me.squad[slot];
         auto& reg = m_Scene.GetRegistry();
 
         ClearPlayerDeathState();   // via ragdoll e CorpseComponent
         ApplyUnitVisuals(s.unit);  // statistiche, armatura, armi, munizioni piene, vesti
         reg.emplace_or_replace<TeamComponent>(m_PlayerEntity, TeamComponent{ m_VsBotMyTeam });
-        VsBotPlaceMe(true);
-        if (auto nit = m_SwarmNodeOfPlayer.find(meIdx); nit != m_SwarmNodeOfPlayer.end())   // Sciame: rientra vicino al suo nodo
+        if (at) {   // presa di controllo di un aggregato: dove stava lui
             if (auto* pt = reg.try_get<TransformComponent>(m_PlayerEntity)) {
-                const glm::vec3 p = SwarmRespawnPoint(nit->second, s.unit.blueprintId, pt->Position);
-                if (p != pt->Position) { pt->Position = p; m_PhysicsSystem.SetBodyPosition(m_Scene, m_PlayerEntity, p); }
+                pt->Position = *at; pt->AimYaw = yaw; pt->Rotation.y = yaw; pt->AimPitch = 0.0f;
+                m_PhysicsSystem.SetBodyPosition(m_Scene, m_PlayerEntity, *at);
             }
-        if (auto* hp = reg.try_get<HealthComponent>(m_PlayerEntity)) hp->currentHealth = hp->maxHealth;
+        }
+        else {
+            VsBotPlaceMe(true);
+            if (auto nit = m_SwarmNodeOfPlayer.find(meIdx); nit != m_SwarmNodeOfPlayer.end())   // Sciame: rientra vicino al suo nodo
+                if (auto* pt = reg.try_get<TransformComponent>(m_PlayerEntity)) {
+                    const glm::vec3 p = SwarmRespawnPoint(nit->second, s.unit.blueprintId, pt->Position);
+                    if (p != pt->Position) { pt->Position = p; m_PhysicsSystem.SetBodyPosition(m_Scene, m_PlayerEntity, p); }
+                }
+        }
+        if (auto* hp = reg.try_get<HealthComponent>(m_PlayerEntity)) hp->currentHealth = std::max(1.0f, hp->maxHealth * std::clamp(hpFrac, 0.0f, 1.0f));
         if (auto* melee = reg.try_get<MeleeStateComponent>(m_PlayerEntity)) {
             melee->currentPhase = MeleePhase::None; melee->currentAttack = MeleeAttackType::None;
             melee->currentAttackNode = ""; melee->stateTimer = 0.0f; melee->bufferedInput = "";
@@ -10992,6 +11022,8 @@ namespace SunEngine {
         if (m_CurrentSquadMemberIdx >= 0) { m_ActiveSquad[m_CurrentSquadMemberIdx].isAlive = true; m_ActiveSquad[m_CurrentSquadMemberIdx].currentHealth = 100.0f; }
         m_PlayerDeathHandled = false;
         m_VsBotDeadTime = 0.0f;
+        VsBotSpawnAggregates(me, slot, m_PlayerEntity);   // i suoi aggregati in riserva entrano con lui
+        UpkeepBeginLife(s.unit);
         if (GLFWwindow* window = glfwGetCurrentContext()) glfwSetInputMode(window, GLFW_CURSOR, GLFW_CURSOR_DISABLED);
     }
 
@@ -11002,7 +11034,9 @@ namespace SunEngine {
         m_EquipmentSystem.Update(m_Scene, deltaTime, &m_BlockModels);
         UpdateSummons(deltaTime);
         m_ExplosiveSystem.Update(m_Scene, deltaTime);
+            m_FieldGear.Update(m_Scene, deltaTime);
         m_TurretSystem.Update(m_Scene, m_WeaponSystem, m_PhysicsSystem, m_PlayerEntity, false, deltaTime);
+        UpdateDebugUnits();
         m_PhysicsSystem.Update(m_Scene, deltaTime);
         CorpseSystem::Update(m_Scene, m_PhysicsSystem, deltaTime, MaxCorpses());
         UpdateHitFeedback(deltaTime);
@@ -11011,6 +11045,8 @@ namespace SunEngine {
         m_MoraleSystem.Update(m_Scene, deltaTime);
         if (m_VsBotWarmup <= 0.0f) m_BotAI.Update(m_Scene, m_NavQuery, deltaTime);   // nel riscaldamento i bot aspettano
         m_MeleeCombat.Update(m_Scene, deltaTime);
+        m_MovementSystem.GroundCharacters(m_Scene, m_PhysicsSystem, deltaTime,   // piedi a terra e fuori dai muri (regole dei blocchi)
+            [this](entt::entity e) { return m_Scene.GetRegistry().all_of<TrainingDummyComponent>(e); });
         m_GrugnSystem.Update(m_Scene, m_NavQuery, deltaTime, m_GrugnSkeleton ? &*m_GrugnSkeleton : nullptr);
         UpdateGrugnVisuals();
         UpdateSwarm(deltaTime);
@@ -11135,6 +11171,11 @@ namespace SunEngine {
             const bool naturalWeapon = !model && heldBp && glm::length(heldBp->weapon_scale) < 1e-4f;
             if (naturalWeapon) wt.Scale = glm::vec3(0.0f);
             if (PlaceBotWeaponOnHand(e, wt, model)) continue;
+            if (const auto* ub = reg.try_get<UnitBlueprintId>(e); ub && IsSphereUnit(ub->id) && model && PlaceBotWeaponOnSphere(e, wt, model, heldBp)) {
+                TransformComponent probe = wt; probe.Scale = glm::vec3(1.0f);
+                PublishMuzzle(e, probe, model);   // colpo dalla bocca della canna
+                continue;
+            }
             if (naturalWeapon) continue;
             if (model) {
                 const glm::vec3 grip = model->hasGripRight ? model->gripRight : glm::vec3(0.0f);
@@ -11163,18 +11204,37 @@ namespace SunEngine {
         }
 
         ImGuiIO& io = ImGui::GetIO();
-        ImGui::SetNextWindowPos(ImVec2(io.DisplaySize.x * 0.5f, 12.0f), ImGuiCond_Always, ImVec2(0.5f, 0.0f));
-        ImGui::Begin("VsBotHUD", nullptr, ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoMove |
-            ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_NoInputs);
-        const int left = std::max(0, static_cast<int>(m_VsBotTimeLimit - m_VsBotTime));
-        ImGui::TextColored(ImVec4(0.95f, 0.77f, 0.36f, 1.0f), "%s", kVsBotTiers[std::clamp(m_VsBotTier, 0, 2)].name);
-        ImGui::SameLine(); ImGui::TextColored(ImVec4(0.36f, 0.80f, 0.74f, 1.0f), "  ALLEATI: %d unita' rimaste", allyLeft);
-        ImGui::SameLine(); ImGui::TextColored(ImVec4(0.90f, 0.30f, 0.17f, 1.0f), "  AVVERSARI: %d abbattute", enemyFallen);
-        ImGui::SameLine(); ImGui::Text("   %02d:%02d", left / 60, left % 60);
-        ImGui::SameLine(); ImGui::TextDisabled("   [TAB] squadre");
-        ImGui::End();
+        {   // striscia in alto al centro: alleati | tempo | avversari, coda sopra, [TAB] sotto
+            ImDrawList* fg = ImGui::GetForegroundDrawList();
+            const int left = std::max(0, static_cast<int>(m_VsBotTimeLimit - m_VsBotTime));
+            ImFont* fb = Ui::FontBig(); ImFont* fs = Ui::FontSmall(); ImFont* fst = Ui::FontStrong();
+            const float cx = io.DisplaySize.x * 0.5f, top = 14.0f, sideW = 210.0f, midW = 150.0f, h = 62.0f;
+            const ImVec2 a(cx - midW * 0.5f - sideW, top), b(cx + midW * 0.5f + sideW, top + h);
+            fg->AddRectFilledMultiColor(a, b, IM_COL32(6, 6, 8, 170), IM_COL32(6, 6, 8, 170), IM_COL32(6, 6, 8, 215), IM_COL32(6, 6, 8, 215));
+            Ui::ChamferRect(fg, a, b, 10.0f, 0, Ui::U32(Ui::Col::Brass, 0.6f), 1.0f);
+            auto centerText = [&](ImFont* f, float x, float y, ImU32 col, const char* t) {
+                const ImVec2 ts = f->CalcTextSizeA(f->FontSize, FLT_MAX, 0.0f, t);
+                fg->AddText(f, f->FontSize, ImVec2(x - ts.x * 0.5f + 1.0f, y + 1.0f), IM_COL32(0, 0, 0, 200), t);
+                fg->AddText(f, f->FontSize, ImVec2(x - ts.x * 0.5f, y), col, t);
+            };
+            char t[32];
+            std::snprintf(t, sizeof(t), "%02d:%02d", left / 60, left % 60);
+            centerText(fb, cx, top + (h - fb->FontSize) * 0.5f - 2.0f, left <= 60 ? Ui::U32(Ui::Col::Ember) : Ui::U32(Ui::Col::Bone), t);
+            const float lx = a.x + sideW * 0.5f, rx = b.x - sideW * 0.5f;
+            fg->AddRectFilled(ImVec2(a.x + 1.0f, a.y + 10.0f), ImVec2(a.x + 4.0f, b.y - 10.0f), Ui::U32(Ui::Col::Phosphor));
+            fg->AddRectFilled(ImVec2(b.x - 4.0f, a.y + 10.0f), ImVec2(b.x - 1.0f, b.y - 10.0f), Ui::U32(Ui::Col::Ember));
+            std::snprintf(t, sizeof(t), "%d", allyLeft);
+            centerText(fst, lx, top + 8.0f, Ui::U32(Ui::Col::Phosphor), t);
+            centerText(fs, lx, top + 12.0f + fst->FontSize, Ui::U32(Ui::Col::Ash), "ALLEATI IN CAMPO");
+            std::snprintf(t, sizeof(t), "%d", enemyFallen);
+            centerText(fst, rx, top + 8.0f, Ui::U32(Ui::Col::Ember), t);
+            centerText(fs, rx, top + 12.0f + fst->FontSize, Ui::U32(Ui::Col::Ash), "AVVERSARI ABBATTUTI");
+            centerText(fs, cx, b.y + 6.0f, Ui::U32(Ui::Col::Gold, 0.9f), kVsBotTiers[std::clamp(m_VsBotTier, 0, 2)].name);
+            centerText(fs, cx, b.y + 8.0f + fs->FontSize, Ui::U32(Ui::Col::Ash, 0.85f), "[TAB] squadre");
+        }
 
         RenderVsBotZones();
+        RenderVsBotRules();
         // Riscaldamento: conto alla rovescia grande e cambio di squadra
         if (m_VsBotWarmup > 0.0f) {
             ImDrawList* fg = ImGui::GetForegroundDrawList();
@@ -11209,7 +11269,7 @@ namespace SunEngine {
             if (!ally && !HasLineOfSight(m_Scene, camPos, anchor - glm::vec3(0.0f, 0.5f, 0.0f), m_PlayerEntity)) continue;
             const glm::vec4 clip = vp * glm::vec4(anchor, 1.0f);
             if (clip.w <= 0.05f) continue;
-            const glm::vec2 sp = WorldToScreen(anchor, vp, m_WindowWidth, m_WindowHeight);
+            const glm::vec2 sp = WorldToScreen(anchor, vp, ImGui::GetIO().DisplaySize.x, ImGui::GetIO().DisplaySize.y);
             const auto& brain = bots.get<BotBrainComponent>(e);
             const ImU32 col = ally ? IM_COL32(110, 210, 255, 255) : IM_COL32(255, 95, 80, 255);
             const ImVec2 ts = ImGui::CalcTextSize(brain.displayName.c_str());
@@ -11268,9 +11328,31 @@ namespace SunEngine {
         ImGui::SetNextWindowPos(ImVec2(24.0f, io.DisplaySize.y * 0.5f), ImGuiCond_Always, ImVec2(0.0f, 0.5f));
         ImGui::SetNextWindowSize(ImVec2(420, 0));
         ImGui::Begin("UNITA' CADUTA", nullptr, ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoCollapse);
-        int chosen = -1;
+        int chosen = -1, takeOver = -1;
         const int meIdx = VsBotMeIndex();
         const VsBotPlayer* me = meIdx >= 0 ? &m_VsBotPlayers[meIdx] : nullptr;
+        // Aggregati ancora in vita: se ne puo' prendere il controllo subito, senza aspettare i rinforzi
+        if (me) {
+            auto& reg = m_Scene.GetRegistry();
+            bool header = false;
+            for (int i = 0; i < static_cast<int>(me->squad.size()); ++i) {
+                const auto& s = me->squad[i];
+                if (s.state != VsBotSlotState::InField || i == me->active || !reg.valid(s.entity)) continue;
+                const auto* hp = reg.try_get<HealthComponent>(s.entity);
+                if (!hp || hp->currentHealth <= 0.0f || reg.all_of<CorpseComponent>(s.entity)) continue;
+                if (!header) {
+                    ImGui::TextColored(ImVec4(0.86f, 0.70f, 0.30f, 1.0f), "Prendi il controllo di un aggregato in vita:");
+                    ImGui::Separator(); ImGui::Spacing();
+                    header = true;
+                }
+                const auto* bp = BlueprintManager::Get().GetUnit(s.unit.blueprintId);
+                char label[192];
+                std::snprintf(label, sizeof(label), "%s  (%s)  vita %.0f%%##presa%d", s.unit.customName.c_str(), bp ? bp->displayName.c_str() : "?",
+                    hp->maxHealth > 0.0f ? 100.0f * hp->currentHealth / hp->maxHealth : 100.0f, i);
+                if (Ui::Button(label, ImVec2(-1, 38), Ui::Btn::Primary)) takeOver = i;
+            }
+            if (header) { ImGui::Spacing(); ImGui::Spacing(); }
+        }
         if (me && me->CountState(VsBotSlotState::Reserve) > 0) {
             if (me->respawnTimer > 0.0f) ImGui::TextColored(ImVec4(0.88f, 0.52f, 0.24f, 1.0f), "Rinforzi pronti tra %.0f s", std::ceil(me->respawnTimer));
             else ImGui::TextColored(ImVec4(0.50f, 0.74f, 0.44f, 1.0f), "Scegli l'unita' con cui rientrare:");
@@ -11281,9 +11363,12 @@ namespace SunEngine {
                 const auto* bp = BlueprintManager::Get().GetUnit(s.unit.blueprintId);
                 const ImVec2 cur = ImGui::GetCursorScreenPos();
                 char label[192];
+                const bool waits = VsBotSlotWaitsLeader(*me, i);
+                std::string note = s.state == VsBotSlotState::Fallen ? "  - CADUTO" : (s.state == VsBotSlotState::InField ? "  - IN CAMPO" : "");
+                if (waits) note = "  - entra con " + me->squad[s.leader].unit.customName;
                 std::snprintf(label, sizeof(label), "        %s  (%s)  %d pti%s##rientro%d", s.unit.customName.c_str(),
-                    bp ? bp->displayName.c_str() : "?", s.points, s.state == VsBotSlotState::Fallen ? "  - CADUTO" : "", i);
-                ImGui::BeginDisabled(s.state != VsBotSlotState::Reserve || me->respawnTimer > 0.0f);
+                    bp ? bp->displayName.c_str() : "?", s.points, note.c_str(), i);
+                ImGui::BeginDisabled(s.state != VsBotSlotState::Reserve || me->respawnTimer > 0.0f || waits);
                 if (Ui::PlainButton(label, ImVec2(-1, 40))) chosen = i;
                 ImGui::EndDisabled();
                 DrawVsBotUnitIcon(dl, ImVec2(cur.x + 22.0f, cur.y + 20.0f), 12.0f, s.unit, s.state);
@@ -11300,10 +11385,11 @@ namespace SunEngine {
         if (Ui::PlainButton("Alleato successivo >", ImVec2(196, 28))) ++m_VsBotSpectate;
         ImGui::TextDisabled("Tieni premuto TAB per vedere le squadre");
         ImGui::Spacing();
-        const bool leave = Ui::PlainButton("Abbandona la partita", ImVec2(-1, 32));
+        const bool leave = Ui::Button("ABBANDONA LA PARTITA", ImVec2(-1.0f, 34.0f), Ui::Btn::Danger);
         ImGui::End();
-        if (chosen >= 0) VsBotRespawnHuman(chosen);
-        else if (leave) { if (m_VsBotResult == 0) SettleBattleItems(true); LeaveVsBotMatch(); }
+        if (takeOver >= 0) VsBotTakeOver(takeOver);
+        else if (chosen >= 0) VsBotRespawnHuman(chosen);
+        else if (leave) VsBotAbandon();
     }
 
     // TAB: nomi dei giocatori. Alleati: tutta la squadra con le icone (in campo / riserva / caduta) e i punti
@@ -11400,7 +11486,7 @@ namespace SunEngine {
         ImGui::Spacing();
         RenderBattleLoot();
         ImGui::Spacing();
-        const bool back = Ui::PlainButton("Torna al garage", ImVec2(-1, 44));
+        const bool back = Ui::Button("TORNA AL MENU", ImVec2(-1.0f, 46.0f), Ui::Btn::Primary);
         ImGui::End();
         if (back) LeaveVsBotMatch();
     }

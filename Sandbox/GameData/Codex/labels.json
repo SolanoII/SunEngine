@@ -448,6 +448,34 @@
   "morale_start_bonus": [
    "Morale di partenza",
    ""
+  ],
+  "grenade_effect": [
+   "Effetto a terra",
+   ""
+  ],
+  "effect_radius": [
+   "Raggio dell'effetto",
+   "m"
+  ],
+  "effect_dps": [
+   "Danno al secondo nell'effetto",
+   ""
+  ],
+  "roll": [
+   "Rotola",
+   ""
+  ],
+  "immobilize_time": [
+   "Blocca sul posto",
+   "s"
+  ],
+  "slow_mult": [
+   "Velocità di chi ci passa",
+   "×"
+  ],
+  "heal_per_second": [
+   "Cura al secondo",
+   ""
   ]
  },
  "groups": {
@@ -552,7 +580,14 @@
      "barricade_size",
      "wielder_speed_bonus",
      "move_speed_bonus",
-     "ammo_capacity_bonus"
+     "ammo_capacity_bonus",
+     "grenade_effect",
+     "effect_radius",
+     "effect_dps",
+     "roll",
+     "immobilize_time",
+     "slow_mult",
+     "heal_per_second"
     ]
    ]
   ],
@@ -669,7 +704,14 @@
    "demolition_bomb": "carica da demolizione",
    "slit_wall": "muro con feritoia",
    "medkit": "medikit",
-   "mines": "mine"
+   "mines": "mine",
+   "smoke": "granata fumogena",
+   "sandbags": "sacchi di sabbia",
+   "flare": "pistola da segnalazione",
+   "food_pack": "turibolo / viveri",
+   "war_horn": "corno da guerra",
+   "repair_kit": "cassetta degli attrezzi",
+   "barbed_wire": "filo spinato"
   },
   "ai_role": {
    "ranged": "tiratore",
@@ -720,6 +762,11 @@
    "candidate": "candidato",
    "vanguard": "Vanguard Armor",
    "ogre": "ogre"
+  },
+  "grenade_effect": {
+   "smoke": "nube di fumo",
+   "fire": "olio che brucia",
+   "flare": "razzo illuminante"
   }
  },
  "percent": [

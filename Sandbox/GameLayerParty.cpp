@@ -7,6 +7,9 @@
 #include <cstdio>
 #include <cctype>
 #include <cstring>
+#include <cstdlib>
+#include <GLFW/glfw3.h>
+#include "Engine/Core/Logger/Log.h"
 
 namespace SunEngine {
 
@@ -152,23 +155,12 @@ namespace SunEngine {
         const Net::PartyState state = m_Party.GetState();
         const auto& members = m_Party.Members();
 
-        // Chiuso: solo una linguetta in basso al centro
-        if (!m_PartyPanelOpen) {
-            ImGui::SetNextWindowPos(ImVec2(io.DisplaySize.x * 0.5f, io.DisplaySize.y - 14.0f), ImGuiCond_Always, ImVec2(0.5f, 1.0f));
-            ImGui::Begin("##SquadraChiusa", nullptr, ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoBackground);
-            char label[64];
-            if (state == Net::PartyState::InParty) std::snprintf(label, sizeof(label), "SQUADRA  %d / %d", static_cast<int>(members.size()), m_Party.MaxMembers());
-            else if (state == Net::PartyState::Joining) std::snprintf(label, sizeof(label), "SQUADRA  collegamento...");
-            else std::snprintf(label, sizeof(label), "SQUADRA");
-            if (Ui::Button(label, ImVec2(240.0f, 36.0f), state == Net::PartyState::InParty ? Ui::Btn::Primary : Ui::Btn::Normal)) m_PartyPanelOpen = true;
-            ImGui::End();
-            return;
-        }
-
-        ImGui::SetNextWindowPos(ImVec2(io.DisplaySize.x * 0.5f, io.DisplaySize.y - 14.0f), ImGuiCond_Always, ImVec2(0.5f, 1.0f));
-        ImGui::SetNextWindowSize(ImVec2(std::min(620.0f, io.DisplaySize.x - 780.0f < 480.0f ? 480.0f : io.DisplaySize.x - 780.0f), 0.0f));
+        // Chiuso: il pulsante GRUPPO sta nella barra in alto (RenderTopNavBar). Aperto: pannello sotto la barra, a destra.
+        if (!m_PartyPanelOpen) return;
+        ImGui::SetNextWindowPos(ImVec2(io.DisplaySize.x - 14.0f, 68.0f), ImGuiCond_Always, ImVec2(1.0f, 0.0f));
+        ImGui::SetNextWindowSize(ImVec2(std::min(560.0f, io.DisplaySize.x - 40.0f), 0.0f));
         bool open = true;
-        ImGui::Begin("SQUADRA", &open, ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoResize | ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_NoSavedSettings);
+        ImGui::Begin("GRUPPO - GIOCA CON GLI AMICI", &open, ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoResize | ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_NoSavedSettings);
         if (!open) m_PartyPanelOpen = false;
         const float fullW = ImGui::GetContentRegionAvail().x;
 
@@ -190,14 +182,14 @@ namespace SunEngine {
             ImGui::SameLine(0.0f, 16.0f);
             if (Ui::PlainButton("ELENCO SERVER")) { m_CurrentTab = MenuTab::Servers; m_Party.RefreshServerList(); }
             ImGui::Spacing();
-            Ui::Heading("CREA UNA SQUADRA");
+            Ui::Heading("CREA UN GRUPPO");
             for (int i = 0; i < 3; ++i) {
                 const Net::Privacy p = static_cast<Net::Privacy>(i);
                 if (ImGui::RadioButton(PrivacyLabel(p), m_PartyNewPrivacy == i)) m_PartyNewPrivacy = i;
                 if (i < 2) ImGui::SameLine(0.0f, 18.0f);
             }
             ImGui::TextColored(Ui::Col::Ash, "%s", PrivacyHelp(static_cast<Net::Privacy>(m_PartyNewPrivacy)));
-            if (Ui::Button("CREA SQUADRA", ImVec2(220.0f, 36.0f), Ui::Btn::Primary)) m_Party.Create(static_cast<Net::Privacy>(m_PartyNewPrivacy), 5);
+            if (Ui::Button("CREA IL GRUPPO", ImVec2(220.0f, 36.0f), Ui::Btn::Primary)) m_Party.Create(static_cast<Net::Privacy>(m_PartyNewPrivacy), 5);
 
             ImGui::Spacing();
             Ui::Heading("ENTRA COL CODICE");
@@ -219,7 +211,7 @@ namespace SunEngine {
             ImGui::Spacing();
             char head[64]; std::snprintf(head, sizeof(head), "SQUADRE IN RETE   %d", static_cast<int>(lobbies.size()));
             Ui::Heading(head);
-            if (lobbies.empty()) ImGui::TextColored(Ui::Col::Ash, "Nessuna squadra aperta o chiusa visibile nella tua rete.");
+            if (lobbies.empty()) ImGui::TextColored(Ui::Col::Ash, "Nessun gruppo aperto o chiuso visibile nella tua rete.");
             for (const auto& lb : lobbies) {
                 ImGui::PushID(static_cast<int>(lb.leaderId & 0x7FFFFFFF));
                 ImGui::AlignTextToFramePadding();
@@ -252,7 +244,7 @@ namespace SunEngine {
         {   // codice a 6 cifre, grande, col pulsante per copiarlo
             ImFont* ft = Ui::FontTitle();
             const std::string shown = code.size() == 6 ? code.substr(0, 3) + " " + code.substr(3) : code;
-            ImGui::TextColored(Ui::Col::Ash, "CODICE DELLA SQUADRA");
+            ImGui::TextColored(Ui::Col::Ash, "CODICE DEL GRUPPO");
             const ImVec2 p = ImGui::GetCursorScreenPos();
             const ImVec2 ts = ft->CalcTextSizeA(ft->FontSize * 1.15f, FLT_MAX, 0.0f, shown.c_str());
             ImGui::GetWindowDrawList()->AddText(ft, ft->FontSize * 1.15f, p, Ui::U32(Ui::Col::Gold), shown.c_str());
@@ -314,7 +306,7 @@ namespace SunEngine {
             if (leader && !mb.self) {
                 ImGui::SameLine(fullW - 22.0f);
                 if (ImGui::SmallButton("X")) m_Party.Kick(mb.id);
-                if (ImGui::IsItemHovered()) ImGui::SetTooltip("Espelli dalla squadra");
+                if (ImGui::IsItemHovered()) ImGui::SetTooltip("Espelli dal gruppo");
             }
             ImGui::PopID();
         }
@@ -349,8 +341,8 @@ namespace SunEngine {
             if (!order.empty()) { ImGui::TextColored(Ui::Col::Ash, "Se cade subentra, in ordine:"); ImGui::SameLine(); ImGui::TextColored(Ui::Col::Bone, "%s", order.c_str()); }
             ImGui::PushTextWrapPos(ImGui::GetCursorPosX() + fullW);
             ImGui::TextColored(Ui::Col::Ash, "L'host muove i nemici: e' chi ha la connessione migliore fra quelli in partita, e se esce o cade "
-                               "subentra il successivo. Ognuno porta la sua squadra e i suoi rientri. La partita la avvia il capo "
-                               "dalla schermata SCHIERAMENTO (Sandbox o VS BOT).");
+                               "subentra il successivo. Ognuno porta la sua squadra e i suoi rientri. La partita la avvia il capo del gruppo "
+                               "col pulsante GIOCA (Sandbox o VS BOT).");
             ImGui::PopTextWrapPos();
             if (m_Party.Playing()) {
                 if (!m_Net.active && Ui::Button("ENTRA IN PARTITA", ImVec2(200.0f, 34.0f), Ui::Btn::Primary)) NetJoinRunningMatch();
@@ -360,14 +352,14 @@ namespace SunEngine {
                 }
             }
             else if (leader && members.size() > 1) {
-                if (Ui::Button("VAI ALLO SCHIERAMENTO", ImVec2(220.0f, 34.0f), Ui::Btn::Primary)) { m_CurrentTab = MenuTab::Deployment; m_PartyPanelOpen = false; }
+                if (Ui::Button("GIOCA", ImVec2(220.0f, 34.0f), Ui::Btn::Primary)) { m_CurrentTab = MenuTab::Deployment; m_PartyPanelOpen = false; }
             }
         }
 
         ImGui::Spacing();
         if (Ui::Button(selfReady ? "NON PRONTO" : "PRONTO", ImVec2(160.0f, 36.0f), selfReady ? Ui::Btn::Normal : Ui::Btn::Primary)) m_Party.SetReady(!selfReady);
         ImGui::SameLine();
-        if (Ui::Button("LASCIA LA SQUADRA", ImVec2(200.0f, 36.0f), Ui::Btn::Danger)) m_Party.Leave();
+        if (Ui::Button("LASCIA IL GRUPPO", ImVec2(200.0f, 36.0f), Ui::Btn::Danger)) m_Party.Leave();
         ImGui::End();
     }
 }
@@ -443,7 +435,7 @@ namespace SunEngine {
                 const bool can = state == Net::PartyState::Idle && !full;
                 if (Ui::Button(lb.privacy == Net::Privacy::Closed ? "CHIEDI" : "ENTRA", ImVec2(104.0f, 26.0f), Ui::Btn::Primary, can)) m_Party.Join(lb);
                 if (!can && ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled))
-                    ImGui::SetTooltip(full ? "Lobby al completo" : "Esci prima dalla tua lobby o squadra");
+                    ImGui::SetTooltip(full ? "Lobby al completo" : "Esci prima dalla tua lobby o dal tuo gruppo");
                 ImGui::PopID();
             }
             ImGui::EndTable();
@@ -494,7 +486,7 @@ namespace SunEngine {
             ImGui::SameLine(0.0f, 20.0f);
             ImGui::TextColored(Ui::Col::Ash, "Host"); ImGui::SameLine(); ImGui::TextColored(Ui::Col::Phosphor, "%s%s", hostName.c_str(), m_Party.IsHost() ? " (tu)" : "");
             ImGui::Spacing();
-            if (Ui::Button("APRI IL PANNELLO SQUADRA", ImVec2(-1, 32.0f))) { m_CurrentTab = MenuTab::StasisVault; m_PartyPanelOpen = true; }
+            if (Ui::Button("APRI IL PANNELLO DEL GRUPPO", ImVec2(-1, 32.0f))) m_PartyPanelOpen = true;
             if (Ui::Button("LASCIA LA LOBBY", ImVec2(-1, 32.0f), Ui::Btn::Danger)) m_Party.Leave();
         }
         else {
@@ -550,5 +542,65 @@ namespace SunEngine {
         ImGui::EndChild();
         ImGui::PopStyleColor();
         ImGui::End();
+    }
+}
+
+// ------------------------------------------------------------------------------------------ prova in squadra
+// Due copie del gioco sulla stessa macchina (profili diversi):
+//   SUN_TEST_PARTY=leader         apre una squadra aperta; quando un compagno e' collegato avvia il Vs Bot (coda I)
+//                                 (SUN_TEST_PARTY_MODE=sandbox: partita normale invece del Vs Bot)
+//   SUN_TEST_PARTY=join:<ind>     entra nella squadra all'indirizzo dato (es. join:127.0.0.1:27650)
+// Gli avvisi della squadra finiscono anche nel log. SUN_TEST_SECONDS chiude il gioco.
+namespace SunEngine {
+    void GameLayer::UpdatePartyTest(float dt) {
+        static const char* mode = std::getenv("SUN_TEST_PARTY");
+        if (!mode || !*mode) return;
+        static int stage = 0, frames = 0;
+        static float t = 0.0f, linkedFor = 0.0f;
+        static size_t toastsSeen = 0;
+        t += dt;
+        // avvisi nel log
+        if (m_PartyToasts.size() < toastsSeen) toastsSeen = 0;
+        for (size_t i = toastsSeen; i < m_PartyToasts.size(); ++i) SUN_CORE_INFO("[prova squadra] avviso: {0}", m_PartyToasts[i].text);
+        toastsSeen = m_PartyToasts.size();
+        static const float total = std::getenv("SUN_TEST_SECONDS") ? static_cast<float>(std::atof(std::getenv("SUN_TEST_SECONDS"))) : 90.0f;
+        if (t > total) { if (GLFWwindow* w = glfwGetCurrentContext()) glfwSetWindowShouldClose(w, 1); return; }
+        if (stage == 0) {
+            if (m_GameState != GameState::MainMenu || ++frames < 30) return;
+            // squadra: l'unita' piu' economica del garage (sta in ogni coda)
+            int best = -1, bestPts = 1 << 30;
+            for (int i = 0; i < static_cast<int>(m_PlayerRoster.size()); ++i) { const int p = m_PlayerRoster[i].CalculateBattlePoints(); if (p < bestPts) { bestPts = p; best = i; } }
+            if (best >= 0) { m_SelectedSquadIndices = { best }; m_SelectedVaultIndex = best; }
+            if (std::strncmp(mode, "join:", 5) == 0) { m_Party.Join(mode + 5); SUN_CORE_INFO("[prova squadra] entro in {0}", mode + 5); }
+            else { m_Party.Create(Net::Privacy::Open, 5); SUN_CORE_INFO("[prova squadra] squadra aperta, porta {0}", m_Party.Port()); }
+            stage = 1;
+            return;
+        }
+        if (stage == 1 && std::strcmp(mode, "leader") == 0) {
+            linkedFor = NetSquadMatchAvailable() ? linkedFor + dt : 0.0f;
+            static const bool late = std::getenv("SUN_TEST_PARTY_LATE") != nullptr;   // avvia subito, da solo: il compagno arriva dopo
+            if ((linkedFor > 3.0f || (late && t > 3.0f)) && m_GameState == GameState::MainMenu) {
+                const char* pm = std::getenv("SUN_TEST_PARTY_MODE");
+                if (pm && std::strcmp(pm, "sandbox") == 0) { m_SelectedMapId = "vsbot_trincee"; m_SelectedEventIndex = 1; NetLeaderStartMatch(); }
+                else NetLeaderStartVsBot(0);
+                SUN_CORE_INFO("[prova squadra] avvio per la squadra: {0}", m_VsBotMessage.empty() ? std::string("ok") : m_VsBotMessage);
+                stage = 2;
+            }
+        }
+        // il compagno arrivato tardi: "ENTRA IN PARTITA CON LA SQUADRA" ogni 5 s finche' non e' dentro
+        static float nextPress = 0.0f;
+        if (std::strncmp(mode, "join:", 5) == 0 && m_Party.Playing() && m_GameState == GameState::MainMenu && t >= nextPress) {
+            nextPress = t + 5.0f;
+            SUN_CORE_INFO("[prova squadra] premo ENTRA IN PARTITA CON LA SQUADRA");
+            NetJoinRunningMatch();
+        }
+        static float nextLog = 2.0f;
+        if (t >= nextLog) {
+            nextLog += 3.0f;
+            SUN_CORE_INFO("[prova squadra] t={0:.0f} stato={1} capo={2} membri={3} partita={4} host={5} in gioco={6} net={7} vsbot={8}",
+                t, static_cast<int>(m_Party.GetState()), m_Party.IsLeader(), m_Party.Members().size(), m_Party.Playing(), m_Party.IsHost(),
+                m_GameState == GameState::Gameplay, m_Net.active, m_VsBotActive);
+            if (m_VsBotActive) SUN_CORE_INFO("[prova squadra] riscaldamento {0:.1f} s, tempo {1:.0f} s", m_VsBotWarmup, m_VsBotTime);
+        }
     }
 }

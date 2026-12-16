@@ -1,13 +1,20 @@
 {
   "id": "defender_frag",
   "look_type": "frag",
-  "damage_types": {"blast": 70, "pierce": 30},
+  "damage_types": {
+    "blast": 70,
+    "pierce": 30
+  },
   "damage_pure": true,
   "displayName": "Granata a Frammentazione",
   "comment": "Dotazione base del Difensore Vanguardio: granata a frammentazione (110 danni al centro, 4,5 m). 1 per partita.",
   "faction": "Vanguard",
   "allowed_units": [
-    "vanguard_defender"
+    "vanguard_defender",
+    "ordo_schildknappe",
+    "ordo_novize",
+    "ordo_akoleth",
+    "ordo_buechsenmeister"
   ],
   "slot_type": "equipment",
   "equipment_type": "grenade",

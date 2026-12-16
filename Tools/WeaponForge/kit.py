@@ -35,6 +35,8 @@ MATS = {
     'gunmetal': ((0.035, 0.035, 0.038), 0.42, 0.95, 1, 2, 0.08),
     'glass':    ((0.006, 0.008, 0.01), 0.04, 0.0, 0, 0, 0.0),     # lenti delle ottiche, vetri dei quadranti
     'parkerized':((0.03, 0.031, 0.028), 0.68, 0.85, 1, 2, 0.12),  # acciaio fosfatato opaco (Regno)
+    'weld':     ((0.028, 0.022, 0.02), 0.62, 0.8, 0, 2, 0.35),    # cordoni di saldatura: scuri, bruciati, senza spigoli lucidi
+    'chewed':   ((0.06, 0.05, 0.042), 0.6, 0.85, 1, 3, 0.45),   # ferro rimasticato dai Vrepigh: piu' chiaro, bozzato, poca ruggine
 }
 
 
@@ -50,10 +52,17 @@ class Builder:
 
         self.action = False       # True: i pezzi aggiunti sono la parte mobile (es. la pompa) -> <id>_action.glb
         self.action_travel = 0.0  # corsa della parte mobile verso il calcio (+Z), metri
+        # Munizioni a vista (chiodi nella scatola, rottami nella tramoggia, arpione in canna): i pezzi aggiunti con
+        # ammo = True vanno in <id>_ammo.glb; il gioco li sposta di ammo_travel lungo ammo_axis man mano che il
+        # caricatore si svuota e, con ammo_hide_empty, li nasconde a caricatore vuoto.
+        self.ammo = False
+        self.ammo_travel = 0.0
+        self.ammo_axis = (0.0, -1.0, 0.0)
+        self.ammo_hide_empty = False
 
     def add(self, bm, mat):
         if mat == 'glow': self.glow.append(bm)
-        else: self.parts.append((bm, mat, self.action))
+        else: self.parts.append((bm, mat, 'ammo' if getattr(self, 'ammo', False) else self.action))
         return bm
 
     def cut(self, bm):

@@ -4,6 +4,7 @@
 #include "CombatVFX.h"
 #include "RaycastUtils.h"
 #include "MoraleSystem.h"
+#include "DamageResolver.h"
 #include <algorithm>
 #include <cstdlib>
 #include <cmath>
@@ -351,7 +352,8 @@ namespace SunEngine {
                 if (horde.curSpeed < moveSpeed) horde.curSpeed = std::min(moveSpeed, horde.curSpeed + accel * deltaTime);
                 else horde.curSpeed = std::max(moveSpeed, horde.curSpeed - accel * deltaTime);
                 if (horde.curSpeed > 0.01f && glm::length(horde.moveDir) > 0.001f) {
-                    trans.Position += horde.moveDir * horde.curSpeed * Morale::MoveMult(reg, vrepigh, horde.moveDir) * deltaTime;   // soppressione
+                    trans.Position += horde.moveDir * horde.curSpeed * Morale::MoveMult(reg, vrepigh, horde.moveDir) * deltaTime *
+                        (reg.all_of<SlowComponent>(vrepigh) ? reg.get<SlowComponent>(vrepigh).mult : 1.0f);   // soppressione; tagliola, filo spinato
                     if (!facedTarget) {   // da lontano guarda dove va
                         const float yaw = glm::degrees(std::atan2(-horde.moveDir.x, -horde.moveDir.z));
                         trans.AimYaw = yaw;
@@ -368,7 +370,7 @@ namespace SunEngine {
             if (horde.state == HordeState::Attacking) {
                 horde.attackTimer += deltaTime;
 
-                if (horde.attackTimer >= horde.attackDelay && melee.currentPhase == MeleePhase::None && horde.currentAttackCount == 0) {
+                if (horde.attackTimer >= horde.attackDelay && DamageResolver::CanStartAttack(melee) && horde.currentAttackCount == 0) {
                     melee.currentPhase = MeleePhase::Windup;
                     melee.currentAttack = MeleeAttackType::Normal;
                     melee.currentAttackNode = "normal_1";
@@ -380,7 +382,7 @@ namespace SunEngine {
                 if (melee.currentPhase == MeleePhase::Windup) {
                     glm::mat4 rot = glm::rotate(glm::mat4(1.0f), glm::radians(trans.AimYaw), glm::vec3(0.0f, 1.0f, 0.0f));
                     glm::vec3 fwd = glm::normalize(glm::vec3(rot * glm::vec4(0.0f, 0.0f, -1.0f, 0.0f)));
-                    trans.Position += fwd * 3.6f * deltaTime;
+                    trans.Position += fwd * 2.0f * deltaTime;   // ~1,2 m di slancio sulla partenza da 600 ms
                 }
                 else if (melee.currentPhase == MeleePhase::None && glm::length(push) > 0.3f) {
                     glm::vec3 p = push; p.y = 0.0f;   // fra un colpo e l'altro non si sovrappone ai compagni

@@ -517,6 +517,13 @@ uniform float u_ContactShadows;
 uniform mat4  u_ViewProjection;
 uniform sampler2D u_SSAO;
 uniform int   u_UseSSAO;
+// ombre realistiche (PCSS): per cascata profondita' coperta e lato del texel (metri); tangente del raggio del sole
+uniform vec2  u_CascadeWorld[4];
+uniform float u_SunTan;
+// riflessi a schermo: l'immagine del fotogramma prima (dopo l'antialiasing temporale), riproiettata
+uniform int   u_SSR;
+uniform sampler2D u_PrevHDR;
+uniform mat4  u_PrevViewProjection;
 
 #define PI 3.14159265359
 
@@ -650,8 +657,67 @@ vec2 EnvBRDFApprox(float NoV, float r) {
     return vec2(-1.04, 1.04) * a004 + rr.zw;
 }
 
+vec3 ReconstructWorldPos(vec2 uv, float depth);
+// Occlusione a piu' rimbalzi (Jimenez 2016): nelle cavita' di una superficie chiara la luce rimbalza ancora, in quelle
+// di una scura no. Senza, le cose chiare (pietra bianca, intonaco) diventano grigio sporco negli angoli.
+vec3 MultiBounceAO(float ao, vec3 albedo) {
+    vec3 a = 2.0404 * albedo - 0.3324, b = -4.7951 * albedo + 0.6417, c = 2.7552 * albedo + 0.6903;
+    return max(vec3(ao), ((ao * a + b) * ao + c) * ao);
+}
+float IGNoise() { return fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))) + float(u_Frame % 16) * 0.618034); }
+// Riflessi a schermo: il raggio riflesso cammina nel buffer di profondita'; dove colpisce qualcosa si prende il colore
+// del fotogramma prima in quel punto. a = quanto ci si puo' fidare (bordi dello schermo, raggi verso la camera, lontano)
+vec4 ScreenReflection(vec3 wp, vec3 R, float viewDist, float roughness) {
+    if (u_SSR == 0 || roughness > 0.6) return vec4(0.0);
+    const int N = 20;
+    float maxT = clamp(viewDist * 0.8, 4.0, 40.0);
+    float dither = IGNoise();
+    float prevT = 0.0;
+    for (int i = 1; i <= N; ++i) {
+        float f = (float(i) - 1.0 + dither) / float(N);
+        float t = 0.05 + maxT * f * f;   // passi piccoli vicino, grandi lontano
+        vec3 p = wp + R * t;
+        vec4 c = u_ViewProjection * vec4(p, 1.0);
+        if (c.w <= 0.0) break;
+        vec2 uv = c.xy / c.w * 0.5 + 0.5;
+        if (uv.x <= 0.0 || uv.x >= 1.0 || uv.y <= 0.0 || uv.y >= 1.0) break;
+        float sd = texture(u_GBufferDepth, uv).r;
+        if (sd >= 0.9999) { prevT = t; continue; }
+        float dScene = length(ReconstructWorldPos(uv, sd) - u_CameraPos);
+        float dRay = length(p - u_CameraPos);
+        float diff = dRay - dScene;
+        if (diff > 0.0 && diff < 0.25 + (t - prevT) * 1.2) {
+            // affina fra l'ultimo passo libero e questo
+            float a = prevT, b = t;
+            for (int k = 0; k < 4; ++k) {
+                float m = 0.5 * (a + b);
+                vec3 q = wp + R * m;
+                vec4 cq = u_ViewProjection * vec4(q, 1.0);
+                vec2 uq = cq.xy / cq.w * 0.5 + 0.5;
+                float sq = texture(u_GBufferDepth, uq).r;
+                if (length(q - u_CameraPos) > length(ReconstructWorldPos(uq, sq) - u_CameraPos)) b = m; else a = m;
+            }
+            vec3 hit = wp + R * b;
+            vec4 ch = u_ViewProjection * vec4(hit, 1.0);
+            vec2 uvh = ch.xy / ch.w * 0.5 + 0.5;
+            vec3 hp = ReconstructWorldPos(uvh, texture(u_GBufferDepth, uvh).r);
+            vec4 pc = u_PrevViewProjection * vec4(hp, 1.0);
+            vec2 puv = pc.xy / pc.w * 0.5 + 0.5;
+            if (puv.x <= 0.0 || puv.x >= 1.0 || puv.y <= 0.0 || puv.y >= 1.0) return vec4(0.0);
+            vec2 e = smoothstep(vec2(0.0), vec2(0.08), puv) * (1.0 - smoothstep(vec2(0.92), vec2(1.0), puv));
+            float conf = e.x * e.y;
+            conf *= 1.0 - smoothstep(0.6, 0.95, dot(R, normalize(u_CameraPos - wp)));   // verso la camera: non c'e' sullo schermo
+            conf *= 1.0 - smoothstep(0.75, 1.0, b / maxT);
+            conf *= 1.0 - smoothstep(0.35, 0.6, roughness);
+            return vec4(min(texture(u_PrevHDR, puv).rgb, vec3(64.0)), conf);
+        }
+        prevT = t;
+    }
+    return vec4(0.0);
+}
+
 // occ = occlusione (texture * SSAO): spegne la luce diffusa e, con la formula di Lagarde, i riflessi nelle cavita'
-vec3 ComputeAmbient(vec3 N, vec3 V, vec3 albedo, float roughness, float metallic, float occ) {
+vec3 ComputeAmbient(vec3 N, vec3 V, vec3 albedo, float roughness, float metallic, float occ, vec3 wp, float viewDist) {
     vec3 irradiance = u_HasEnv == 1 ? EnvIrradiance(N) : mix(u_AmbientGroundColor, u_AmbientSkyColor, N.y * 0.5 + 0.5);
     // luce del sole rimbalzata dal terreno: scalda il sotto delle cose (mento, pancia, sotto le assi)
     if (u_AtmoOn == 1) irradiance += u_SunColor * u_Ground * 0.45 * clamp(-N.y * 0.5 + 0.5, 0.0, 1.0) * max(u_SunDirL.y, 0.0);
@@ -661,7 +727,7 @@ vec3 ComputeAmbient(vec3 N, vec3 V, vec3 albedo, float roughness, float metallic
     vec2 AB = EnvBRDFApprox(NoV, roughness);
     vec3 specW = F0 * AB.x + AB.y;
     vec3 kD = (1.0 - specW) * (1.0 - metallic);
-    vec3 diffuseAmb = kD * albedo * irradiance * occ;
+    vec3 diffuseAmb = kD * albedo * irradiance * MultiBounceAO(occ, albedo);
 
     vec3 R = reflect(-V, N);
     vec3 envColor = mix(u_AmbientGroundColor, u_AmbientSkyColor, R.y * 0.5 + 0.5);
@@ -669,7 +735,10 @@ vec3 ComputeAmbient(vec3 N, vec3 V, vec3 albedo, float roughness, float metallic
     else if (u_AtmoOn == 1) envColor = mix(SkyBase(R) * 1.35, envColor, sqrt(roughness));   // cielo vero, sfocato dalla ruvidita'
     // riflessi verso il basso: vedono il terreno (piu' scuro del cielo), non il cielo
     envColor *= mix(0.35, 1.0, smoothstep(-0.25, 0.1, R.y));
+    vec4 ssr = ScreenReflection(wp, R, viewDist, roughness);
+    envColor = mix(envColor, ssr.rgb, ssr.a);
     float specOcc = clamp(pow(NoV + occ, exp2(-16.0 * roughness - 1.0)) - 1.0 + occ, 0.0, 1.0);
+    specOcc = mix(specOcc, 1.0, ssr.a * 0.7);   // dove il riflesso e' vero l'occlusione l'ha gia' dentro
     vec3 specAmb = envColor * specW * specOcc;
     // bordo di luce del cielo sulle sagome (piu' forte controluce): i soldati si staccano dal fondo scuro
     float rim = pow(1.0 - NoV, 3.0) * occ * (0.35 + 0.65 * clamp(dot(-V, u_SunDirL), 0.0, 1.0));
@@ -711,6 +780,33 @@ R"(    // il texelSize di una vale per tutte. Uso la texture #0 come riferimento
     vec2 texelSize = 1.0 / vec2(textureSize(u_ShadowMap0, 0));
 
     float bias = max(u_ShadowBias * (1.0 - NdotL), u_ShadowBias * 0.1);
+
+    if (u_ShadowPCF == 3) {
+        // PCSS: si cercano gli oggetti che fanno ombra; piu' sono lontani dalla superficie, piu' l'ombra e' sfumata
+        // (sole velato di grandezza u_SunTan). Il rumore lo toglie l'antialiasing temporale.
+        const vec2 P16[16] = vec2[](vec2(-0.94201624, -0.39906216), vec2(0.94558609, -0.76890725), vec2(-0.09418410, -0.92938870), vec2(0.34495938, 0.29387760),
+            vec2(-0.91588581, 0.45771432), vec2(-0.81544232, -0.87912464), vec2(-0.38277543, 0.27676845), vec2(0.97484398, 0.75648379),
+            vec2(0.44323325, -0.97511554), vec2(0.53742981, -0.47373420), vec2(-0.26496911, -0.41893023), vec2(0.79197514, 0.19090188),
+            vec2(-0.24188840, 0.99706507), vec2(-0.81409955, 0.91437590), vec2(0.19984126, 0.78641367), vec2(0.14383161, -0.14100790));
+        vec2 cw = u_CascadeWorld[cascade];
+        float ang = IGNoise() * 6.2831853;
+        mat2 rot = mat2(cos(ang), sin(ang), -sin(ang), cos(ang));
+        float search = clamp(3.0 * u_SunTan / max(cw.y, 1e-4), 1.5, 14.0);
+        float bsum = 0.0, bn = 0.0;
+        for (int i = 0; i < 16; ++i) {
+            float d = SampleShadowTex(cascade, projCoords.xy + rot * P16[i] * search * texelSize);
+            if (d < currentDepth - bias) { bsum += d; bn += 1.0; }
+        }
+        if (bn < 0.5) return 1.0;
+        float pen = (currentDepth - bsum / bn) * cw.x * u_SunTan / max(cw.y, 1e-4);   // in texel
+        float rad = clamp(pen, 1.0, 14.0);
+        float lit = 0.0;
+        for (int i = 0; i < 16; ++i) {
+            float d = SampleShadowTex(cascade, projCoords.xy + rot * P16[i] * rad * texelSize);
+            lit += (currentDepth - bias > d) ? 0.0 : 1.0;
+        }
+        return lit / 16.0;
+    }
 
     float shadow = 0.0;
     int r = clamp(u_ShadowPCF, 0, 2);
@@ -841,6 +937,14 @@ void main() {
     float ao        = albedoSample.a;
     vec3  N         = normalize(normalSample.rgb);
     float roughness = clamp(materialSample.r, 0.04, 1.0);
+    // antialiasing speculare (Kaplanyan/Tokuyoshi): dove la normale cambia molto fra un pixel e l'altro (bordi
+    // sottili, lontano) la superficie diventa un po' piu' ruvida, cosi' i riflessi non sfarfallano a puntini
+    {
+        vec3 dndx = dFdx(N), dndy = dFdy(N);
+        float variance = 0.25 * (dot(dndx, dndx) + dot(dndy, dndy));
+        float a2 = roughness * roughness;
+        roughness = sqrt(clamp(a2 + min(2.0 * variance, 0.18), 0.0016, 1.0));
+    }
     float metallic  = clamp(materialSample.g, 0.0, 1.0);
     float emissive  = materialSample.b;
     float sss       = materialSample.a * u_SSSScale;   // pelle (0 = superficie normale)
@@ -930,7 +1034,7 @@ void main() {
     }
 
     float ssao = u_UseSSAO == 1 ? pow(texture(u_SSAO, v_TexCoord).r, u_SSAOStrength) : 1.0;
-    vec3 ambient = ComputeAmbient(N, V, albedo, roughness, metallic, ao * ssao);
+    vec3 ambient = ComputeAmbient(N, V, albedo, roughness, metallic, ao * ssao, worldPos, viewDist);
     Lo *= mix(1.0, ssao, 0.25);   // un filo anche sulla luce diretta: gli oggetti "toccano" il terreno
     if (sss > 0.0) {
         // peluria e sebo: un leggero alone sul bordo controluce, e un'ambiente un po' piu' caldo
@@ -1058,6 +1162,7 @@ uniform float u_Time;
 uniform float u_BlackPoint;        // neri schiacciati (0 = come prima)
 uniform float u_Aberration;        // aberrazione cromatica ai bordi (0 = niente)
 uniform float u_Sharpen;           // nitidezza dopo l'antialiasing temporale (0 = niente)
+uniform int   u_Tonemapper;        // 0 ACES, 1 AgX
 
 vec3 ACESFilm(vec3 x) {
     const float a = 2.51;
@@ -1066,6 +1171,32 @@ vec3 ACESFilm(vec3 x) {
     const float d = 0.59;
     const float e = 0.14;
     return clamp((x * (a * x + b)) / (x * (c * x + d) + e), 0.0, 1.0);
+}
+
+// AgX (Troy Sobotka, la resa "fotografica" di Blender 4): le luci forti sbiancano come su una pellicola invece di
+// saturare a colori pieni, e i bianchi tengono il dettaglio. Approssimazione polinomiale di Benjamin Wrensch.
+vec3 AgxContrast(vec3 x) {
+    vec3 x2 = x * x, x4 = x2 * x2;
+    return 15.5 * x4 * x2 - 40.14 * x4 * x + 31.96 * x4 - 6.868 * x2 * x + 0.4298 * x2 + 0.1191 * x - 0.00232;
+}
+vec3 AgX(vec3 c) {
+    const mat3 inset = mat3(0.842479062253094, 0.0423282422610123, 0.0423756549057051,
+                            0.0784335999999992, 0.878468636469772, 0.0784336,
+                            0.0792237451477643, 0.0791661274605434, 0.879142973793104);
+    const mat3 outset = mat3(1.19687900512017, -0.0528968517574562, -0.0529716355144438,
+                             -0.0980208811401368, 1.15190312990417, -0.0980434501171241,
+                             -0.0990297440797205, -0.0989611768448433, 1.15107367264116);
+    const float minEv = -12.47393, maxEv = 4.026069;
+    c = inset * max(c, vec3(1e-10));
+    c = clamp(log2(c), minEv, maxEv);
+    c = AgxContrast((c - minEv) / (maxEv - minEv));
+    // "punchy": un po' piu' di contrasto e saturazione (lo sguardo della foto di reportage, non quello piatto)
+    float l = dot(c, vec3(0.2126, 0.7152, 0.0722));
+    c = pow(max(c, vec3(0.0)), vec3(1.25));
+    l = pow(max(l, 0.0), 1.25);
+    c = l + 1.2 * (c - l);
+    c = outset * c;
+    return clamp(pow(max(c, vec3(0.0)), vec3(2.2)), 0.0, 1.0);   // in lineare: la gamma la mette dopo il chiamante
 }
 
 void main() {
@@ -1086,7 +1217,7 @@ void main() {
         hdr = max(mix(hdr, sharp, clamp(1.0 / (1.0 + dot(hdr, vec3(0.3))), 0.0, 1.0)), vec3(0.0));
     }
     hdr *= exposure * u_Brightness;
-    vec3 ldr = ACESFilm(hdr);
+    vec3 ldr = u_Tonemapper == 1 ? AgX(hdr * 1.25) : ACESFilm(hdr);   // AgX tiene i medi piu' bassi: +25% per la stessa luminosita'
     if (u_Grade == 1) {
         float l = dot(ldr, vec3(0.2126, 0.7152, 0.0722));
         // ombre fredde, luci calde
@@ -2204,7 +2335,22 @@ R"(                aoTex *= mix(1.0, sd.a, k * 0.7);
             ShadowMap::CASCADE_COUNT, splits);
         m_LightingShader->SetFloat("u_CascadeFade", m_CascadeFade);
         m_LightingShader->SetInt("u_UseShadows", m_Quality.sunShadows ? 1 : 0);
-        m_LightingShader->SetInt("u_ShadowPCF", glm::clamp(m_Quality.shadowFilter, 0, 2));
+        m_LightingShader->SetInt("u_ShadowPCF", glm::clamp(m_Quality.shadowFilter, 0, 3));
+        {
+            glm::vec2 cw[ShadowMap::CASCADE_COUNT];
+            for (int i = 0; i < ShadowMap::CASCADE_COUNT; ++i) cw[i] = m_ShadowMap.GetCascadeWorld(i);
+            glUniform2fv(glGetUniformLocation(m_LightingShader->GetID(), "u_CascadeWorld"), ShadowMap::CASCADE_COUNT, &cw[0].x);
+            m_LightingShader->SetFloat("u_SunTan", std::tan(glm::radians(glm::clamp(m_Quality.sunSize, 0.2f, 6.0f) * 0.5f)));
+        }
+        {   // riflessi a schermo: servono l'immagine del fotogramma prima (antialiasing temporale)
+            const bool ssr = m_Quality.ssr && m_TAAActive && m_TAAValid;
+            m_LightingShader->SetInt("u_SSR", ssr ? 1 : 0);
+            m_LightingShader->SetInt("u_PrevHDR", 11);
+            glActiveTexture(GL_TEXTURE11);
+            glBindTexture(GL_TEXTURE_2D, ssr ? m_TAAHistory[(m_FrameIndex & 1) ^ 1].GetColorTexture(0)->GetID() : 0);
+            glActiveTexture(GL_TEXTURE0);
+            m_LightingShader->SetMat4("u_PrevViewProjection", m_PrevVP);
+        }
         m_LightingShader->SetFloat("u_SSSScale", glm::clamp(m_Quality.skinSSS, 0.0f, 1.5f));
         m_LightingShader->SetFloat("u_SSAOStrength", glm::clamp(m_Quality.ssaoStrength, 0.0f, 3.0f));
         // Camera uniforms
@@ -2417,6 +2563,7 @@ R"(                aoTex *= mix(1.0, sd.a, k * 0.7);
             m_TonemapShader->SetFloat("u_BlackPoint", glm::clamp(a.blackPoint, 0.0f, 0.1f));
             m_TonemapShader->SetFloat("u_Aberration", glm::clamp(a.aberration, 0.0f, 0.05f));
             m_TonemapShader->SetFloat("u_Sharpen", m_TAAActive ? glm::clamp(m_Quality.sharpen, 0.0f, 1.5f) : 0.0f);
+            m_TonemapShader->SetInt("u_Tonemapper", glm::clamp(m_Quality.tonemapper, 0, 1));
         }
         m_TonemapShader->SetInt("u_HDRTexture", 0);
         m_TonemapShader->SetInt("u_ExposureTex", 1);

@@ -1,0 +1,24 @@
+{
+  "id": "head_halbbruder_site_helm",
+  "resistances": {
+    "pierce": 6,
+    "slash": 8,
+    "blunt": 6
+  },
+  "displayName": "Elmetto da Cantiere",
+  "comment": "Elmetto liscio con la cresta, la tesa stretta, il tau davanti e la lampada da galleria. Sostituisce il cappuccio (parte srv_site_helm). Regge un colpo in testa.",
+  "location": "Head",
+  "model_parts": {
+    "head": "srv_site_helm"
+  },
+  "faction": "Vanguard",
+  "allowed_units": [
+    "ordo_halbbruder"
+  ],
+  "armor_rating": 11,
+  "coverage": 0.7,
+  "max_durability": 100.0,
+  "weight": 1.4,
+  "point_cost": 2,
+  "blocks_headshot_bonus": true
+}

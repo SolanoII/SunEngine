@@ -1,0 +1,42 @@
+{
+  "id": "vrepigh_bear_trap",
+  "look_type": "mines",
+  "displayName": "Tagliola",
+  "comment": "Tagliola di ferro con le ganasce dentate e la catena col picchetto. Click sinistro la posa davanti ai piedi; dopo un secondo e mezzo e' armata: chi la pesta prende 70 danni e resta bloccato 3 secondi. 2 per partita.",
+  "faction": "Vrepighs",
+  "unassigned": true,
+  "damage_types": {
+    "pierce": 60,
+    "slash": 40
+  },
+  "damage_pure": true,
+  "equipment_type": "landmine",
+  "immobilize_time": 3.0,
+  "weight_kg": 3.5,
+  "point_cost": 3,
+  "equipment_uses": 2,
+  "fuse_time": 1.5,
+  "trigger_radius": 0.7,
+  "explosion_radius": 0.8,
+  "explosion_damage": 70.0,
+  "armor_penetration": 2,
+  "primary_color": [
+    0.3,
+    0.25,
+    0.2,
+    1.0
+  ],
+  "slot_type": "equipment",
+  "hand_type": "OneHanded",
+  "is_melee": false,
+  "weapon_scale": [
+    0.1,
+    0.1,
+    0.1
+  ],
+  "hold_offset": [
+    0.0,
+    -0.05,
+    0.1
+  ]
+}

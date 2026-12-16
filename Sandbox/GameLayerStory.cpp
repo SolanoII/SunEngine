@@ -1040,9 +1040,10 @@ namespace SunEngine {
         const glm::mat4 vp = m_Camera.GetViewProjection();
 
         ImGui::SetNextWindowPos(ImVec2(ImGui::GetIO().DisplaySize.x - 20.0f, 20.0f), ImGuiCond_Always, ImVec2(1.0f, 0.0f));
-        ImGui::SetNextWindowSize(ImVec2(360.0f, 0.0f));
+        ImGui::SetNextWindowSize(ImVec2(400.0f, 0.0f));
+        ImGui::SetNextWindowBgAlpha(0.62f);   // vetro scuro: gli obiettivi si leggono su ogni sfondo
         ImGui::Begin("StoryHUD", nullptr, ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoMove |
-                                         ImGuiWindowFlags_NoBackground | ImGuiWindowFlags_NoInputs);
+                                         ImGuiWindowFlags_NoInputs);
         ImGui::TextColored(Ui::Col::Gold, "%s - %s", kStories[story].title, ChapterOf(story, chapter).name);
         if (story == 1) {
             if (chapter == 0) {
@@ -1192,11 +1193,11 @@ namespace SunEngine {
         RenderMatchRecap();
         ImGui::Spacing();
         const int readChapter = voices.readAfter;
-        const bool read = readChapter > 0 && Ui::Button("Leggi cosa e' successo", ImVec2(-1.0f, 40.0f), Ui::Btn::Primary);
+        const bool read = readChapter > 0 && Ui::Button("LEGGI COSA E' SUCCESSO", ImVec2(-1.0f, 40.0f), Ui::Btn::Normal);
         const float halfW = (ImGui::GetContentRegionAvail().x - ImGui::GetStyle().ItemSpacing.x) * 0.5f;
-        const bool again = Ui::PlainButton(won ? "Rigioca il capitolo" : "Riprova", ImVec2(halfW, 40.0f));
+        const bool back = Ui::Button("TORNA AL MENU", ImVec2(halfW, 40.0f), Ui::Btn::Ghost);
         ImGui::SameLine();
-        const bool back = Ui::PlainButton("Torna al menu", ImVec2(halfW, 40.0f));
+        const bool again = Ui::Button(won ? "RIGIOCA IL CAPITOLO" : "RIPROVA", ImVec2(halfW, 40.0f), Ui::Btn::Primary);
         ImGui::End();
 
         if (read) {   // dalla partita al racconto: si apre il capitolo di questo momento

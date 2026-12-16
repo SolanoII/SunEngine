@@ -1,0 +1,40 @@
+{
+  "id": "kingship_flare_pistol",
+  "look_type": "flare",
+  "displayName": "Pistola da Segnalazione",
+  "comment": "Pistola da segnale a canna larga. Click sinistro spara un razzo verso il mirino: dove tocca illumina un cerchio di 18 metri per 10 secondi e i nemici dentro si vedono a tutti, anche dietro i muri (rombo rosso sopra la testa). 2 razzi per partita.",
+  "faction": "Kingship",
+  "unassigned": true,
+  "equipment_type": "grenade",
+  "grenade_effect": "flare",
+  "effect_radius": 18.0,
+  "effect_duration": 10.0,
+  "explode_on_impact": true,
+  "weight_kg": 1.0,
+  "point_cost": 3,
+  "equipment_uses": 2,
+  "fuse_time": 4.0,
+  "throw_speed": 38.0,
+  "explosion_radius": 0.0,
+  "explosion_damage": 0.0,
+  "armor_penetration": 0,
+  "primary_color": [
+    0.6,
+    0.2,
+    0.15,
+    1.0
+  ],
+  "slot_type": "equipment",
+  "hand_type": "OneHanded",
+  "is_melee": false,
+  "weapon_scale": [
+    0.1,
+    0.1,
+    0.1
+  ],
+  "hold_offset": [
+    0.0,
+    -0.05,
+    0.1
+  ]
+}

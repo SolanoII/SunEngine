@@ -1,0 +1,35 @@
+{
+  "id": "kingship_tourniquet",
+  "look_type": "medkit",
+  "displayName": "Laccio e Bende",
+  "comment": "Borsa di tela con le bende, il laccio emostatico e la fiala di morfina. Click sinistro e un secondo e mezzo fermo: +25 salute. Cura poco ma subito. 2 per partita.",
+  "faction": "Kingship",
+  "allowed_units": [
+    "kingship_meatshield"
+  ],
+  "equipment_type": "medkit",
+  "weight_kg": 0.3,
+  "point_cost": 2,
+  "equipment_uses": 2,
+  "equipment_use_time": 1.5,
+  "heal_amount": 25.0,
+  "primary_color": [
+    0.42,
+    0.37,
+    0.27,
+    1.0
+  ],
+  "slot_type": "equipment",
+  "hand_type": "OneHanded",
+  "is_melee": false,
+  "weapon_scale": [
+    0.1,
+    0.1,
+    0.1
+  ],
+  "hold_offset": [
+    0.0,
+    -0.05,
+    0.1
+  ]
+}

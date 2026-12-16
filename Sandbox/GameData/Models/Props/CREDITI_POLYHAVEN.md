@@ -1,0 +1,50 @@
+# Crediti dei prop scansionati
+
+CC0 (pubblico dominio), da Poly Haven. Convertiti da `Tools/AssetImport/importa_polyhaven.py`.
+
+- `ph_dead_tree_trunk`: Tronco morto - Poly Haven, https://polyhaven.com/a/dead_tree_trunk
+- `ph_dead_tree_trunk_02`: Tronco spezzato - Poly Haven, https://polyhaven.com/a/dead_tree_trunk_02
+- `ph_tree_stump_01`: Ceppo - Poly Haven, https://polyhaven.com/a/tree_stump_01
+- `ph_dry_branches_medium_01`: Rami secchi - Poly Haven, https://polyhaven.com/a/dry_branches_medium_01
+- `ph_namaqualand_boulder_05`: Masso - Poly Haven, https://polyhaven.com/a/namaqualand_boulder_05
+- `ph_rock_07`: Sasso - Poly Haven, https://polyhaven.com/a/rock_07
+- `ph_namaqualand_stones_01`: Pietre - Poly Haven, https://polyhaven.com/a/namaqualand_stones_01
+- `ph_wooden_military_crate`: Cassa militare - Poly Haven, https://polyhaven.com/a/wooden_military_crate
+- `ph_old_military_crate`: Casse militari aperte - Poly Haven, https://polyhaven.com/a/old_military_crate
+- `ph_ammo_box`: Cassetta munizioni - Poly Haven, https://polyhaven.com/a/ammo_box
+- `ph_wooden_crate_02`: Baule di legno - Poly Haven, https://polyhaven.com/a/wooden_crate_02
+- `ph_wooden_barrels_01`: Barili sfasciati - Poly Haven, https://polyhaven.com/a/wooden_barrels_01
+- `ph_metal_jerrycan_green`: Tanica - Poly Haven, https://polyhaven.com/a/metal_jerrycan_green
+- `ph_can_rusted`: Barattolo arrugginito - Poly Haven, https://polyhaven.com/a/can_rusted
+- `ph_old_gas_mask`: Maschera antigas - Poly Haven, https://polyhaven.com/a/old_gas_mask
+- `ph_rusted_spade_01`: Badile arrugginito - Poly Haven, https://polyhaven.com/a/rusted_spade_01
+- `ph_old_tyre`: Copertone - Poly Haven, https://polyhaven.com/a/old_tyre
+- `ph_rusted_wheel_rim_01`: Cerchione arrugginito - Poly Haven, https://polyhaven.com/a/rusted_wheel_rim_01
+- `ph_concrete_road_barrier`: Blocco di cemento - Poly Haven, https://polyhaven.com/a/concrete_road_barrier
+- `ph_old_military_compressor`: Compressore - Poly Haven, https://polyhaven.com/a/old_military_compressor
+- `ph_lantern_01`: Lanterna - Poly Haven, https://polyhaven.com/a/Lantern_01
+- `ph_hanging_industrial_lamp`: Lampada industriale - Poly Haven, https://polyhaven.com/a/hanging_industrial_lamp
+- `ph_barrel_01`: Fusto di metallo - Poly Haven, https://polyhaven.com/a/Barrel_01
+- `ph_barrel_03`: Fusto arrugginito - Poly Haven, https://polyhaven.com/a/barrel_03
+- `ph_barrel_stove`: Bidone-braciere - Poly Haven, https://polyhaven.com/a/barrel_stove
+- `ph_concrete_road_barrier_02`: Barriera di cemento - Poly Haven, https://polyhaven.com/a/concrete_road_barrier_02
+- `ph_wooden_crate_01`: Cassa di legno - Poly Haven, https://polyhaven.com/a/wooden_crate_01
+- `ph_medical_box`: Cassetta medica - Poly Haven, https://polyhaven.com/a/medical_box
+- `ph_stick_grenade`: Granata a manico - Poly Haven, https://polyhaven.com/a/stick_grenade
+- `ph_picke_dirty_01`: Piccone - Poly Haven, https://polyhaven.com/a/picke_dirty_01
+- `ph_sledgehammer_01`: Mazza - Poly Haven, https://polyhaven.com/a/sledgehammer_01
+- `ph_wooden_bucket_01`: Secchio di legno - Poly Haven, https://polyhaven.com/a/wooden_bucket_01
+- `ph_kite_shield`: Scudo spezzato - Poly Haven, https://polyhaven.com/a/kite_shield
+- `ph_propane_tank`: Bombola - Poly Haven, https://polyhaven.com/a/propane_tank
+- `ph_small_lpg_tank`: Bombola grande - Poly Haven, https://polyhaven.com/a/small_lpg_tank
+- `ph_portable_generator`: Generatore - Poly Haven, https://polyhaven.com/a/portable_generator
+- `ph_utility_box_02`: Quadro elettrico - Poly Haven, https://polyhaven.com/a/utility_box_02
+- `ph_metal_trash_can`: Cassone di metallo - Poly Haven, https://polyhaven.com/a/metal_trash_can
+- `ph_worn_metal_rack`: Scaffale di ferro - Poly Haven, https://polyhaven.com/a/worn_metal_rack
+- `ph_old_drill_press`: Trapano a colonna - Poly Haven, https://polyhaven.com/a/old_drill_press
+- `ph_tool_cart`: Carrello degli attrezzi - Poly Haven, https://polyhaven.com/a/tool_cart
+- `ph_water_manhole_cover`: Tombino - Poly Haven, https://polyhaven.com/a/water_manhole_cover
+- `ph_tree_stump_02`: Ceppo con radici - Poly Haven, https://polyhaven.com/a/tree_stump_02
+- `ph_dead_quiver_trunk`: Fusto secco - Poly Haven, https://polyhaven.com/a/dead_quiver_trunk
+- `ph_dead_quiver_branch_01`: Ramo secco - Poly Haven, https://polyhaven.com/a/dead_quiver_branch_01
+- `ph_namaqualand_boulders_01`: Massi piccoli - Poly Haven, https://polyhaven.com/a/namaqualand_boulders_01

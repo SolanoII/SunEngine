@@ -203,6 +203,7 @@ namespace SunEngine {
 
     void WeaponSystem::Update(Scene& scene, PhysicsSystem& physicsSystem, float deltaTime) {
         UpdatePendingShots(scene, deltaTime);   // i colpi sparati prima arrivano adesso
+        UpdateHarpoons(scene, deltaTime);       // arpioni infilzati: cima, riavvolgimento, strappo
         auto view = scene.GetRegistry().view<TransformComponent, UnitStatsComponent, WeaponStateComponent, InventoryComponent, CameraRecoilComponent>();
 
         for (auto entity : view) {
@@ -240,6 +241,18 @@ namespace SunEngine {
             bool wantsToFire = locked ? false : (isPlayer ? Input::IsMouseButtonPressed(0) : trigger->fire);
             bool wantsReload = locked ? false : (isPlayer ? Input::IsKeyPressed(GLFW_KEY_R) : trigger->reload);
 
+            // Arpione infilzato: il grilletto riavvolge la cima (niente colpi), R la molla e ricarica
+            if (wpBP->harpoon) {
+                if (auto* tether = scene.GetRegistry().try_get<HarpoonTetherComponent>(entity)) {
+                    if (wantsReload) ReleaseHarpoon(scene, entity, "mollato");
+                    else {
+                        tether->reeling = wantsToFire;
+                        wState.wasFiringLastFrame = wantsToFire;
+                        continue;
+                    }
+                }
+            }
+
             // Armi vive (Sciame, "living_ammo_per_sec"): niente caricatori ne' riserva. L'organo rigenera i colpi da
             // solo, un po' dopo l'ultimo sputo; a vuoto si aspetta, non si ricarica.
             if (wpBP->living_ammo_per_sec > 0.0f) {
@@ -276,6 +289,8 @@ namespace SunEngine {
                 if (isPlayer && !Input::IsMouseButtonPressed(GLFW_MOUSE_BUTTON_RIGHT)) cap = std::min(cap, 0.6f);
                 float rate = 1.0f / Marksmanship::SettleTime(skill);
                 if (const auto* cr = scene.GetRegistry().try_get<CrouchComponent>(entity); cr && cr->amount > 0.5f) rate *= 1.5f;
+                // Impacciato (fucile a due mani con un nemico addosso): ci si assesta a meta' velocita' e non del tutto
+                if (DamageResolver::IsEncumbered(scene.GetRegistry(), entity)) { rate *= DamageResolver::kEncumberedMult; cap = std::min(cap, 0.5f); }
                 if (wState.aimSteady < cap) wState.aimSteady = std::min(cap, wState.aimSteady + rate * deltaTime);
                 else wState.aimSteady = std::max(cap, wState.aimSteady - 3.0f * deltaTime);
                 wState.sinceShot += deltaTime;
@@ -586,6 +601,68 @@ namespace SunEngine {
         { FeelEvent fe; fe.kind = FeelKind::Shot; fe.fx = WeaponFx::Fusion; fe.pos = barrelOrigin; fe.dir = baseDir; fe.source = static_cast<std::uint32_t>(shooter); fe.flag = true; EmitFeel(fe); }   // flag = raggio continuo
     }
 
+    float WeaponSystem::SteadyMult(entt::registry& reg, entt::entity shooter, const UnitStatsComponent& stats) {
+        float m = 1.0f;
+        if (const auto* cr = reg.try_get<CrouchComponent>(shooter)) m *= 1.0f - 0.35f * std::clamp(cr->amount, 0.0f, 1.0f);
+        if (const auto* ob = reg.try_get<FactionBuffComponent>(shooter)) m *= ob->spreadMult;
+        if (const auto* aura = reg.try_get<MoraleAuraComponent>(shooter); aura && aura->timeLeft > 0.0f) m *= std::max(0.0f, 1.0f - aura->bonus);
+        if (const auto* helm = BlueprintManager::Get().GetArmorPiece(stats.armorSet.head.id); helm && helm->aim_bonus > 0.0f)
+            m *= std::max(0.0f, 1.0f - helm->aim_bonus);
+        if (DamageResolver::IsEncumbered(reg, shooter)) m /= DamageResolver::kEncumberedMult;   // impacciato: deviazione e rinculo doppi
+        return m;
+    }
+
+    float WeaponSystem::CurrentCone(Scene& scene, entt::entity shooter, bool* pellets) {
+        auto& reg = scene.GetRegistry();
+        const auto* ws = reg.try_get<WeaponStateComponent>(shooter);
+        const auto* wid = reg.try_get<WeaponBlueprintId>(shooter);
+        const auto* stats = reg.try_get<UnitStatsComponent>(shooter);
+        if (pellets) *pellets = false;
+        if (!ws || !wid || !stats) return 0.0f;
+        const auto* bp = BlueprintManager::Get().GetWeapon(wid->id);
+        if (!bp) return 0.0f;
+        const bool under = ws->currentFireMode == "shotgun" || ws->currentFireMode == "underbarrel_shotgun" || ws->currentFireMode == bp->underbarrel_type;
+        const bool shotgun = bp->pellet_count > 1 || under;
+        float spreadBase = bp->spread_base;
+        if (spreadBase <= 0.001f && shotgun) spreadBase = 0.09f;
+        if (pellets) *pellets = shotgun;
+        const float skill = Marksmanship::Skill01(*stats, reg.try_get<FactionBuffComponent>(shooter));
+        const float cone = Marksmanship::UnsteadyCone(skill, shotgun ? 0.0f : spreadBase, ws->aimSteady) * SteadyMult(reg, shooter, *stats);
+        return cone + (shotgun ? spreadBase : 0.0f);
+    }
+
+    bool WeaponSystem::PreviewShotBlocked(Scene& scene, entt::entity shooter, glm::vec3& blockPoint) {
+        auto& reg = scene.GetRegistry();
+        const auto* ray = reg.try_get<AimRayComponent>(shooter);
+        const auto* t = reg.try_get<TransformComponent>(shooter);
+        const auto* muzzle = reg.try_get<MuzzleComponent>(shooter);
+        const auto* wid = reg.try_get<WeaponBlueprintId>(shooter);
+        if (!ray || !ray->valid || !t || !muzzle || !muzzle->hasRight || !wid) return false;
+        const auto* bp = BlueprintManager::Get().GetWeapon(wid->id);
+        if (!bp || bp->is_melee || bp->is_equipment) return false;
+        if (const auto* inv = reg.try_get<InventoryComponent>(shooter); inv && inv->GetEquipStance() == EquipStance::HybridRangedMelee) return false;
+        const glm::vec3 D = glm::normalize(ray->dir);
+        const glm::vec3 mz = muzzle->right;
+        const float range = bp->range_effective > 1.0f ? bp->range_effective : 40.0f;
+        const float along = std::max(0.0f, glm::dot(mz - ray->origin, D));
+        const glm::vec3 start = ray->origin + D * along;
+        const RaycastResult aim = RaycastAll(scene, start, D, range, shooter);
+        const glm::vec3 aimPoint = aim.hit ? aim.point : start + D * range;
+        glm::vec3 dir = aimPoint - mz;
+        const float len = glm::length(dir);
+        if (len < 0.5f) return false;
+        dir /= len;
+        if (glm::dot(dir, D) < std::cos(glm::radians(20.0f))) return false;   // come AimAtCrosshair: si spara parallelo
+        // il colpo vero parte dal corpo lungo la linea della canna (vedi ApplyMuzzleOverride)
+        const glm::vec3 body(t->Position.x, mz.y, t->Position.z);
+        const float pull = std::max(0.0f, glm::dot(mz - body, dir));
+        const RaycastResult hit = RaycastAll(scene, mz - dir * pull, dir, len + pull, shooter);
+        if (!hit.hit || hit.hitUnit) return false;
+        if (hit.distance > len + pull - 0.6f) return false;   // si ferma (quasi) sul punto inquadrato: va bene
+        blockPoint = hit.point;
+        return true;
+    }
+
     void WeaponSystem::FireWeapon(Scene& scene, entt::entity shooter,
         WeaponStateComponent& wState, CameraRecoilComponent& recoil,
         const WeaponBlueprint& wpBP, TransformComponent& trans,
@@ -606,14 +683,7 @@ namespace SunEngine {
         // Stabilita' del tiratore: accovacciato (fino a -35%), ordine "Take AIM!", insegna del Kingship vicina,
         // elmetto con visiera. Riduce rinculo, ventaglio, deviazione e colpi di striscio.
         const float skill = Marksmanship::Skill01(stats, orderBuff);
-        float steadyMult = 1.0f;
-        if (const auto* cr = scene.GetRegistry().try_get<CrouchComponent>(shooter))
-            steadyMult *= 1.0f - 0.35f * std::clamp(cr->amount, 0.0f, 1.0f);
-        if (orderBuff) steadyMult *= orderBuff->spreadMult;
-        if (const auto* aura = scene.GetRegistry().try_get<MoraleAuraComponent>(shooter); aura && aura->timeLeft > 0.0f)
-            steadyMult *= std::max(0.0f, 1.0f - aura->bonus);
-        if (const auto* helm = BlueprintManager::Get().GetArmorPiece(stats.armorSet.head.id); helm && helm->aim_bonus > 0.0f)
-            steadyMult *= std::max(0.0f, 1.0f - helm->aim_bonus);
+        const float steadyMult = SteadyMult(scene.GetRegistry(), shooter, stats);
         const float shotSteady = wState.aimSteady;   // assestamento al momento del colpo
         wState.aimSteady = std::max(0.0f, wState.aimSteady - Marksmanship::kSteadyLossPerShot);
         wState.sinceShot = 0.0f;
@@ -766,8 +836,9 @@ namespace SunEngine {
                 ? hit.point
                 : (barrelOrigin + shootDir * wpBP.range_effective);
             // Parata (Q) con scudo o "perfect deflect": il colpo viene deviato, niente danno
-            const bool parried = hit.hitUnit && hit.entity != entt::null
-                && DamageResolver::TryParryRanged(scene, hit.entity, shootDir);
+            const bool shielded = hit.hitUnit && hit.entity != entt::null && ShieldBlocks(scene, hit.entity, shootDir, hit.location);
+            const bool parried = shielded || (hit.hitUnit && hit.entity != entt::null
+                && DamageResolver::TryParryRanged(scene, hit.entity, shootDir));
 
             // Il colpo e' deciso adesso (chi e dove), ma danno, sussulto e suono dell'impatto arrivano quando il
             // proiettile che si vede ci arriva davvero. Prima il bersaglio perdeva vita (e moriva) all'istante,
@@ -786,6 +857,8 @@ namespace SunEngine {
             ps.type = wpBP.projectile_type;
             ps.split = isUnderbarrelShotgun ? DamageSplit::Pure(DamageType::Pierce) : wpBP.damage;
             ps.explosionRadius = wpBP.explosion_radius; ps.explosionDamage = wpBP.explosion_damage; ps.structureMultiplier = wpBP.structure_damage_multiplier;
+            ps.harpoon = wpBP.harpoon; ps.muzzle = barrelOrigin; ps.reelSpeed = wpBP.harpoon_reel_speed; ps.maxLength = wpBP.harpoon_max_length;
+            if (wpBP.harpoon) SUN_CORE_INFO("[arpione] sparato: {0} ({1:.1f} m)", !hit.hit ? "a vuoto" : parried ? "parato" : hit.hitUnit ? "preso" : "nel muro", hit.distance);
 
             // Colpo psichico su un'unita': nessun proiettile, effetto immediato
             if (wpBP.projectile_type == ProjectileType::Psychic && !parried && hit.hitUnit && hit.entity != entt::null) {
@@ -803,7 +876,7 @@ namespace SunEngine {
             bulletTrail.totalLife = 0.20f;
             // Aspetto per tipo di arma (ParticleSystem): velocita' del colpo in volo e quanto resta la scia
             bulletTrail.fx = static_cast<int>(fx);
-            bulletTrail.hitSomething = hit.hit && !parried;
+            bulletTrail.hitSomething = hit.hit && (!parried || shielded);   // sullo scudo: scintille
             bulletTrail.hitUnit = hit.hitUnit && !parried;
             const float dist = glm::length(hitPoint - barrelOrigin);
             auto flight = [&](float speed, float minT, float maxT, float linger) {
@@ -882,13 +955,28 @@ namespace SunEngine {
                 if (piece && piece->currentDurability > 0.0f) typeMult *= ps.split.Through(piece->resist);
                 finalDamage *= typeMult / DamageResolver::kTimeToKillScale;
                 targetStats.lastTypeMult = typeMult;
-                targetHealth.currentHealth -= finalDamage;
+                if (!targetHealth.invulnerable) targetHealth.currentHealth -= finalDamage;
             }
             else {
                 DamageResolver::ResolveHit(finalDamage, effectiveAP, ps.location, targetStats, targetHealth, &ps.split);
             }
             EmitHitFeedback(scene, shooter, ps.target, ps.point, ps.location, healthBefore, ps.graze);
             killed = healthBefore > 0.0f && targetHealth.currentHealth <= 0.0f;
+            // Arpione: resta infilzato nel vivo e legato alla cima
+            if (ps.harpoon && !killed && shooter != entt::null && !reg.all_of<CorpseComponent>(shooter)) {
+                const auto& st = reg.get<TransformComponent>(shooter);
+                const auto& tt = reg.get<TransformComponent>(ps.target);
+                HarpoonTetherComponent hp;
+                hp.target = ps.target;
+                hp.anchorLocal = Harpoon::ToLocal(ps.point, tt.Position, tt.Rotation.y);
+                hp.dirLocal = glm::transpose(Harpoon::Yaw(tt.Rotation.y)) * ps.dir;
+                hp.muzzleLocal = Harpoon::ToLocal(ps.muzzle, st.Position, st.AimYaw);
+                const glm::vec2 d(tt.Position.x - st.Position.x, tt.Position.z - st.Position.z);
+                hp.length = glm::length(d) + 0.3f;
+                hp.maxLength = ps.maxLength; hp.reelSpeed = ps.reelSpeed;
+                reg.emplace_or_replace<HarpoonTetherComponent>(shooter, hp);
+                SUN_CORE_INFO("[arpione] infilzato a {0:.1f} m", hp.length);
+            }
             { const ArmorPiece* ap = targetStats.armorSet.GetPiece(ps.location); armored = (ap ? ap->armorRating : targetStats.armorSet.GetAverageRating()) >= 40; }
         }
         // Colpo su una struttura costruita (barricata, muro): meta' danno, puo' romperla
@@ -923,6 +1011,103 @@ namespace SunEngine {
             }
             else ++i;
         }
+    }
+
+    void WeaponSystem::ReleaseHarpoon(Scene& scene, entt::entity shooter, const char* why) {
+        auto& reg = scene.GetRegistry();
+        if (!reg.valid(shooter) || !reg.all_of<HarpoonTetherComponent>(shooter)) return;
+        SUN_CORE_INFO("[arpione] {0}", why);
+        reg.remove<HarpoonTetherComponent>(shooter);
+    }
+
+    void WeaponSystem::UpdateHarpoons(Scene& scene, float deltaTime) {
+        auto& reg = scene.GetRegistry();
+        std::vector<std::pair<entt::entity, const char*>> release;
+        auto alive = [&](entt::entity e) {
+            if (e == entt::null || !reg.valid(e) || reg.all_of<CorpseComponent>(e)) return false;
+            const auto* h = reg.try_get<HealthComponent>(e);
+            return h && h->currentHealth > 0.0f && reg.all_of<TransformComponent>(e);
+        };
+        for (auto e : reg.view<HarpoonTetherComponent>()) {
+            auto& hp = reg.get<HarpoonTetherComponent>(e);
+            if (!alive(e)) { release.push_back({ e, "chi tirava e' a terra" }); continue; }
+            if (!alive(hp.target)) { release.push_back({ e, "il bersaglio e' a terra" }); continue; }
+            const auto* inv = reg.try_get<InventoryComponent>(e);
+            const WeaponBlueprint* held = inv ? BlueprintManager::Get().GetWeapon(inv->GetActiveWeaponId()) : nullptr;
+            if (!held || !held->harpoon) { release.push_back({ e, "arma cambiata: cima mollata" }); continue; }
+            hp.age += deltaTime;
+            if (hp.age > Harpoon::kMaxAge) { release.push_back({ e, "la punta si e' sfilata" }); continue; }
+
+            const glm::vec3 S = reg.get<TransformComponent>(e).Position;
+            auto& tt = reg.get<TransformComponent>(hp.target);
+            glm::vec3 toS(S.x - tt.Position.x, 0.0f, S.z - tt.Position.z);
+            const float dist = glm::length(toS);
+            if (dist > hp.maxLength) { release.push_back({ e, "la cima si e' strappata" }); continue; }
+            if (dist < 1e-3f) continue;
+            toS /= dist;
+
+            // Bersagli grossi: vengono piu' piano (mezza altezza del collider rispetto a un uomo)
+            float heavy = 1.0f;
+            if (const auto* col = reg.try_get<ColliderComponent>(hp.target)) heavy = std::clamp(0.95f / std::max(0.3f, col->halfExtents.y * tt.Scale.y), 0.4f, 1.0f);
+            if (hp.reeling) hp.length = std::max(Harpoon::kArriveDist * 0.8f, std::min(hp.length, dist) - hp.reelSpeed * heavy * deltaTime);
+            else hp.length = std::min(hp.length, dist + 0.5f);   // la cima recupera il lasco da sola
+
+            auto* melee = reg.try_get<MeleeStateComponent>(hp.target);
+            const bool stagger = hp.reeling;
+            if (stagger && melee) {   // trascinato: sbilanciato, non attacca
+                melee->currentPhase = MeleePhase::Stunned;
+                melee->currentAttack = MeleeAttackType::None;
+                melee->currentAttackNode = "";
+                melee->stunTimer = std::max(melee->stunTimer, Harpoon::kStagger);
+            }
+            // Arrivato a portata di mischia: la punta si sfila
+            if (dist <= Harpoon::kArriveDist) { release.push_back({ e, "arrivato a portata di mischia" }); continue; }
+
+            // Cima tesa: il bersaglio non va oltre la lunghezza (riavvolgendo, viene trascinato)
+            const float excess = dist - hp.length;
+            if (excess <= 1e-4f) continue;
+            const float step = std::min(excess, (hp.reelSpeed * heavy + 2.0f) * deltaTime);
+            if (reg.all_of<PlayerTag>(hp.target) && melee) {
+                // giocatore trascinato: lo scatto della mischia, che si ferma contro i muri
+                melee->lungeVelocity = toS * (step / std::max(1e-4f, deltaTime));
+                melee->lungeTimer = std::max(melee->lungeTimer, deltaTime);
+            }
+            else {
+                // bot: lo sposto io, ma non attraverso i muri (raggio dal petto verso chi tira)
+                const glm::vec3 chest = tt.Position + glm::vec3(0.0f, 1.0f, 0.0f);
+                const RaycastResult wall = RaycastAll(scene, chest, toS, step + 0.4f, hp.target, e);
+                float move = step;
+                if (wall.hit && !wall.hitUnit) move = std::max(0.0f, wall.distance - 0.4f);
+                tt.Position += toS * move;
+            }
+        }
+        for (auto& [e, why] : release) {
+            if (reg.valid(e) && reg.all_of<HarpoonTetherComponent>(e)) {
+                const entt::entity t = reg.get<HarpoonTetherComponent>(e).target;
+                if (std::string(why) == "arrivato a portata di mischia" && reg.valid(t))
+                    if (auto* m = reg.try_get<MeleeStateComponent>(t)) {   // arriva sbilanciato
+                        m->currentPhase = MeleePhase::Stunned; m->currentAttack = MeleeAttackType::None; m->currentAttackNode = "";
+                        m->stunTimer = std::max(m->stunTimer, 0.5f);
+                    }
+            }
+            ReleaseHarpoon(scene, e, why);
+        }
+    }
+
+    bool WeaponSystem::ShieldBlocks(Scene& scene, entt::entity target, const glm::vec3& shotDir, HitboxLocation location) {
+        auto& reg = scene.GetRegistry();
+        if (location == HitboxLocation::Head) return false;   // la feritoia lascia scoperta la testa
+        const auto* inv = reg.try_get<InventoryComponent>(target);
+        const auto* trans = reg.try_get<TransformComponent>(target);
+        if (!inv || !trans) return false;
+        const WeaponBlueprint* held = BlueprintManager::Get().GetWeapon(inv->GetActiveWeaponId());
+        if (!held || !held->shield_front) return false;
+        const float yaw = glm::radians(trans->AimYaw);
+        const glm::vec3 fwd(-std::sin(yaw), 0.0f, -std::cos(yaw));
+        glm::vec3 incoming(-shotDir.x, 0.0f, -shotDir.z);
+        if (glm::length(incoming) < 1e-4f) return false;
+        if (glm::dot(fwd, glm::normalize(incoming)) < 0.5f) return false;   // entro 60 gradi davanti
+        return true;
     }
 
     void WeaponSystem::FireFlamer(Scene& scene, entt::entity shooter, const WeaponBlueprint& wpBP,
@@ -1123,8 +1308,23 @@ namespace SunEngine {
         auto staticView = reg.view<TransformComponent, ColliderComponent>(
             entt::exclude<PlayerTag, HealthComponent, CorpseComponent>   // <-- AGGIUNTO
         );
+        // terreno vero (piano e crateri, TerrainShape): l'orlo ripara, dentro la buca si colpisce la terra che si vede.
+        // I pezzi a blocchi del terreno (quadrati) non contano.
+        const TerrainShape* terrain = CollisionLegacy() ? nullptr : reg.ctx().find<TerrainShape>();
+        if (terrain) {
+            float t;
+            if (terrain->Raycast(rayOrigin, rayDir, closest, t) && t < closest) {
+                closest = t;
+                result.hit = true;
+                result.hitUnit = false;
+                result.entity = terrain->groundEntity;
+                result.distance = t;
+                result.point = rayOrigin + rayDir * t;
+            }
+        }
         for (auto e : staticView) {
             if (e == shooter || e == ignore) continue;
+            if (terrain && reg.all_of<TerrainPieceTag>(e)) continue;
             const auto& trans = staticView.get<TransformComponent>(e);
             const auto& col = staticView.get<ColliderComponent>(e);
 

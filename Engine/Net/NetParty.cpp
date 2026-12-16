@@ -18,7 +18,7 @@
 namespace SunEngine::Net {
 
     namespace {
-        const std::uint32_t kProto = 0x53554E34u;        // "SUN4": versione del protocollo (partita in rete)
+        const std::uint32_t kProto = 0x53554E35u;        // "SUN5": versione del protocollo (partita in rete; SUN5: il roster del Vs Bot porta la mappa)
         const std::uint16_t kDiscoveryPort = 27649;
         const std::uint32_t kDiscoveryMagic = 0x53554E4Cu;   // "SUNL": annuncio di una lobby visibile
         const std::uint32_t kQueryMagic = 0x53554E51u;       // "SUNQ": chi ha la squadra con questo codice a 6 cifre?

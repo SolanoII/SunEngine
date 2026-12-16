@@ -15,6 +15,8 @@
 #include <algorithm>
 #include <cmath>
 #include <filesystem>
+#include <limits>
+#include "Engine/Scene/TerrainShape.h"
 
 extern std::string FindValidDir(const std::string& targetDirName);
 
@@ -74,7 +76,8 @@ namespace SunEngine {
             reg.emplace<MeshComponent>(e, 0u);
             auto& c = reg.emplace<ColorComponent>(e); c.Color = c.BaseColor = glm::vec4(1.0f);
             reg.emplace<BlockModelComponent>(e, BlockModelComponent{ bm });
-            if (decor) reg.emplace<MapDecorTag>(e); else reg.emplace<MapPropTag>(e);
+            if (decor) reg.emplace<MapDecorTag>(e);
+            reg.emplace<MapPropTag>(e);   // anche i detriti: si rifanno a ogni caricamento della mappa
         };
 
         // Blocchi della mappa (quelli con collisione e materiale)
@@ -183,12 +186,103 @@ namespace SunEngine {
         for (const auto& ps : m_CurrentMapData.props) {
             const BlockModel* bm = model(ps.id.c_str());
             if (!bm) { SUN_CORE_WARN("Mappa {0}: prop {1} non trovato in Models/Props", mapId, ps.id); continue; }
-            spawn(bm, ps.position, ps.yawDegrees, ps.scale, false);
+            spawn(bm, ps.position, ps.yawDegrees, ps.scale, ps.decor);
             ++placed;
         }
         // (filo spinato, cavalli di frisia e croci sparsi sul terreno libero arrivano gia' in m_CurrentMapData.props, con la
         //  loro collisione: MapLoader::ScatterSolidProps)
         const int scattered = 0;
         SUN_CORE_INFO("Mappa {0}: {1} blocchi vestiti con i prop, {2} prop della mappa, {3} sparsi", mapId, dressed, placed, scattered);
+        BuildGroundGrid();
+    }
+
+    // Il terreno su cui si cammina e' quello che si vede: le mesh dei crateri (conche e orli, con le zolle), degli argini
+    // e delle passerelle vengono stese su una griglia di quote (20 cm) nella forma del terreno della mappa. I piedi, i
+    // proiettili, le linee di vista e i segni a terra la seguono; i gradini nascosti sotto argini e buche restano solo
+    // per la navmesh e per Jolt.
+    void GameLayer::BuildGroundGrid() {
+        auto& reg = m_Scene.GetRegistry();
+        auto* ts = reg.ctx().find<TerrainShape>();
+        if (!ts) return;
+        GroundGrid g;
+        g.cell = 0.2f;
+        const glm::vec2 half = ts->halfSize + glm::vec2(ts->skirt + 1.0f);
+        g.origin = -half;
+        g.w = static_cast<int>(std::ceil(half.x * 2.0f / g.cell));
+        g.h = static_cast<int>(std::ceil(half.y * 2.0f / g.cell));
+        const float nan = std::numeric_limits<float>::quiet_NaN();
+        g.carve.assign(static_cast<size_t>(g.w) * g.h, nan);
+        g.add.assign(static_cast<size_t>(g.w) * g.h, nan);
+        std::vector<GroundBox> boxes;
+        size_t tris = 0;
+        int props = 0;
+        auto put = [&](std::vector<float>& ch, int cx, int cz, float y) {
+            if (cx < 0 || cz < 0 || cx >= g.w || cz >= g.h) return;
+            float& v = ch[static_cast<size_t>(cz) * g.w + cx];
+            if (std::isnan(v) || y > v) v = y;
+        };
+        for (auto e : reg.view<MapPropTag, TransformComponent, BlockModelComponent>()) {
+            const BlockModel* bm = reg.get<BlockModelComponent>(e).model;
+            if (!bm || !bm->mesh) continue;
+            const bool carve = bm->id == "crater";
+            if (!carve && bm->id != "earth_bank" && bm->id != "duckboard") continue;
+            auto& ch = carve ? g.carve : g.add;
+            const glm::mat4 M = reg.get<TransformComponent>(e).GetTransform();
+            glm::vec2 bmn(1e9f), bmx(-1e9f);
+            float btop = -1e9f;
+            for (const auto& mesh : bm->mesh->meshes) {
+                std::vector<glm::vec3> wv(mesh.vertices.size());
+                for (size_t i = 0; i < wv.size(); ++i) {
+                    wv[i] = glm::vec3(M * glm::vec4(mesh.vertices[i].Position, 1.0f));
+                    bmn = glm::min(bmn, glm::vec2(wv[i].x, wv[i].z)); bmx = glm::max(bmx, glm::vec2(wv[i].x, wv[i].z));
+                    btop = std::max(btop, wv[i].y);
+                }
+                for (size_t i = 0; i + 2 < mesh.indices.size(); i += 3) {
+                    const glm::vec3 &A = wv[mesh.indices[i]], &B = wv[mesh.indices[i + 1]], &C = wv[mesh.indices[i + 2]];
+                    const glm::vec3 n = glm::cross(B - A, C - A);
+                    const float len = glm::length(n);
+                    if (len < 1e-9f || std::abs(n.y) / len < 0.2f) continue;   // pareti verticali: non ci si cammina
+                    ++tris;
+                    // celle col centro dentro il triangolo (in pianta), quota interpolata
+                    const float x0 = std::min({ A.x, B.x, C.x }), x1 = std::max({ A.x, B.x, C.x });
+                    const float z0 = std::min({ A.z, B.z, C.z }), z1 = std::max({ A.z, B.z, C.z });
+                    const int cx0 = static_cast<int>(std::floor((x0 - g.origin.x) / g.cell)), cx1 = static_cast<int>(std::floor((x1 - g.origin.x) / g.cell));
+                    const int cz0 = static_cast<int>(std::floor((z0 - g.origin.y) / g.cell)), cz1 = static_cast<int>(std::floor((z1 - g.origin.y) / g.cell));
+                    const float den = (B.z - C.z) * (A.x - C.x) + (C.x - B.x) * (A.z - C.z);
+                    if (std::abs(den) < 1e-10f) continue;
+                    for (int cz = cz0; cz <= cz1; ++cz) for (int cx = cx0; cx <= cx1; ++cx) {
+                        const float px = g.origin.x + (cx + 0.5f) * g.cell, pz = g.origin.y + (cz + 0.5f) * g.cell;
+                        const float l1 = ((B.z - C.z) * (px - C.x) + (C.x - B.x) * (pz - C.z)) / den;
+                        const float l2 = ((C.z - A.z) * (px - C.x) + (A.x - C.x) * (pz - C.z)) / den;
+                        const float l3 = 1.0f - l1 - l2;
+                        if (l1 < -1e-4f || l2 < -1e-4f || l3 < -1e-4f) continue;
+                        put(ch, cx, cz, l1 * A.y + l2 * B.y + l3 * C.y);
+                    }
+                    for (const glm::vec3* v : { &A, &B, &C })   // i triangoli piu' piccoli di una cella lasciano almeno i vertici
+                        put(ch, static_cast<int>(std::floor((v->x - g.origin.x) / g.cell)), static_cast<int>(std::floor((v->z - g.origin.y) / g.cell)), v->y);
+                }
+            }
+            if (!carve && btop > ts->top + 0.02f) boxes.push_back({ bmn, bmx, btop });
+            ++props;
+        }
+        // buchi isolati della rasterizzazione: la media dei vicini (almeno 5 su 8)
+        for (auto* ch : { &g.carve, &g.add }) {
+            std::vector<float> fixed = *ch;
+            for (int cz = 1; cz < g.h - 1; ++cz) for (int cx = 1; cx < g.w - 1; ++cx) {
+                if (!std::isnan((*ch)[static_cast<size_t>(cz) * g.w + cx])) continue;
+                float sum = 0.0f; int n = 0;
+                for (int dz = -1; dz <= 1; ++dz) for (int dx = -1; dx <= 1; ++dx) {
+                    const float v = (*ch)[static_cast<size_t>(cz + dz) * g.w + cx + dx];
+                    if (!std::isnan(v)) { sum += v; ++n; }
+                }
+                if (n >= 5) fixed[static_cast<size_t>(cz) * g.w + cx] = sum / n;
+            }
+            *ch = std::move(fixed);
+        }
+        if (props == 0) return;   // niente prop di terra: resta la forma calcolata
+        ts->grid = std::move(g);
+        ts->groundBoxes = std::move(boxes);
+        ts->grid.BuildTiles(ts->top);
+        SUN_CORE_INFO("Terreno vero: {0} prop di terra, {1} triangoli, griglia {2}x{3}, {4} argini/passerelle", props, tris, ts->grid.w, ts->grid.h, ts->groundBoxes.size());
     }
 }

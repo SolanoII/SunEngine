@@ -1,0 +1,24 @@
+{
+  "id": "back_akoleth_scrolls",
+  "resistances": {
+    "pierce": 3,
+    "fire": -3
+  },
+  "displayName": "Astucci dell'Archivio",
+  "comment": "Tre astucci di cuoio con le pergamene dell'Archivio sulla schiena dell'Akoleth e il libro incatenato al fianco. Accende la parte ok_scrolls del modello.",
+  "location": "Back",
+  "model_parts": {
+    "back": "ok_scrolls"
+  },
+  "faction": "Vanguard",
+  "allowed_units": [
+    "ordo_akoleth"
+  ],
+  "armor_rating": 4,
+  "coverage": 0.3,
+  "max_durability": 60.0,
+  "weight": 0.0,
+  "point_cost": 1,
+  "morale_start_bonus": 4.0,
+  "morale_cap_bonus": 8.0
+}

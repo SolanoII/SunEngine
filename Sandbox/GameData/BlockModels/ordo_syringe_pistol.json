@@ -1,0 +1,39 @@
+{
+  "id": "ordo_syringe_pistol",
+  "comment": "Pistola-Siringa (Akoleth, Ordo Domus Humilitatis): modello vero dalla forgia (Tools/WeaponForge/arch_ordo.py); i blocchi danno solo l'ingombro, le prese e la bocca. Punta/canna verso -Z, metri.",
+  "anchors": {
+    "grip_right": [
+      0,
+      -0.0575,
+      0.084
+    ],
+    "muzzle": [
+      0,
+      0.0275,
+      -0.3
+    ]
+  },
+  "parts": [
+    {
+      "name": "ingombro",
+      "offset": [
+        0,
+        0,
+        -0.09
+      ],
+      "size": [
+        0.04,
+        0.16,
+        0.42
+      ],
+      "color": [
+        0.4,
+        0.38,
+        0.34,
+        1
+      ],
+      "roughness": 0.7,
+      "metallic": 0.3
+    }
+  ]
+}

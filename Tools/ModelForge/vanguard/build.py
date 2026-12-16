@@ -23,9 +23,27 @@ ARGV = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else sys.argv[1:]
 def arg(n, d=None): return ARGV[ARGV.index(n) + 1] if n in ARGV else d
 
 VAR = arg('--variant', 'generic')
-ORDO = VAR == 'ordo'
+# Varianti dell'Ordo Domus Humilitatis: stesso corpo, pietra bianca (o grigio dei Serventi), croci nere, cotta di maglia.
+# Ogni casta cambia elmo, stoffa, mantello e accessori (STY).
+#   ordo            Konrad, Landmeister: elmo a secchio con le corna, cappa lunga, teschio e ossa
+#   schildknappe    Cavalieri, grado III: elmo a cappello di ferro con la tesa, mantelletta corta, sopravveste bianca
+#   novize          Preti Guerrieri, grado III: cappuccio ocra sull'elmo a secchio, finiture dorate, catene e corda
+#   akoleth         Sacerdoti, grado III: elmo a mitra con la feritoia a croce e il camaglio, tonaca viola fino alle caviglie, astucci delle pergamene
+# (I Fratelli Serventi non hanno passato la Trascrizione: sono umani, vedi Tools/ModelForge/serventi.)
+STYLES = {
+    'ordo': dict(unit='vanguard_konrad', helm='bucket', horns=True, cape='long', skull=True, tabard=0.56, stone=True, pack=False,
+                 cloth=(0.62, 0.6, 0.55), cape_cloth=(0.62, 0.6, 0.55)),
+    'schildknappe': dict(unit='ordo_schildknappe', helm='kettle', horns=False, cape='short', skull=False, tabard=0.5, stone=True, pack=False,
+                         cloth=(0.66, 0.64, 0.6), cape_cloth=(0.66, 0.64, 0.6)),
+    'novize': dict(unit='ordo_novize', helm='hood', horns=False, cape='long', skull=False, tabard=0.62, stone=True, pack=False, rope=True,
+                   cloth=(0.36, 0.23, 0.08), cape_cloth=(0.06, 0.04, 0.018)),
+    'akoleth': dict(unit='ordo_akoleth', helm='mitre', horns=False, cape=None, skull=False, tabard=0.86, stone=True, pack=False, scrolls=True,
+                    cloth=(0.24, 0.17, 0.42), cape_cloth=(0.24, 0.17, 0.42)),
+}
+STY = STYLES.get(VAR, {})
+ORDO = VAR in STYLES
 CHARS = os.path.join(ROOT, 'Sandbox/GameData/Models/Characters/vanguard')
-OUT = os.path.abspath(arg('--out', os.path.join(CHARS, 'variants', 'vanguard_konrad.glb') if ORDO else os.path.join(CHARS, 'model.glb')))
+OUT = os.path.abspath(arg('--out', os.path.join(CHARS, 'variants', STY['unit'] + '.glb') if ORDO else os.path.join(CHARS, 'model.glb')))
 TEX = int(arg('--tex', '2048'))
 FAST = '--fast' in ARGV
 TEXOUT = arg('--textures')   # cartella dove salvare le texture cotte come PNG          # senza cottura (anteprime veloci)
@@ -508,9 +526,9 @@ def build_armor_left():
     shell('NeckGuard', 'Neck', (0, 0.03, 1.915), AXES, (0.12, 0.12, 0.045), pu=3, pv=4, v=(-1.0, 1.0), thick=0.02, bevel=0.004, mat='Steel')
     # zaino: alloggiamento, cappa alta dietro l'elmo, alette, scarichi; reattore in gabbia (generica)
     block('Pack', 'Spine2', (0, 0.33, 1.67), AXES, (0.24, 0.12, 0.23), p=10, mat='Plate', bevel=0.004, taper=(0.08, 0.0))
-    if not ORDO: block('PackCowl', 'Spine2', (0, 0.31, 1.925), AXES, (0.2, 0.1, 0.06), p=10, mat='Plate', bevel=0.004)
-    for s_ in ((1, -1) if not ORDO else ()):
-        for k in range(6): block(f'Fin{k}{s_}', 'Spine2', (0.255 * s_, 0.33, 1.52 + 0.05 * k), AXES, (0.03, 0.095, 0.008), p=10, mat='Steel')
+    if not ORDO or STY.get('pack'): block('PackCowl', 'Spine2', (0, 0.31, 1.925), AXES, (0.2, 0.1, 0.06), p=10, mat='Plate', bevel=0.004)
+    for s_ in ((1, -1) if (not ORDO or STY.get('pack')) else ()):
+        for k in range(6 if not ORDO else 0): block(f'Fin{k}{s_}', 'Spine2', (0.255 * s_, 0.33, 1.52 + 0.05 * k), AXES, (0.03, 0.095, 0.008), p=10, mat='Steel')
         a0 = np.array([0.15 * s_, 0.39, 1.9]); a1 = np.array([0.185 * s_, 0.47, 2.03])
         tube('Exhaust' + str(s_), [a0, a1], 0.036, weights={'Spine2': 1.0}, mat='Steel', sides=10, ribs=3)
         ring('ExhaustLip' + str(s_), 'Spine2', a1, frame(a1 - a0), 0.036, 0.009, mat='Trim', nu=16)
@@ -644,6 +662,8 @@ def bezier(p0, p1, p2, n=14):
 def build_helmet():
     PI = math.pi
     hc = np.array([0, 0.0, 2.025])
+    if ORDO and STY['helm'] in ('kettle', 'round', 'goggles', 'mitre'):
+        return build_helmet_ordo(hc)
     if ORDO:
         # elmo a secchio teutonico: fianchi quasi dritti, cima piatta, croce nera sul viso (banda della fronte + nasale),
         # due feritoie, fori di respirazione, chiodi sul bordo, cimiero a corna nere
@@ -668,12 +688,14 @@ def build_helmet():
         block('Nasal', 'Head', hc + [0, -0.198, -0.045], AXES, (0.019, 0.008, 0.135), p=8, mat='Cross', bevel=0.002)
         for s_ in (1, -1):
             block('Slit' + str(s_), 'Head', hc + [0.062 * s_, -0.152, 0.03], AXES, (0.044, 0.004, 0.0075), p=8, mat='Glow')
+            if not STY['horns']: continue
             hp = bezier(hc + [0.115 * s_, 0.0, 0.15], hc + [0.29 * s_, -0.02, 0.15], hc + [0.37 * s_, -0.07, 0.31])
             horn('Horn' + str(s_), 'Head', hp, 0.045, 0.004)
             ring('HornBand' + str(s_), 'Head', hp[1], frame(hp[2] - hp[0]), 0.04, 0.007, mat='Trim', nu=18)
         rim2 = hr(-0.178, -0.017, 0.2, 0.21, 0.038)
         edge_rivets('RivHelm', 'Head', [rim2[i] for i in range(len(rim2))], hc + [0, 0, -0.1], out=0.006)
         cross_pattee('CrossHelm', 'Head', hc + [0, 0.0, 0.189], (np.array([1.0, 0, 0]), np.array([0, 1.0, 0]), np.array([0, 0, 1.0])), 0.11)
+        if STY['helm'] == 'hood': build_hood(hc)
         return
     # Elmo della Vanguard: calotta, guance, tubi, cresta e lame della nuca in comune; il viso cambia con l'elmo indossato.
     #  - vg_helm_base (head_defender): viso piatto e squadrato, fronte dritta, due feritoie tagliate nella lamiera con la luce
@@ -759,12 +781,204 @@ def surface_grid(name, xr, zr, yfun, off, nx, nz, mat, weights, jag=0.0):
     return ob
 
 
+def build_tabard(length):
+    """sopravveste davanti e dietro dalla cintura in giu' (lunga 'length' m), con la croce nera; piu' larga in basso
+    se e' lunga (la tonaca dell'Akoleth arriva sotto il polpaccio e si apre per lasciar camminare)"""
+    long_ = length > 0.65
+    for side, y, sgn in (('F', -0.262, -1), ('B', 0.245, 1)):
+        V, F = [], []
+        nz, nx = (20 if long_ else 14), 9
+        for i in range(nz + 1):
+            t = i / nz
+            z = 1.22 - t * length
+            w = 0.19 + t * (0.06 if long_ else 0.022)
+            for k in range(nx + 1):
+                x = -w + 2 * w * k / nx
+                bulge = 0.03 * math.cos(math.pi * (k / nx - 0.5))
+                tear = 0.05 * abs(math.sin(k * 2.3 + 0.7)) if i == nz else 0.0
+                V.append((x, y + sgn * (0.012 + bulge) + sgn * (0.02 + (0.07 if long_ else 0.0)) * t, z + tear))
+        for i in range(nz):
+            for k in range(nx):
+                F.append((i * (nx + 1) + k, i * (nx + 1) + k + 1, (i + 1) * (nx + 1) + k + 1, (i + 1) * (nx + 1) + k))
+        ob = link('Tabard' + side, np.array(V), F)
+        orient_out(ob, (0, 0, 1.0)); finish(ob, 0.006, 0.0)
+        PARTS.append((ob, {'Hips': 1.0}, 'Cloth'))
+        cross_pattee('CrossTabard' + side, 'Hips', np.array([0, y + sgn * (0.05 if not long_ else 0.085), 1.05]), (np.array([1.0 * -sgn, 0, 0]), np.array([0, 0, 1.0]), np.array([0, sgn * 1.0, 0])), 0.2, depth=0.004)
+        PARTS[-1] = (PARTS[-1][0], {'Hips': 1.0}, 'Cross')
+    if long_:   # fianchi della tonaca: due teli stretti che chiudono i lati fino a mezza coscia
+        for s_ in (1, -1):
+            V, F = [], []
+            nz, nx = 10, 4
+            for i in range(nz + 1):
+                t = i / nz; z = 1.22 - t * 0.5
+                for k in range(nx + 1):
+                    yy = -0.2 + 0.4 * k / nx
+                    V.append((s_ * (0.27 + 0.05 * t), yy * (1 + 0.2 * t), z))
+            for i in range(nz):
+                for k in range(nx): F.append((i * (nx + 1) + k, i * (nx + 1) + k + 1, (i + 1) * (nx + 1) + k + 1, (i + 1) * (nx + 1) + k))
+            ob = link('RobeSide' + str(s_), np.array(V), F); orient_out(ob, (0, 0, 1.0)); finish(ob, 0.006, 0.0)
+            PARTS.append((ob, {'Hips': 1.0}, 'Cloth'))
+
+
+def build_mantlet():
+    """Schildknappe: mantelletta bianca sulle spalle (fino a meta' schiena) con la croce nera"""
+    ob = surface_grid('Mantlet', lambda z: (-cape_w(z) - 0.03, cape_w(z) + 0.03), (1.3, 1.96), cape_y, 0.01, 20, 16, 'Cape', cape_weights, jag=0.03)
+    finish(ob, 0.008, 0.0)
+    PARTS.append((ob, cape_weights, 'Cape'))
+    for nm, xr, zr, off in (('MantCrossV', (-0.05, 0.05), (1.42, 1.8), 0.014), ('MantCrossH', (-0.17, 0.17), (1.6, 1.68), 0.0147)):
+        o2 = surface_grid(nm, xr, zr, cape_y, off, 10, 12, 'Cross', cape_weights)
+        finish(o2, 0.0, 0.0)
+        PARTS.append((o2, cape_weights, 'Cross'))
+
+
+def build_rope():
+    """Novize: cordone del penitente in vita con due capi che pendono, e catene a tracolla"""
+    belt = tring(1.3, -0.01, 0.262, 0.212, 0.02, cc=0.42)
+    tube('Rope', list(belt) + [belt[0]], 0.014, weights={'Hips': 1.0}, mat='Leather', sides=8, ribs=12)
+    for x_ in (0.06, 0.11):
+        tube(f'RopeEnd{x_}', [(x_, -0.27, 1.3), (x_ + 0.01, -0.29, 1.12), (x_ - 0.005, -0.29, 0.95)], 0.012, weights={'Hips': 1.0}, mat='Leather', sides=8, ribs=6)
+    chain('Bandolier', [(0.25, -0.2, 1.86), (0.08, -0.33, 1.62), (-0.12, -0.3, 1.42), (-0.24, -0.2, 1.3)], weights={'Spine2': 1.0})
+
+
+def build_scrolls():
+    """Akoleth: tre astucci delle pergamene sulla schiena (cuoio e finiture), libro incatenato al fianco"""
+    for k, (x_, h_) in enumerate(((-0.13, 0.36), (0.0, 0.42), (0.13, 0.36))):
+        a0 = np.array([x_, 0.5, 1.5]); a1 = a0 + [0, 0.03, h_]
+        tube(f'Scroll{k}', [a0, a1], 0.05, weights={'Spine2': 1.0}, mat='Leather', sides=12, ribs=0)
+        for t_ in (0.1, 0.9):
+            ring(f'ScrollBand{k}{t_}', 'Spine2', a0 + (a1 - a0) * t_, frame(a1 - a0), 0.052, 0.008, mat='Trim', nu=18)
+        block(f'ScrollCap{k}', 'Spine2', a1 + [0, 0, 0.012], AXES, (0.055, 0.055, 0.018), p=3, mat='Trim')
+    block('Book', 'Hips', (0.29, -0.06, 1.12), AXES, (0.03, 0.09, 0.12), p=10, mat='Leather', bevel=0.004)
+    block('BookClasp', 'Hips', (0.322, -0.06, 1.12), AXES, (0.004, 0.06, 0.02), p=10, mat='Trim')
+    chain('BookChain', [(0.25, -0.12, 1.26), (0.3, -0.1, 1.2), (0.31, -0.07, 1.24)], link_r=0.011, weights={'Hips': 1.0})
+
+
+def build_tau_back():
+    """Büchsenmeister: mantello grigio dei Serventi con la croce a tau (mezza croce) nera sulla schiena"""
+    for nm, xr, zr, off in (('TauV', (-0.055, 0.055), (0.95, 1.5), 0.004), ('TauH', (-0.25, 0.25), (1.42, 1.53), 0.0047)):
+        o2 = surface_grid(nm, xr, zr, cape_y, off, 12, 16, 'Cross', cape_weights)
+        finish(o2, 0.0, 0.0)
+        PARTS.append((o2, cape_weights, 'Cross'))
+
+
+def build_hood(hc):
+    """Novize: cappuccio di stoffa ocra calato sull'elmo a secchio, aperto davanti (si vedono croce e feritoie)"""
+    def hd(dz, a, b, y=0.03):
+        pts = tring(hc[2] + dz, y, a, b, 0.0, cc=0.45)
+        return pts[[1, 2, 3, 4, 5, 6, 7, 8, 9]]   # dai lati alla nuca: il davanti resta aperto
+    rings = [hd(-0.28, 0.33, 0.3, 0.06), hd(-0.21, 0.27, 0.27, 0.04), hd(-0.08, 0.245, 0.25, 0.03), hd(0.06, 0.235, 0.245, 0.03),
+             hd(0.17, 0.215, 0.235, 0.035), hd(0.24, 0.17, 0.2, 0.05), hd(0.285, 0.09, 0.12, 0.07)]
+    loft('Hood', 'Head', rings, closed=False, thick=0.02, bevel=0.0, mat='Cloth', center=hc + [0, 0.04, 0], rnd=0.03)
+    # cowl: giro di stoffa sulle spalle sotto il cappuccio
+    cw = [tring(1.86, 0.03, 0.33, 0.3, 0.02, cc=0.5), tring(1.95, 0.03, 0.25, 0.24, 0.02, cc=0.5)]
+    loft('Cowl', 'Spine2', cw, thick=0.012, bevel=0.0, mat='Cloth', center=(0, 0.03, 1.9), rnd=0.02)
+
+
+def build_helmet_ordo(hc):
+    """elmi dell'Ordo diversi dal secchio di Konrad:
+       kettle  (Schildknappe) cappello di ferro: calotta bassa, tesa larga, visiera con una feritoia, croce sulla fronte
+       round   (Akoleth)      elmo tondo e liscio, due lenti rotonde, griglia del respiratore, croce in cima
+       goggles (Büchsenmeister) calotta da tecnico, occhialoni a tubo sporgenti, maschera con i filtri ai lati"""
+    st = STY['helm']
+    def hr(dz, y, a, b, k, idx=None, cc=0.34): return tring(hc[2] + dz, y, a, b, k, cc=cc, idx=idx)
+    if st == 'kettle':
+        KR = [(-0.205, -0.02, 0.215, 0.225, 0.04), (-0.12, -0.01, 0.18, 0.195, 0.034), (-0.02, 0.0, 0.165, 0.18, 0.03), (0.06, 0.0, 0.16, 0.175, 0.026),
+              (0.12, 0.0, 0.148, 0.163, 0.018), (0.17, 0.0, 0.1, 0.112, 0.008), (0.19, 0.0, 0.04, 0.048, 0.0)]
+        helm = loft('Kettle', 'Head', [hr(*k) for k in KR], thick=0.03, bevel=0.005, cap_top=True, center=hc, rnd=0.012)
+        holes = [((0.0, -0.2, hc[2] + 0.0), (0.105, 0.04, 0.008))]
+        for s_ in (1, -1):
+            for k in range(3): holes.append(((0.06 * s_, -0.2, hc[2] - 0.1 - 0.024 * k), (0.022, 0.04, 0.0045)))
+        cut(helm, holes)
+        block('SlitGlow', 'Head', hc + [0, -0.168, 0.0], AXES, (0.1, 0.004, 0.007), p=8, mat='Glow')
+        loft('Brim', 'Head', [hr(0.05, 0.0, 0.172, 0.187, 0.026), hr(0.02, 0.0, 0.29, 0.3, 0.03)], thick=0.014, bevel=0.003, center=hc, rnd=0.008, rims='bottom')
+        brim = hr(0.02, 0.0, 0.29, 0.3, 0.03)
+        tube('BrimRim', list(brim) + [brim[0]], 0.009, weights={'Head': 1.0}, mat='Cross', sides=8)
+        rim = hr(-0.205, -0.02, 0.215, 0.225, 0.04)
+        tube('KettleRim', list(rim) + [rim[0]], 0.01, weights={'Head': 1.0}, mat='Cross', sides=8)
+        cross_pattee('CrossBrow', 'Head', hc + [0, -0.2, -0.06], (np.array([-1.0, 0, 0]), np.array([0, 0, 1.0]), np.array([0, -1.0, 0])), 0.075, depth=0.006)
+        block('Plume', 'Head', hc + [0, 0.02, 0.21], AXES, (0.014, 0.12, 0.045), p=4, mat='Cloth')
+        return
+    if st == 'mitre':
+        # elmo a mitra: bacinetto che sale a punta come la mitria di un vescovo (largo visto davanti, sottile di
+        # fianco), visiera liscia con la feritoia a croce (luce viola dentro), fascia viola dal mento alla punta,
+        # camaglio di maglia sulle spalle e due nastri (infule) che pendono dietro
+        MR = [(-0.205, -0.02, 0.212, 0.222, 0.05), (-0.12, -0.01, 0.182, 0.198, 0.045), (-0.02, 0.0, 0.17, 0.186, 0.04),
+              (0.07, 0.0, 0.165, 0.176, 0.03), (0.15, 0.0, 0.15, 0.14, 0.02), (0.23, 0.0, 0.122, 0.085, 0.01), (0.3, 0.0, 0.08, 0.04, 0.0),
+              (0.34, 0.0, 0.025, 0.012, 0.0)]
+        helm = loft('Mitre', 'Head', [hr(*m) for m in MR], thick=0.03, bevel=0.005, cap_top=True, center=hc, rnd=0.012)
+        yf = -0.212   # davanti della visiera all'altezza degli occhi
+        cut(helm, [((0.0, yf, hc[2] - 0.035), (0.011, 0.05, 0.085)), ((0.0, yf, hc[2] + 0.005), (0.075, 0.05, 0.01))])
+        block('CrossGlowV', 'Head', hc + [0, -0.175, -0.035], AXES, (0.009, 0.004, 0.08), p=8, mat='Glow')
+        block('CrossGlowH', 'Head', hc + [0, -0.175, 0.005], AXES, (0.072, 0.004, 0.008), p=8, mat='Glow')
+        # fascia viola (aurifrigio) davanti e dietro, dal bordo fino alla punta, con il bordo d'argento
+        for sgn in (-1, 1):
+            pts = []
+            for dz, y, a, b, k in MR[:-1]:
+                pts.append(hc + [0, sgn * (b + (k if sgn < 0 else 0.0)) + y + sgn * 0.012, dz])
+            band = []
+            for q, p_ in enumerate(pts):
+                if sgn < 0 and p_[2] - hc[2] < 0.06: continue   # davanti la fascia parte sopra la croce (dalla fronte alla punta)
+                band.append(p_)
+            for i0 in range(len(band) - 1):
+                c0, c1 = band[i0], band[i0 + 1]
+                ax_ = norm(c1 - c0)
+                block(f'Orphrey{sgn}{i0}', 'Head', (c0 + c1) / 2, (np.array([1.0, 0, 0]), np.cross(ax_, np.array([1.0, 0, 0])), ax_),
+                      (0.034, 0.006, np.linalg.norm(c1 - c0) / 2 + 0.004), p=8, mat='Cloth')
+        rim = hr(-0.205, -0.02, 0.212, 0.222, 0.05)
+        tube('MitreRim', list(rim) + [rim[0]], 0.011, weights={'Head': 1.0}, mat='Trim', sides=8)
+        tube('MitreBrow', list(hr(0.07, 0.0, 0.172, 0.183, 0.032)) + [hr(0.07, 0.0, 0.172, 0.183, 0.032)[0]], 0.008, weights={'Head': 1.0}, mat='Trim', sides=8)
+        gem('MitreGem', 'Head', hc + [0, -0.2, 0.07], (np.array([1.0, 0, 0]), np.array([0, 0, 1.0]), np.array([0, -1.0, 0])), 0.018, mat='Core')
+        # camaglio: gonna di maglia dal bordo dell'elmo alle spalle (sul collo, sopra il collare)
+        loft('Aventail', 'Neck', [tring(1.83, 0.02, 0.215, 0.22, 0.04, cc=0.45), tring(1.94, 0.02, 0.3, 0.27, 0.04, cc=0.45)], thick=0.012,
+             bevel=0.0, mat='Suit', center=(0, 0.02, 1.9), rnd=0.02)
+        # infule: due nastri viola dietro, dalla nuca alle scapole
+        for s_ in (1, -1):
+            V, F = [], []
+            for i in range(9):
+                z = hc[2] - 0.12 - i * 0.045
+                for k in range(3):
+                    V.append((s_ * (0.05 + 0.03 * k), 0.255 + 0.01 * i, z))
+            for i in range(8):
+                for k in range(2): F.append((i * 3 + k, i * 3 + k + 1, (i + 1) * 3 + k + 1, (i + 1) * 3 + k))
+            ob = link('Lappet' + str(s_), np.array(V), F); orient_out(ob, (0, 0, 1.6)); finish(ob, 0.005, 0.0)
+            PARTS.append((ob, {'Head': 0.5, 'Spine2': 0.5}, 'Cloth'))
+        return
+    if st == 'round':
+        loft('Dome', 'Head', [hr(-0.205, -0.02, 0.21, 0.22, 0.03), hr(-0.08, 0.0, 0.175, 0.19, 0.03), hr(0.05, 0.0, 0.165, 0.182, 0.028),
+                              hr(0.14, 0.0, 0.13, 0.145, 0.015), hr(0.19, 0.0, 0.06, 0.07, 0.0)], thick=0.03, bevel=0.005, cap_top=True, center=hc, rnd=0.016)
+        for s_ in (1, -1):
+            ec = hc + [0.058 * s_, -0.208, 0.01]
+            ring('Lens' + str(s_), 'Head', ec, (np.array([1.0, 0, 0]), np.array([0, 0, 1.0]), np.array([0, -1.0, 0])), 0.03, 0.008, mat='Trim', nu=20)
+            gem('LensGlow' + str(s_), 'Head', ec + [0, 0.004, 0], (np.array([1.0, 0, 0]), np.array([0, 0, 1.0]), np.array([0, -1.0, 0])), 0.024, mat='Glow')
+        block('Grille', 'Head', hc + [0, -0.21, -0.1], AXES, (0.05, 0.014, 0.05), p=10, mat='Trim', bevel=0.002)
+        for k in range(4): block(f'GrilleSlat{k}', 'Head', hc + [0, -0.225, -0.07 - 0.02 * k], AXES, (0.045, 0.004, 0.004), p=10, mat='Cross')
+        rim = hr(-0.205, -0.02, 0.21, 0.22, 0.03)
+        tube('DomeRim', list(rim) + [rim[0]], 0.01, weights={'Head': 1.0}, mat='Trim', sides=8)
+        cross_pattee('CrossTop', 'Head', hc + [0, 0.0, 0.193], AXES, 0.1)
+        return
+    # goggles
+    loft('Cap', 'Head', [hr(-0.05, 0.01, 0.155, 0.17, 0.02), hr(0.06, 0.01, 0.155, 0.172, 0.025), hr(0.14, 0.01, 0.11, 0.13, 0.01),
+                         hr(0.165, 0.01, 0.05, 0.06, 0.0)], thick=0.028, bevel=0.005, cap_top=True, center=hc, rnd=0.008)
+    loft('Mask', 'Head', [hr(-0.03, 0.0, 0.16, 0.178, 0.03, FRONT_IDX), hr(-0.205, -0.02, 0.2, 0.215, 0.05, FRONT_IDX)], closed=False,
+         thick=0.026, bevel=0.004, mat='Steel', center=hc + [0, 0.02, -0.08], rnd=0.004)
+    for s_ in (1, -1):
+        g0 = hc + [0.056 * s_, -0.15, 0.01]; g1 = g0 + [0.0, -0.06, 0.0]
+        tube('Goggle' + str(s_), [g0, g1], 0.033, weights={'Head': 1.0}, mat='Trim', sides=14, ribs=2)
+        gem('GoggleLens' + str(s_), 'Head', g1 + [0, -0.002, 0], (np.array([1.0, 0, 0]), np.array([0, 0, 1.0]), np.array([0, -1.0, 0])), 0.028, mat='Glow')
+        f0 = hc + [0.1 * s_, -0.2, -0.12]; f1 = f0 + [0.045 * s_, -0.03, -0.01]
+        tube('Filter' + str(s_), [f0, f1], 0.03, weights={'Head': 1.0}, mat='Steel', sides=12, ribs=3)
+    strap_ = hr(0.01, 0.01, 0.168, 0.182, 0.02)
+    tube('GoggleStrap', list(strap_) + [strap_[0]], 0.012, weights={'Head': 1.0}, mat='Leather', sides=6)
+    block('CapRidge', 'Head', hc + [0, 0.0, 0.16], AXES, (0.012, 0.13, 0.012), p=10, mat='Steel')
+
+
+
 def build_cape():
     """cappa bianca dell'Ordo, dalle spalle ai polpacci, con la croce nera sulla schiena (segue la piega della stoffa)"""
-    ob = surface_grid('Cape', lambda z: (-cape_w(z), cape_w(z)), (0.58, 1.96), cape_y, 0.0, 24, 40, 'Cloth', cape_weights, jag=0.035)
+    ob = surface_grid('Cape', lambda z: (-cape_w(z), cape_w(z)), (0.58, 1.96), cape_y, 0.0, 24, 40, 'Cape', cape_weights, jag=0.035)
     finish(ob, 0.008, 0.0)
-    PARTS.append((ob, cape_weights, 'Cloth'))
-    for nm, xr, zr, off in (('CapeCrossV', (-0.06, 0.06), (0.92, 1.58), 0.004), ('CapeCrossH', (-0.27, 0.27), (1.29, 1.41), 0.0047)):
+    PARTS.append((ob, cape_weights, 'Cape'))
+    for nm, xr, zr, off in ((('CapeCrossV', (-0.06, 0.06), (0.92, 1.58), 0.004), ('CapeCrossH', (-0.27, 0.27), (1.29, 1.41), 0.0047)) if not STY.get('tau') else ()):
         o2 = surface_grid(nm, xr, zr, cape_y, off, 12, 18, 'Cross', cape_weights)
         finish(o2, 0.0, 0.0)
         PARTS.append((o2, cape_weights, 'Cross'))
@@ -800,7 +1014,16 @@ def ordo_extras():
                 if i_ == 0: c_[2] += -0.022 if t_ < 0.5 else 0.012
                 pts.append(c_ + norm(c_ - np.array([0, 0.05, c_[2]])) * 0.004)
             tube(f'PecFlute{s_}{t_}', pts, 0.005, weights={'Spine2': 1.0}, mat='Plate', sides=6)
-    build_cape()
+    if STY['cape'] == 'long': build_cape()
+    elif STY['cape'] == 'short':   # Schildknappe: la mantelletta e' l'armatura sbloccabile "Mantelletta dell'Ordine"
+        with tagged('ok_mantlet'): build_mantlet()
+    if STY.get('rope'):            # Novize: "Catene della Penitenza"
+        with tagged('ok_chains'): build_rope()
+    if STY.get('scrolls'):         # Akoleth: "Astucci dell'Archivio"
+        with tagged('ok_scrolls'): build_scrolls()
+    if STY.get('tau'): build_tau_back()
+    if STY['tabard'] > 0: build_tabard(STY['tabard'])
+    if not STY['skull']: return
     sk = np.array([0, -0.265, 1.268])
     shell('Skull_', 'Hips', sk + [0, 0, 0.012], ch, (0.046, 0.05, 0.056), pu=2, pv=2.3, closed=True, mat='Bone', nu=24, nv=12)
     block('SkullCheek', 'Hips', sk + [0, -0.012, -0.03], ch, (0.04, 0.036, 0.02), p=2.6, mat='Bone')
@@ -815,26 +1038,6 @@ def ordo_extras():
         for e in (1, -1):
             for q in (1, -1): block(f'FemurEnd{s}{e}{q}', 'Hips', c0 + fa[2] * 0.1 * e + fa[0] * 0.008 * q, ch, (0.012, 0.012, 0.012), p=2, mat='Bone')
     chain('BeltChain', [(-0.24, -0.17, 1.24), (-0.12, -0.25, 1.2), (0.05, -0.255, 1.21), (0.2, -0.2, 1.24)])
-    # sopravveste: davanti e dietro, dalla cintura al ginocchio, con la croce nera (pesi dalla tuta)
-    for side, y, sgn in (('F', -0.262, -1), ('B', 0.245, 1)):
-        V, F = [], []
-        nz, nx = 14, 9
-        for i in range(nz + 1):
-            z = 1.22 - i * (0.56 / nz)
-            w = 0.19 + i * 0.004
-            for k in range(nx + 1):
-                x = -w + 2 * w * k / nx
-                bulge = 0.03 * math.cos(math.pi * (k / nx - 0.5))
-                tear = 0.05 * abs(math.sin(k * 2.3 + 0.7)) if i == nz else 0.0
-                V.append((x, y + sgn * (0.012 + bulge) + sgn * 0.02 * (i / nz), z + tear))
-        for i in range(nz):
-            for k in range(nx):
-                F.append((i * (nx + 1) + k, i * (nx + 1) + k + 1, (i + 1) * (nx + 1) + k + 1, (i + 1) * (nx + 1) + k))
-        ob = link('Tabard' + side, np.array(V), F)
-        orient_out(ob, (0, 0, 1.0)); finish(ob, 0.006, 0.0)
-        PARTS.append((ob, {'Hips': 1.0}, 'Cloth'))
-        cross_pattee('CrossTabard' + side, 'Hips', np.array([0, y + sgn * 0.05, 1.05]), (np.array([1.0 * -sgn, 0, 0]), np.array([0, 0, 1.0]), np.array([0, sgn * 1.0, 0])), 0.2, depth=0.004)
-        PARTS[-1] = (PARTS[-1][0], {'Hips': 1.0}, 'Cross')
 
 
 # ------------------------------------------------------------------ specchio e scheletro
@@ -878,7 +1081,19 @@ PAL = {
     'ordo': dict(plate=(0.74, 0.72, 0.68), plate_metal=0.0, plate_rough=0.6, edge=(0.82, 0.8, 0.76), trim=(0.02, 0.02, 0.022),
                  trim_edge=(0.3, 0.29, 0.28), tarnish=(0.2, 0.15, 0.09), steel=(0.02, 0.02, 0.022),
                  core=(0.8, 0.79, 0.76), core_emit=(1.0, 0.95, 0.86), glow=(1.0, 0.78, 0.42), rust=(0.2, 0.15, 0.09)),
-}[VAR if VAR in ('ordo',) else 'generic']
+    # Schildknappe: la stessa pietra bianca di Konrad, rifinita in ferro nero, luce bianca
+    'schildknappe': dict(plate=(0.76, 0.74, 0.7), plate_metal=0.0, plate_rough=0.62, edge=(0.84, 0.82, 0.78), trim=(0.03, 0.03, 0.032),
+                         trim_edge=(0.32, 0.31, 0.3), tarnish=(0.2, 0.15, 0.09), steel=(0.03, 0.03, 0.032),
+                         core=(0.8, 0.79, 0.76), core_emit=(1.0, 0.97, 0.92), glow=(0.95, 0.92, 0.85), rust=(0.2, 0.15, 0.09)),
+    # Novize: pietra bianca appena calda, finiture d'oro brunito, luce ambra
+    'novize': dict(plate=(0.72, 0.68, 0.6), plate_metal=0.0, plate_rough=0.6, edge=(0.82, 0.78, 0.7), trim=(0.42, 0.29, 0.08),
+                   trim_edge=(0.85, 0.66, 0.3), tarnish=(0.14, 0.09, 0.03), steel=(0.04, 0.035, 0.03),
+                   core=(0.85, 0.6, 0.25), core_emit=(1.0, 0.62, 0.2), glow=(1.0, 0.55, 0.15), rust=(0.2, 0.13, 0.06)),
+    # Akoleth: pietra bianca, finiture d'argento brunito, luce viola chiara
+    'akoleth': dict(plate=(0.75, 0.73, 0.72), plate_metal=0.0, plate_rough=0.58, edge=(0.84, 0.82, 0.82), trim=(0.36, 0.35, 0.38),
+                    trim_edge=(0.75, 0.74, 0.78), tarnish=(0.08, 0.07, 0.1), steel=(0.05, 0.045, 0.06),
+                    core=(0.6, 0.5, 0.85), core_emit=(0.75, 0.6, 1.0), glow=(0.72, 0.58, 1.0), rust=(0.15, 0.12, 0.16)),
+}[VAR if VAR in ('ordo', 'schildknappe', 'novize', 'akoleth') else 'generic']
 
 
 def node(nt, t, **kw):
@@ -952,7 +1167,7 @@ def procedural(nt, kind):
     scratch = mrange(nt, scr.outputs['Fac'], 0.93, 1.0)
     p = PAL
     if kind == 'Plate':
-        if ORDO:
+        if ORDO and STY['stone']:
             vein = node(nt, 'ShaderNodeTexWave', wave_type='BANDS'); vein.inputs['Scale'].default_value = 4.0
             vein.inputs['Distortion'].default_value = 14.0; vein.inputs['Detail'].default_value = 6.0; L(obj, vein.inputs['Vector'])
             c = mixc(nt, mul(nt, mrange(nt, vein.outputs['Fac'], 0.96, 1.0), 0.5), p['plate'], (0.5, 0.5, 0.5))
@@ -1014,10 +1229,10 @@ def procedural(nt, kind):
         rib = node(nt, 'ShaderNodeTexWave', wave_type='BANDS', bands_direction='Z'); rib.inputs['Scale'].default_value = 55.0; L(obj, rib.inputs['Vector'])
         c = mixc(nt, rib.outputs['Fac'], (0.028, 0.028, 0.032), (0.06, 0.06, 0.065))
         return c, 0.72, 0.15, rib.outputs['Fac'], 0.3
-    if kind == 'Cloth':
+    if kind in ('Cloth', 'Cape'):
         weave = node(nt, 'ShaderNodeTexNoise', Scale=420.0, Detail=2.0); L(obj, weave.inputs['Vector'])
         sep = node(nt, 'ShaderNodeSeparateXYZ'); L(obj, sep.inputs['Vector'])
-        cloth = (0.62, 0.6, 0.55) if ORDO else (0.075, 0.018, 0.014)
+        cloth = (STY['cape_cloth'] if kind == 'Cape' else STY['cloth']) if ORDO else (0.075, 0.018, 0.014)
         c = mixc(nt, mrange(nt, nbig.outputs['Fac'], 0.3, 0.7, 0.0, 0.5 if not ORDO else 0.7), cloth, (0.1, 0.08, 0.06))
         c = mixc(nt, mul(nt, mrange(nt, sep.outputs['Z'], 1.0 if not ORDO else 0.85, 0.8 if not ORDO else 0.66), 0.7), c, (0.08, 0.06, 0.04))
         return c, 0.92, 0.0, weave.outputs['Fac'], 0.08
@@ -1029,11 +1244,12 @@ def procedural(nt, kind):
 
 
 # Foto CC0 sotto i materiali (photo_lib): tipo -> (foto, scala, forza colore, ruvidita', rilievo)
-PHOTO = {'Plate': ('marble_rock_01', 1.5, 0.45, 0.2, 0.3) if ORDO else ('green_metal_rust', 1.3, 0.85, 0.2, 0.2),
+PHOTO = {'Plate': ('marble_rock_01', 1.5, 0.45, 0.2, 0.3) if (ORDO and STY['stone']) else ('green_metal_rust', 1.3, 0.85, 0.2, 0.2),
          'Trim': ('rusty_metal_sheet', 2.0, 0.5, 0.2, 0.3),
          'Steel': ('rusty_metal_sheet', 2.0, 0.8, 0.25, 0.4),
          'Leather': ('brown_leather', 1.0, 0.75, 0.3, 0.7),
          'Cloth': ('hessian_230', 1.5, 0.7, 0.2, 0.6),
+         'Cape': ('hessian_230', 1.5, 0.7, 0.2, 0.6),
          'Suit': ('rubberized_track', 3.0, 0.6, 0.3, 0.5)}
 
 
@@ -1154,7 +1370,8 @@ def quick_material(kind):
             'Trim': flat_material('VG_Trim', p['trim'], 0.4, 1.0),
             'Steel': flat_material('VG_Steel', p['steel'], 0.45, 0.9),
             'Suit': flat_material('VG_Suit', (0.04, 0.04, 0.045), 0.72, 0.15),
-            'Cloth': flat_material('VG_Cloth', (0.8, 0.77, 0.7) if ORDO else (0.12, 0.028, 0.022), 0.92, 0.0),
+            'Cloth': flat_material('VG_Cloth', tuple(min(1.0, x * 1.2) for x in STY['cloth']) if ORDO else (0.12, 0.028, 0.022), 0.92, 0.0),
+            'Cape': flat_material('VG_Cape', tuple(min(1.0, x * 1.2) for x in STY.get('cape_cloth', (0.5, 0.5, 0.5))), 0.92, 0.0),
             'Bone': flat_material('VG_Bone', (0.72, 0.66, 0.52), 0.6, 0.0),
             'Leather': flat_material('VG_Leather', (0.1, 0.07, 0.045), 0.7, 0.0)}[kind]
 

@@ -102,6 +102,13 @@ namespace SunEngine {
         Stunned
     };
 
+    // Corpo a corpo con un nemico addosso (entro kEngageRange, MeleeCombatSystem): chi ha in mano un'arma da fuoco a
+    // due mani non adatta alla mischia e' impacciato (DamageResolver::IsEncumbered)
+    struct MeleeEngagedComponent {
+        bool engaged = false;
+        entt::entity by = entt::null;   // il nemico piu' vicino che lo ingaggia
+    };
+
     struct MeleeStateComponent {
         std::string currentAttackNode = "";
         MeleeAttackType currentAttack = MeleeAttackType::None;
@@ -129,6 +136,7 @@ namespace SunEngine {
 
         // Ritmo "carta-sasso-forbice": un colpo a vuoto lascia scoperti piu' a lungo, una parata a vuoto anche
         float whiffPenalty = 0.0f;          // secondi di recupero in piu' (colpo andato a vuoto)
+        float attackDelay = 0.0f;           // pausa neutra dopo il recupero: nessun colpo nuovo prima (niente colpi a raffica)
         bool parrySucceeded = false;        // la parata in corso ha fermato un colpo: si torna in guardia prima
         float hitStop = 0.0f;               // colpo a segno: attaccante e colpito si fermano un istante (peso del colpo)
     };
@@ -231,6 +239,7 @@ namespace SunEngine {
     struct HealthComponent {
         float currentHealth = 100.0f;
         float maxHealth = 100.0f;
+        bool invulnerable = false;   // personaggio di debug (la Sfera): nessun colpo la scalfisce
     };
 
     // Ultimo colpo subito (chi e con cosa): alla morte dice a chi va l'uccisione nell'elenco delle uccisioni.
@@ -243,6 +252,19 @@ namespace SunEngine {
 
     // Blocco di mappa con "hidden": true: solo collisione e navmesh (bordi, pendii di terra, reticolati...), la figura e' di un prop
     struct MapCollisionOnlyTag {};
+
+    // Comportamento di un blocco di mappa ("behavior" nel JSON). Regole:
+    //   Solid       (solido)          non si attraversa, nessuno ci nasce dentro; chi ci finisce dentro esce di lato
+    //   Climbable   (scalabile)       come solido, ma si scavalca/ci si sale: chi ci finisce dentro esce sopra
+    //   Hollow      (cavo)            edificio: la mappa lo apre in muri con le porte (e il tetto), dentro si entra;
+    //                                 i pezzi sono solidi
+    //   Passable    (attraversabile)  solo da vedere: niente collisione, niente navmesh (tende, erba, fumo...)
+    // Senza "behavior": nascosti e alti piu' di 1,3 m solidi, gli altri scalabili.
+    enum class MapBlockKind : std::uint8_t { Solid = 0, Climbable = 1, Hollow = 2, Passable = 3 };
+    struct MapBlockRuleComponent { MapBlockKind kind = MapBlockKind::Solid; };
+
+    // velocita' di caduta delle unita' mosse dall'IA (MovementSystem::GroundCharacters)
+    struct FallComponent { float vy = 0.0f; glm::vec3 last{ 0.0f }; bool hasLast = false; };   // last = posizione dopo l'appoggio del fotogramma prima (per scivolare attorno agli spigoli)
 
     struct ColliderComponent {
         glm::vec3 halfExtents = glm::vec3(0.5f);
@@ -472,6 +494,19 @@ namespace SunEngine {
 
     // Gruuk (urlo del vecchio zhelvar): chi lo sente vicino corre piu' in fretta, velocita' x mult per timeLeft
     // secondi. A parte dagli altri buff, cosi' si somma alla HUNGRY! e allo zaino energetico senza cancellarli.
+    // Equipaggiamenti di campo (FieldGear.h)
+    struct SlowComponent { float mult = 1.0f; float timeLeft = 0.0f; };            // tagliola (0 = fermo), filo spinato
+    struct RevealedComponent { float timeLeft = 0.0f; };                           // illuminato da un razzo: visibile a tutti
+    struct SmokeCloudComponent { float radius = 5.0f; float timeLeft = 12.0f; float puff = 0.0f; };   // copre la vista
+    struct FireZoneComponent {                                                     // olio che brucia a terra
+        entt::entity owner = entt::null; int team = -1;
+        float radius = 2.5f, timeLeft = 6.0f, dps = 15.0f, puff = 0.0f;
+    };
+    struct FlareComponent { float radius = 18.0f; float timeLeft = 10.0f; float puff = 0.0f; };   // razzo illuminante
+    struct BarbedWireComponent {                                                   // filo spinato steso
+        entt::entity owner = entt::null; int team = -1;
+        float radius = 1.3f, dps = 6.0f, slow = 0.4f, timeLeft = 120.0f;
+    };
     struct WarCryComponent {
         float timeLeft = 0.0f;
         float mult = 1.0f;
@@ -517,6 +552,20 @@ namespace SunEngine {
     struct SummonedComponent {
         entt::entity owner = entt::null;
         float side = 1.0f;             // da che lato del padrone si mette (-1 sinistra, +1 destra)
+    };
+
+    // Aggregato: unita' della stessa squadra assegnata a un capo (Sciame: Sciamanti dietro l'Artigliante). Entra in
+    // campo con lui, la guida l'IA e non se ne allontana; quando il capo cade il legame si scioglie (componente tolto).
+    struct AggregateComponent {
+        entt::entity leader = entt::null;
+        float side = 1.0f;             // lato della formazione (-1 sinistra, +1 destra)
+        float rank = 1.0f;             // fila dietro il capo (1, 2, ...)
+        float leash = 12.0f;           // oltre questa distanza dal capo lascia il nemico e torna (tranne in mischia)
+        // Ordine del capo (bandiera dello Sciame: 0 muoviti, 1 attacca, 2 difendi; -1 = nessuno, lo segue).
+        // Lo scrive l'interfaccia dello Sciame; il punto si usa sempre dentro il guinzaglio dal capo.
+        int orderKind = -1;
+        glm::vec3 orderPos{ 0.0f };
+        float orderRadius = 7.0f;
     };
 
     // Zaino di cibo posato a terra: cura i compagni nel raggio finche' dura
@@ -789,6 +838,7 @@ namespace SunEngine {
         float typeMult = 1.0f;           // effetto del tipo di danno sui colpi della raffica: <1 resistito (rosso), >1 debolezza (verde)
         int hits = 0;
         float age = 0.0f;
+        float sinceHit = 0.0f;           // dall'ultimo colpo della raffica (spunta di conferma al centro del mirino)
     };
 
     // Colore di efficacia del colpo: verde (danno trascurabile) -> giallo -> rosso (colpo pesante).
@@ -1033,7 +1083,16 @@ namespace SunEngine {
         float stuckTimer = 0.0f;
         glm::vec3 lastPos{ 0.0f };
         float advanceSide = 0.0f;              // spostamento laterale preferito quando avanza (-1..1)
-        bool searching = false;                // arrivato alla base nemica senza trovare nessuno: perlustra
+        bool searching = false;                // nessun nemico noto: perlustra i blocchi piu' probabili
+        int searchCell = -1;                   // blocco della griglia di ricerca che sta andando a controllare
+        float searchRepick = 0.0f;             // tra quanto riconsidera il blocco scelto
+        float contactAge = 1e9f;               // secondi dall'ultimo contatto (visto, sentito, colpito)
+        glm::vec3 lastContactPos{ 0.0f };      // dove
+        float scanPhase = 0.0f;                // guardarsi attorno mentre cerca
+        float noPathTimer = 0.0f;              // da quanto vuole muoversi ma non trova un percorso (messo all'angolo)
+        float progressTimer = 0.0f;            // controllo dell'avanzamento reale (dopo la fisica): ogni 2 s
+        glm::vec3 progressPos{ 0.0f };
+        int stuckCount = 0;                    // incastri di fila: al secondo si cambia meta
         float stalemateTimer = 0.0f;           // da quanto ingaggia senza fare danni al bersaglio
         float stalemateTargetHp = -1.0f;
         entt::entity stalemateTarget = entt::null;

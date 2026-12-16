@@ -34,21 +34,18 @@
     0.4,
     1.0
   ],
+  "melee_frames_comment": "Tempi in fotogrammi a 30 al secondo (alla For Honor): arma media. fast = basso, medium = normale, heavy = pesante; chained = partenza nei colpi concatenati. L'abilita' in mischia li accelera o rallenta del 20%.",
+  "melee_frames": {
+    "fast": {"startup": 12, "chained": 12, "active": 3, "recovery": 21},
+    "medium": {"startup": 18, "chained": 15, "active": 4, "recovery": 21},
+    "heavy": {"startup": 27, "chained": 24, "active": 5, "recovery": 30}
+  },
   "moveset": {
     "entry_node": "normal_1",
     "nodes": {
       "normal_1": {
         "damage_multiplier": 1.0,
         "stamina_cost": 10.0,
-        "timings": {
-          "windup": 0.22,
-          "active": 0.16,
-          "recovery": 0.26
-        },
-        "combo_window": {
-          "start": 0.14,
-          "end": 0.42
-        },
         "swing": "left_to_right",
         "transitions": {
           "F_CLICK": "normal_2",
@@ -61,15 +58,6 @@
       "normal_2": {
         "damage_multiplier": 1.1,
         "stamina_cost": 10.0,
-        "timings": {
-          "windup": 0.22,
-          "active": 0.16,
-          "recovery": 0.28
-        },
-        "combo_window": {
-          "start": 0.14,
-          "end": 0.42
-        },
         "swing": "right_to_left",
         "transitions": {
           "F_CLICK": "normal_1",
@@ -82,15 +70,6 @@
       "heavy_1": {
         "damage_multiplier": 2.2,
         "stamina_cost": 20.0,
-        "timings": {
-          "windup": 0.8,
-          "active": 0.2,
-          "recovery": 0.6
-        },
-        "combo_window": {
-          "start": 0.3,
-          "end": 0.6
-        },
         "swing": "overhead",
         "transitions": {
           "F_CLICK": "normal_1",
@@ -101,15 +80,6 @@
       "low_1": {
         "damage_multiplier": 0.9,
         "stamina_cost": 12.0,
-        "timings": {
-          "windup": 0.45,
-          "active": 0.26,
-          "recovery": 0.45
-        },
-        "combo_window": {
-          "start": 0.2,
-          "end": 0.5
-        },
         "swing": "low_sweep",
         "transitions": {
           "F_CLICK": "normal_1",

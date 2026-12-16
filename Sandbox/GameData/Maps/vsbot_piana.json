@@ -1140,7 +1140,10 @@
     0.15,
     1
    ],
-   "material": "metal"
+   "material": "metal",
+   "behavior": "cavo",
+   "roof": false,
+   "wall": 0.25
   },
   {
    "type": "block",
@@ -1180,7 +1183,10 @@
     0.15,
     1
    ],
-   "material": "metal"
+   "material": "metal",
+   "behavior": "cavo",
+   "roof": false,
+   "wall": 0.25
   },
   {
    "type": "block",
@@ -3274,7 +3280,10 @@
     0.15,
     1
    ],
-   "material": "metal"
+   "material": "metal",
+   "behavior": "cavo",
+   "roof": false,
+   "wall": 0.25
   },
   {
    "type": "block",
@@ -3314,7 +3323,10 @@
     0.15,
     1
    ],
-   "material": "metal"
+   "material": "metal",
+   "behavior": "cavo",
+   "roof": false,
+   "wall": 0.25
   },
   {
    "type": "block",

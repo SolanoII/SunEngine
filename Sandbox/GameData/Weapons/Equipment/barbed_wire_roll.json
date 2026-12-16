@@ -1,0 +1,37 @@
+{
+  "id": "barbed_wire_roll",
+  "look_type": "barbed_wire",
+  "displayName": "Rotolo di Filo Spinato",
+  "comment": "Matassa di filo spinato con due paletti a cavatappi. Click sinistro la stende un metro e mezzo davanti a te: per 2 minuti i nemici che l'attraversano vanno al 40% della velocita' e perdono 6 salute al secondo. 1 per partita.",
+  "faction": "Generico",
+  "allowed_units": [
+    "ordo_halbbruder"
+  ],
+  "equipment_type": "barbed_wire",
+  "weight_kg": 5.0,
+  "point_cost": 3,
+  "equipment_uses": 1,
+  "effect_radius": 1.3,
+  "effect_dps": 6.0,
+  "slow_mult": 0.4,
+  "effect_duration": 120.0,
+  "primary_color": [
+    0.45,
+    0.45,
+    0.45,
+    1.0
+  ],
+  "slot_type": "equipment",
+  "hand_type": "OneHanded",
+  "is_melee": false,
+  "weapon_scale": [
+    0.1,
+    0.1,
+    0.1
+  ],
+  "hold_offset": [
+    0.0,
+    -0.05,
+    0.1
+  ]
+}

@@ -1,7 +1,10 @@
 {
   "id": "explorer_heavy_round_pistol",
   "look_type": "revolver",
-  "damage_types": {"pierce": 45, "blast": 55},
+  "damage_types": {
+    "pierce": 45,
+    "blast": 55
+  },
   "displayName": "Revolver Pesante",
   "faction": "Vanguard",
   "manufacturer": "vanguard",
@@ -71,6 +74,8 @@
   "allowed_units": [
     "vanguard_explorer",
     "vanguard_defender",
-    "vanguard_konrad"
+    "vanguard_konrad",
+    "ordo_schildknappe",
+    "ordo_buechsenmeister"
   ]
 }

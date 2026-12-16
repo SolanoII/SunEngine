@@ -27,21 +27,18 @@
     0.3,
     1.0
   ],
+  "melee_frames_comment": "Tempi in fotogrammi a 30 al secondo (alla For Honor): calcio del fucile. fast = basso, medium = normale, heavy = pesante; chained = partenza nei colpi concatenati. L'abilita' in mischia li accelera o rallenta del 20%.",
+  "melee_frames": {
+    "fast": {"startup": 14, "chained": 14, "active": 3, "recovery": 24},
+    "medium": {"startup": 20, "chained": 17, "active": 4, "recovery": 24},
+    "heavy": {"startup": 30, "chained": 27, "active": 5, "recovery": 33}
+  },
   "moveset": {
     "entry_node": "normal_1",
     "nodes": {
       "normal_1": {
         "damage_multiplier": 1.0,
         "stamina_cost": 12.0,
-        "timings": {
-          "windup": 0.24,
-          "active": 0.16,
-          "recovery": 0.34
-        },
-        "combo_window": {
-          "start": 0.18,
-          "end": 0.5
-        },
         "transitions": {
           "F_CLICK": "normal_1",
           "LMB": "normal_1",
@@ -52,15 +49,6 @@
       "heavy_1": {
         "damage_multiplier": 1.8,
         "stamina_cost": 22.0,
-        "timings": {
-          "windup": 0.42,
-          "active": 0.2,
-          "recovery": 0.48
-        },
-        "combo_window": {
-          "start": 0.25,
-          "end": 0.65
-        },
         "transitions": {
           "F_CLICK": "normal_1",
           "LMB": "normal_1",
@@ -70,15 +58,6 @@
       "low_1": {
         "damage_multiplier": 0.7,
         "stamina_cost": 8.0,
-        "timings": {
-          "windup": 0.14,
-          "active": 0.12,
-          "recovery": 0.22
-        },
-        "combo_window": {
-          "start": 0.1,
-          "end": 0.35
-        },
         "transitions": {
           "C": "low_1",
           "F_CLICK": "normal_1",

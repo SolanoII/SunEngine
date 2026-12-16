@@ -6,7 +6,8 @@
   "faction": "Sciame",
   "manufacturer": "sciame",
   "allowed_units": [
-    "sciame_sputacido"
+    "sciame_sputacido",
+    "sciame_predone"
   ],
   "slot_type": "primary",
   "hand_type": "TwoHanded",
@@ -45,6 +46,7 @@
     1.0,
     1.0
   ],
+  "cqc": true,
   "damage_types": {
     "acid": 100
   },

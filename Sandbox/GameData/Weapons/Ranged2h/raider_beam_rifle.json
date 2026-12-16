@@ -11,6 +11,7 @@
   ],
   "slot_type": "primary",
   "hand_type": "TwoHanded",
+  "cqc": true,
   "point_cost": 12,
   "has_scope": false,
   "has_underbarrel": false,

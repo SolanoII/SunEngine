@@ -7,10 +7,60 @@
 #include "Tags.h"
 #include "BlockModel.h"
 #include "../Renderer/SkinnedParts.h"
+#include "../Renderer/SkinnedMesh.h"
+#include "../AssetManager/BlueprintManager.h"
+#include <memory>
+#include <cmath>
 #include <unordered_map>
 #include <algorithm>
 
 namespace SunEngine {
+
+    // Sfera (unita' di prova "sfera", animated_body "sphere"): corpo disegnato come una sfera di ferro con un occhio
+    // acceso davanti, invece dei cubi dello scheletro (che restano le hitbox). Mesh fatta una volta sola.
+    inline const SkinnedMesh& UnitSphereMesh() {
+        static std::unique_ptr<SkinnedMesh> s_Mesh;
+        if (!s_Mesh) {
+            const int rings = 24, segs = 40;
+            std::vector<SkinnedVertex> v; std::vector<unsigned int> idx;
+            for (int r = 0; r <= rings; ++r) {
+                const float th = 3.14159265f * r / rings;
+                for (int sg = 0; sg <= segs; ++sg) {
+                    const float ph = 6.2831853f * sg / segs;
+                    SkinnedVertex x;
+                    x.Normal = glm::vec3(std::sin(th) * std::cos(ph), std::cos(th), std::sin(th) * std::sin(ph));
+                    x.Position = x.Normal * 0.5f;   // diametro 1: si scala col blocco
+                    x.TexCoords = glm::vec2(static_cast<float>(sg) / segs, static_cast<float>(r) / rings);
+                    x.Tangent = glm::vec4(-std::sin(ph), 0.0f, std::cos(ph), 1.0f);
+                    x.BoneIDs[0] = 0; x.Weights[0] = 1.0f;
+                    v.push_back(x);
+                }
+            }
+            for (int r = 0; r < rings; ++r)
+                for (int sg = 0; sg < segs; ++sg) {
+                    const unsigned a0 = r * (segs + 1) + sg, b0 = a0 + segs + 1;
+                    idx.insert(idx.end(), { a0, a0 + 1, b0, a0 + 1, b0 + 1, b0 });   // antiorario visto da fuori (le facce dietro si scartano)
+                }
+            s_Mesh = std::make_unique<SkinnedMesh>(std::move(v), std::move(idx));
+        }
+        return *s_Mesh;
+    }
+    inline bool IsSphereBody(entt::registry& reg, entt::entity e) {
+        const auto* uid = reg.try_get<UnitBlueprintId>(e);
+        if (!uid) return false;
+        const auto* bp = BlueprintManager::Get().GetUnit(uid->id);
+        return bp && bp->animated_body == "sphere";
+    }
+    // La Sfera e' Solano: una sfera gialla luminosa, sempre la stessa (la tinta dell'unita' non conta)
+    inline void DrawSphereBody(DeferredRenderer& deferred, const glm::mat4& torsoWorld, const glm::vec4& /*color*/, float flash) {
+        static const std::vector<glm::mat4> s_Id(1, glm::mat4(1.0f));
+        const glm::vec3 c = glm::vec3(torsoWorld[3]);
+        const float d = glm::length(glm::vec3(torsoWorld[0]));
+        const glm::mat4 at = glm::translate(glm::mat4(1.0f), c);
+        const glm::vec4 sun(1.0f, 0.68f, 0.14f, 1.0f);   // giallo pieno: con piu' luce il bagliore lo sbianca
+        deferred.DrawSkinnedMesh(UnitSphereMesh(), at * glm::scale(glm::mat4(1.0f), glm::vec3(d)), s_Id,
+                                 flash > 0.0f ? glm::mix(sun, glm::vec4(1.0f), 0.5f * flash) : sun, 0.3f, 0.0f, 0.42f);
+    }
 
     class RenderSystem {
     public:
@@ -135,6 +185,10 @@ namespace SunEngine {
                 if (scene.GetRegistry().all_of<RagdollComponent>(entity)) {
                     auto& ragdoll = scene.GetRegistry().get<RagdollComponent>(entity);
                     if (scene.GetRegistry().all_of<HideProceduralVisualTag>(entity)) continue;
+                    if (IsSphereBody(scene.GetRegistry(), entity) && !ragdoll.worldTransforms.empty()) {   // la Sfera rotola via intera
+                        DrawSphereBody(deferred, ragdoll.worldTransforms[0], baseColor, 0.0f);
+                        continue;
+                    }
                     for (const auto& mat : ragdoll.worldTransforms) {
                         deferred.DrawCube(mat, baseColor, 0.85f, 0.0f, 0.0f);
                     }
@@ -148,6 +202,11 @@ namespace SunEngine {
                         const auto* skin = scene.GetRegistry().try_get<SkinComponent>(entity);   // vesti / armatura sul campo
                         auto worldTransforms = skel.data.ComputeWorldTransforms(
                             transform.Position, transform.Rotation, skel.scale);
+                        if (IsSphereBody(scene.GetRegistry(), entity) && !worldTransforms.empty()) {   // la Sfera: niente cubi
+                            const float flash = skel.blockFlashTimers.empty() ? 0.0f : std::clamp(*std::max_element(skel.blockFlashTimers.begin(), skel.blockFlashTimers.end()) / 0.18f, 0.0f, 1.0f);
+                            DrawSphereBody(deferred, worldTransforms[0], baseColor, flash);
+                            continue;
+                        }
                         for (size_t i = 0; i < worldTransforms.size() && i < skel.data.blocks.size(); ++i) {
                             // Colore del blocco: quello della skin (es. vesti marroni sul torso) o quello dell'unita'
                             glm::vec4 blockColor = baseColor;
@@ -202,6 +261,16 @@ namespace SunEngine {
                                 ? &wm.materials[submesh.materialIndex] : &s_Plain;
                             deferred.DrawSkinnedMesh(submesh, entityMat, s_NoBones, glm::vec4(1.0f), 0.6f, 0.0f, 0.0f,
                                 nullptr, 1.0f, 0.0f, 0, 1.0f, &ex);
+                        }
+                        if (const SunEngine::SkinnedModel* mm = blockModel->model->ammo; mm && !blockModel->ammoHidden) {   // munizioni a vista
+                            const glm::mat4 amMat = glm::translate(entityMat, blockModel->model->ammoAxis * blockModel->ammoOffset);
+                            for (const auto& submesh : mm->meshes) {
+                                DeferredRenderer::SkinnedDrawExtra ex;
+                                ex.material = (submesh.materialIndex >= 0 && submesh.materialIndex < static_cast<int>(mm->materials.size()))
+                                    ? &mm->materials[submesh.materialIndex] : &s_Plain;
+                                deferred.DrawSkinnedMesh(submesh, amMat, s_NoBones, glm::vec4(1.0f), 0.6f, 0.0f, 0.0f,
+                                    nullptr, 1.0f, 0.0f, 0, 1.0f, &ex);
+                            }
                         }
                         if (const SunEngine::SkinnedModel* am = blockModel->model->action) {   // pompa: arretrata di actionOffset
                             const glm::mat4 actMat = glm::translate(entityMat, blockModel->model->actionAxis * blockModel->actionOffset);

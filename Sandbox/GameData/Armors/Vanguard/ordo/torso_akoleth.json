@@ -1,0 +1,26 @@
+{
+  "id": "torso_akoleth",
+  "resistances": {
+    "pierce": 12,
+    "slash": 12,
+    "blunt": 12,
+    "energy": 10,
+    "fire": 5,
+    "holy": 25,
+    "dark": 25,
+    "rad": -15,
+    "arcane": -15
+  },
+  "displayName": "Corazza dell'Accolito",
+  "comment": "Armatura del Vanguardio dell'Akoleth (Sacerdoti): pietra bianca, elmo a mitria con la feritoia a croce, tonaca viola. Disegnata nel modello d'autore (Tools/ModelForge/vanguard --variant akoleth).",
+  "location": "Torso",
+  "faction": "Vanguard",
+  "allowed_units": [
+    "ordo_akoleth"
+  ],
+  "armor_rating": 27,
+  "coverage": 0.95,
+  "max_durability": 349.2,
+  "weight": 0.0,
+  "point_cost": 6
+}

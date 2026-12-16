@@ -37,7 +37,10 @@ namespace SunEngine {
         Interrupt,      // attacco interrotto (pos)
         Text,           // scritta che sale (pos, text, color)
         Glow,           // punto di luce (pos, scale = dimensione, color, pos2.x = durata se > 0)
-        GroundRing      // anello steso a terra che si allarga (pos, scale = raggio, color)
+        GroundRing,     // anello steso a terra che si allarga (pos, scale = raggio, color)
+        SmokeCloud,     // sbuffo della granata fumogena (pos, scale = raggio della nube)
+        FireBurn,       // fiamme dell'olio a terra (pos, scale = raggio)
+        FlareLight      // razzo illuminante (pos, scale = raggio della luce)
     };
 
     struct VfxEvent {

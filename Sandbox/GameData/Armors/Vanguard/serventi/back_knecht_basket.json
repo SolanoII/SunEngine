@@ -1,0 +1,23 @@
+{
+  "id": "back_knecht_basket",
+  "resistances": {
+    "pierce": 4,
+    "slash": 6,
+    "blunt": 4
+  },
+  "displayName": "Gerla dei Mattoni",
+  "comment": "Gerla di vimini coi mattoni al posto del sacco (parte kn_basket): pesa, ma ferma le schegge alle spalle.",
+  "location": "Back",
+  "model_parts": {
+    "back": "kn_basket"
+  },
+  "faction": "Vanguard",
+  "allowed_units": [
+    "ordo_knecht"
+  ],
+  "armor_rating": 4,
+  "coverage": 0.3,
+  "max_durability": 80.0,
+  "weight": 4.0,
+  "point_cost": 1
+}

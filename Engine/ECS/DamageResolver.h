@@ -60,7 +60,7 @@ namespace SunEngine {
             finalHpDamage *= stats.damageTakenMult;   // es. ordine "Take Cover"
             finalHpDamage *= stats.swarmDamageTakenMult;   // Istinto dello Sciame (piu' resistente senza nodo)
             finalHpDamage *= stats.runDamageTakenMult;   // Incursione Profonda: armature della corsa
-            health.currentHealth -= finalHpDamage;
+            if (!health.invulnerable) health.currentHealth -= finalHpDamage;
             if (health.currentHealth < 0.0f) health.currentHealth = 0.0f;
         }
 
@@ -71,34 +71,111 @@ namespace SunEngine {
             melee.hasHitInThisAttack = true;
         }
 
-        // ---------- Ritmo della mischia (carta-sasso-forbice) ----------
-        //   normale / basso  batte  pesante  (lo colpisce mentre carica: interrotto e barcollante)
-        //   pesante          batte  parata   (la parata non lo ferma: guardia rotta, stordito)
-        //   parata           batte  normale / basso (attaccante stordito)
+        // ---------- Ritmo della mischia: carta-sasso-forbice fra i tre colpi ----------
+        // Conta quando un colpo arriva su chi sta caricando (o vibrando) il suo:
+        //   basso    batte  pesante  : il pesante (lento a partire) viene sbilanciato e barcolla
+        //   pesante  batte  normale  : il normale non lo ferma (danno dimezzato, il pesante va avanti), e quando il
+        //                              pesante arriva il normale viene travolto e barcolla
+        //   normale  batte  basso    : il basso (veloce) viene travolto e barcolla; il basso sul normale fa meta' danno
+        // Stesso tipo contro stesso tipo: chi carica viene interrotto. In piu' la parata (Q) ferma normali e bassi
+        // (attaccante stordito) ma si rompe sotto un pesante (guardia rotta).
+        // Nessuna direzione: si legge solo il TIPO del colpo (anello e colore sull'aggancio).
         // Perche' si possa leggere e rispondere, ogni tipo di colpo ha una carica minima visibile (con l'anello che
         // si stringe fino al momento del colpo) e un recupero minimo; un colpo a vuoto lascia scoperti di piu'.
         // Colpire chi sta recuperando fa piu' danno (punizione).
         static constexpr float kPunishDamage = 1.25f;      // colpo su chi e' in recupero
         static constexpr float kHeavyStagger = 0.55f;      // pesante interrotto: barcolla
+        static constexpr float kRpsStagger = 0.75f;        // colpo battuto dal suo contrario: barcolla
+        static constexpr float kAbsorbDamage = 0.5f;       // colpo assorbito da quello che lo batte
+
+        enum class AttackKind { None, Normal, Heavy, Low };
+        inline static AttackKind KindOf(const MeleeStateComponent& m) {
+            if (m.currentAttack == MeleeAttackType::Parry || m.currentAttack == MeleeAttackType::None || m.currentAttack == MeleeAttackType::Guard) return AttackKind::None;
+            if (m.currentAttack == MeleeAttackType::Light || m.currentAttackNode.find("low") != std::string::npos) return AttackKind::Low;
+            if (m.currentAttack == MeleeAttackType::Heavy || m.currentAttackNode.find("heavy") != std::string::npos) return AttackKind::Heavy;
+            return AttackKind::Normal;
+        }
+        inline static bool Beats(AttackKind a, AttackKind b) {
+            return (a == AttackKind::Heavy && b == AttackKind::Normal) || (a == AttackKind::Normal && b == AttackKind::Low) ||
+                   (a == AttackKind::Low && b == AttackKind::Heavy);
+        }
+        // Il colpo che batte quello indicato
+        inline static AttackKind CounterOf(AttackKind k) {
+            return k == AttackKind::Heavy ? AttackKind::Low : (k == AttackKind::Normal ? AttackKind::Heavy : (k == AttackKind::Low ? AttackKind::Normal : AttackKind::None));
+        }
         static constexpr float kGuardBreakStun = 1.0f;     // parata rotta da un pesante
         static constexpr float kWhiffNormal = 0.2f, kWhiffHeavy = 0.3f;
+
+        // ---------- Tempi alla For Honor ----------
+        // In fotogrammi a 30 al secondo (la base dei dati di For Honor: 1 fotogramma = 33 ms). Partenza (fino al colpo),
+        // fotogrammi attivi, recupero. I colpi concatenati partono un po' prima. Ogni arma ha i suoi ("melee_frames" nel
+        // json, o "frames" su un singolo colpo); questi sono quelli di un'arma media, usati se l'arma non li dice.
+        // L'abilita' in mischia scala la velocita' di tutto il gesto: 0 = -20%, 100 = +20% (MeleeSpeed).
+        //               partenza   (concatenato)   attivi   recupero
+        //   veloce  (basso)   12 = 400 ms   12 = 400 ms     3 = 100 ms   21 = 700 ms
+        //   medio   (normale) 18 = 600 ms   15 = 500 ms     4 = 133 ms   21 = 700 ms
+        //   pesante           27 = 900 ms   24 = 800 ms     5 = 166 ms   30 = 1000 ms
+        // Il colpo dopo nella combinazione si innesta solo nel recupero, da 9 fotogrammi (300 ms) in poi; finita una
+        // sequenza c'e' una pausa neutra di 6 fotogrammi (200 ms) prima di un colpo nuovo. A vuoto il recupero si allunga.
+        static constexpr float kFrame = 1.0f / 30.0f;
+        struct FrameData { int startup, startupChained, active, recovery; };
+        static constexpr FrameData kFastFrames   { 12, 12, 3, 21 };
+        static constexpr FrameData kMediumFrames { 18, 15, 4, 21 };
+        static constexpr FrameData kHeavyFrames  { 27, 24, 5, 30 };
+        static constexpr float kChainBranch = 9 * kFrame;    // dal recupero: da qui parte il colpo concatenato
+        static constexpr float kNeutralDelay = 6 * kFrame;   // dopo il recupero: pausa prima di un colpo nuovo
+
+        // Tipo di colpo di un nodo del moveset (dal nome): low = basso, heavy = pesante, il resto normale
+        inline static MeleeAttackType TypeOfNode(const std::string& node) {
+            if (node.find("low") != std::string::npos) return MeleeAttackType::Light;
+            if (node.find("heavy") != std::string::npos) return MeleeAttackType::Heavy;
+            return MeleeAttackType::Normal;
+        }
+        // Si puo' cominciare un colpo nuovo (fermi e fuori dalla pausa neutra)? La parata non aspetta.
+        inline static bool CanStartAttack(const MeleeStateComponent& m) {
+            return m.currentPhase == MeleePhase::None && m.attackDelay <= 0.0f;
+        }
+        // ---------- Velocita' del gesto e impaccio ----------
+        static constexpr float kEngageRange = 2.5f;      // nemico entro questa distanza: si e' ingaggiati in mischia
+        static constexpr float kEncumberedMult = 0.5f;   // arma da fuoco a due mani in mischia: velocita' e danno dimezzati
+        // Abilita' in mischia (0..100, col morale) -> velocita' del gesto da 0,8 a 1,2
+        inline static float SkillSpeed(const UnitStatsComponent& s) {
+            return 0.8f + 0.4f * std::clamp(s.meleeSkill * s.moraleCombatMult / 100.0f, 0.0f, 1.0f);
+        }
+        // Ingaggiato in mischia con in mano un'arma da fuoco a due mani che non e' adatta al corpo a corpo ("cqc")
+        inline static bool IsEncumbered(entt::registry& reg, entt::entity e) {
+            const auto* eng = reg.try_get<MeleeEngagedComponent>(e);
+            if (!eng || !eng->engaged) return false;
+            const auto* inv = reg.try_get<InventoryComponent>(e);
+            if (!inv) return false;
+            const auto* bp = BlueprintManager::Get().GetWeapon(inv->GetActiveWeaponId());
+            return bp && !bp->is_melee && !bp->is_equipment && bp->hand_type == HandType::TwoHanded && !bp->cqc;
+        }
+        // Velocita' del gesto in mischia: abilita', buff di fazione (HUNGRY!), impaccio
+        inline static float MeleeSpeed(entt::registry& reg, entt::entity e) {
+            float m = 1.0f;
+            if (const auto* s = reg.try_get<UnitStatsComponent>(e)) m *= SkillSpeed(*s);
+            if (const auto* b = reg.try_get<FactionBuffComponent>(e)) m *= b->meleeSpeedMult;
+            if (IsEncumbered(reg, e)) m *= kEncumberedMult;
+            return m;
+        }
+
         // Punto della fase attiva in cui l'arma tocca il bersaglio (0 = inizio, 1 = fine): li' si applica il colpo
         static constexpr float kMeleeContactPoint = 0.45f;
 
         inline static bool IsComboFollowUp(const std::string& node) {
             return node.find("_2") != std::string::npos || node.find("_3") != std::string::npos;
         }
-        // Tempi effettivi di un colpo: quelli dell'arma, con i minimi del suo tipo
+        // Tempi di un colpo (in secondi, a velocita' 1): quelli dell'arma (melee_frames / frames del nodo)
         inline static MeleeTiming EffectiveTiming(const MeleeNode& node, MeleeAttackType type, const std::string& nodeKey) {
-            MeleeTiming t = node.timings;
+            if (node.framesSet) return node.timings;
             const bool follow = IsComboFollowUp(nodeKey);
-            float minWind = 0.24f, minRec = 0.25f;
-            if (type == MeleeAttackType::Heavy || nodeKey.find("heavy") != std::string::npos) { minWind = follow ? 0.40f : 0.50f; minRec = 0.45f; }
-            else if (type == MeleeAttackType::Light || nodeKey.find("low") != std::string::npos) { minWind = follow ? 0.16f : 0.20f; minRec = 0.22f; }
-            else if (follow) minWind = 0.18f;
-            t.windup = std::max(t.windup, minWind);
-            t.active = std::max(t.active, 0.10f);
-            t.recovery = std::max(t.recovery, minRec);
+            const FrameData& fd = (type == MeleeAttackType::Heavy || nodeKey.find("heavy") != std::string::npos) ? kHeavyFrames
+                : ((type == MeleeAttackType::Light || nodeKey.find("low") != std::string::npos) ? kFastFrames : kMediumFrames);
+            MeleeTiming t;
+            t.windup = (follow ? fd.startupChained : fd.startup) * kFrame;
+            t.active = fd.active * kFrame;
+            t.recovery = fd.recovery * kFrame;
             return t;
         }
 
@@ -266,6 +343,7 @@ namespace SunEngine {
             }
 
             float rawDamage = (attackerStats.strength * attackerStats.moraleCombatMult * 0.4f) + (weaponBaseDamage * nodeMult);
+            if (IsEncumbered(reg, attacker)) rawDamage *= kEncumberedMult;   // colpi dati col fucile in mano: meta' danno
             if (const auto* buff = reg.try_get<FactionBuffComponent>(attacker)) rawDamage *= buff->meleeDamageMult;   // HUNGRY!
             int ap = weaponBP ? weaponBP->armor_penetration : 10;
 
@@ -273,6 +351,16 @@ namespace SunEngine {
             if (weaponBP && weaponBP->backstab_multiplier != 1.0f && IsBehind(reg, attacker, defender)) {
                 rawDamage *= weaponBP->backstab_multiplier;
                 SUN_CORE_INFO("COLPO ALLE SPALLE! Danno x{0}", weaponBP->backstab_multiplier);
+            }
+
+            // Carta-sasso-forbice: il colpo arriva su chi sta caricando o vibrando il suo
+            const AttackKind atkKind = KindOf(attackerMelee);
+            const AttackKind defKind = (defenderMelee && (defPhase == MeleePhase::Windup || defPhase == MeleePhase::Active)) ? KindOf(*defenderMelee) : AttackKind::None;
+            const bool absorbed = defKind != AttackKind::None && Beats(defKind, atkKind);   // il suo colpo batte il mio: assorbito
+            const bool overpowers = defKind != AttackKind::None && Beats(atkKind, defKind); // il mio batte il suo: barcolla
+            if (absorbed) {
+                rawDamage *= kAbsorbDamage;
+                EmitVfxText(fxPos + glm::vec3(0.0f, 0.7f, 0.0f), "ASSORBITO", glm::vec4(0.85f, 0.85f, 0.85f, 1.0f));
             }
 
             // Punizione: chi sta recuperando da un suo colpo prende piu' danno
@@ -286,11 +374,26 @@ namespace SunEngine {
             // Fermo sul colpo: un istante di pausa per entrambi (piu' lungo per i pesanti), si sente l'impatto
             const float stop = attackerMelee.currentAttack == MeleeAttackType::Heavy ? 0.12f : 0.06f;
             attackerMelee.hitStop = stop;
-            if (defenderMelee && defPhase != MeleePhase::Stunned) defenderMelee->hitStop = stop;
+            if (defenderMelee && defPhase != MeleePhase::Stunned && !absorbed) defenderMelee->hitStop = stop;   // assorbito: il suo colpo va avanti
 
             // Interruzione: chi viene colpito mentre carica perde il colpo (il pesante resta anche barcollante).
             // Durante la fase attiva il colpo e' gia' partito: si scambiano i colpi.
-            if (defenderMelee && defPhase == MeleePhase::Windup && defType != MeleeAttackType::Parry) {
+            if (defenderMelee && overpowers) {
+                defenderMelee->currentPhase = MeleePhase::Stunned;
+                defenderMelee->stunTimer = kRpsStagger;
+                defenderMelee->currentAttackNode = "";
+                defenderMelee->currentAttack = MeleeAttackType::None;
+                defenderMelee->lungeTimer = 0.0f;
+                EmitVfxText(fxPos + glm::vec3(0.0f, 0.7f, 0.0f), defKind == AttackKind::Heavy ? "SBILANCIATO!" : "TRAVOLTO!", glm::vec4(1.0f, 0.75f, 0.25f, 1.0f));
+                { VfxEvent e; e.kind = VfxKind::Interrupt; e.pos = fxPos; EmitVfx(e); }
+                if (reg.all_of<HordeAgentComponent>(defender)) {
+                    auto& horde = reg.get<HordeAgentComponent>(defender);
+                    horde.state = HordeState::Cooldown;
+                    horde.cooldownTimer = 2.5f;
+                    horde.assignedSlotIndex = -1;
+                }
+            }
+            else if (defenderMelee && !absorbed && defPhase == MeleePhase::Windup && defType != MeleeAttackType::Parry) {   // stesso tipo: interrotto
                 if (defType == MeleeAttackType::Heavy) {
                     defenderMelee->currentPhase = MeleePhase::Stunned;
                     defenderMelee->stunTimer = kHeavyStagger;

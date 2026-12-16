@@ -152,7 +152,9 @@ namespace SunEngine {
         ImGui::TextColored(ImVec4(0.62f, 0.55f, 0.75f, 1.0f), "  Aspetto");
         ImGui::SameLine();
         if (choices.empty()) {
-            ImGui::TextDisabled("%s", look.empty() ? "il suo (nessun altro aspetto sbloccato per questo posto)" : nameOf(look).c_str());
+            ImGui::PushTextWrapPos(0.0f);
+            ImGui::TextDisabled("%s", look.empty() ? "il suo (nessun altro sbloccato)" : nameOf(look).c_str());
+            ImGui::PopTextWrapPos();
         }
         else {
             ImGui::SetNextItemWidth(-1.0f);

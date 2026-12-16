@@ -10,6 +10,7 @@
   "swarm_role": "elite",
   "point_cost": 18,
   "max_per_squad": 4,
+  "aggregates": { "sciame_artigliante": 2, "sciame_sciamante": 5 },
   "morale": 100,
   "suppression_threshold": 100,
   "vision_range": 100,

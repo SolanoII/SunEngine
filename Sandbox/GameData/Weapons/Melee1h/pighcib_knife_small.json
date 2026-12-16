@@ -35,21 +35,18 @@
     0.42,
     1.0
   ],
+  "melee_frames_comment": "Tempi in fotogrammi a 30 al secondo (alla For Honor): coltello. fast = basso, medium = normale, heavy = pesante; chained = partenza nei colpi concatenati. L'abilita' in mischia li accelera o rallenta del 20%.",
+  "melee_frames": {
+    "fast": {"startup": 10, "chained": 10, "active": 3, "recovery": 18},
+    "medium": {"startup": 15, "chained": 13, "active": 3, "recovery": 18},
+    "heavy": {"startup": 24, "chained": 21, "active": 4, "recovery": 27}
+  },
   "moveset": {
     "entry_node": "normal_1",
     "nodes": {
       "heavy_1": {
         "damage_multiplier": 1.85,
         "stamina_cost": 11.2,
-        "timings": {
-          "windup": 0.153,
-          "active": 0.102,
-          "recovery": 0.153
-        },
-        "combo_window": {
-          "start": 0.102,
-          "end": 0.297
-        },
         "transitions": {
           "F_CLICK": "normal_1",
           "LMB": "normal_1",
@@ -59,15 +56,6 @@
       "normal_1": {
         "damage_multiplier": 1.0,
         "stamina_cost": 5.6,
-        "timings": {
-          "windup": 0.068,
-          "active": 0.102,
-          "recovery": 0.119
-        },
-        "combo_window": {
-          "start": 0.068,
-          "end": 0.255
-        },
         "transitions": {
           "F_CLICK": "normal_2",
           "LMB": "normal_2",
@@ -79,15 +67,6 @@
       "normal_2": {
         "damage_multiplier": 1.15,
         "stamina_cost": 6.4,
-        "timings": {
-          "windup": 0.076,
-          "active": 0.111,
-          "recovery": 0.128
-        },
-        "combo_window": {
-          "start": 0.068,
-          "end": 0.272
-        },
         "transitions": {
           "F_CLICK": "normal_1",
           "LMB": "normal_1",
@@ -99,15 +78,6 @@
       "low_1": {
         "damage_multiplier": 0.8,
         "stamina_cost": 4.0,
-        "timings": {
-          "windup": 0.051,
-          "active": 0.085,
-          "recovery": 0.102
-        },
-        "combo_window": {
-          "start": 0.051,
-          "end": 0.212
-        },
         "transitions": {
           "C": "low_2",
           "F_CLICK": "normal_1",
@@ -119,15 +89,6 @@
       "low_2": {
         "damage_multiplier": 0.85,
         "stamina_cost": 4.4,
-        "timings": {
-          "windup": 0.051,
-          "active": 0.085,
-          "recovery": 0.102
-        },
-        "combo_window": {
-          "start": 0.051,
-          "end": 0.212
-        },
         "transitions": {
           "C": "low_3",
           "F_CLICK": "normal_1",
@@ -139,15 +100,6 @@
       "low_3": {
         "damage_multiplier": 1.05,
         "stamina_cost": 5.2,
-        "timings": {
-          "windup": 0.06,
-          "active": 0.102,
-          "recovery": 0.119
-        },
-        "combo_window": {
-          "start": 0.06,
-          "end": 0.238
-        },
         "transitions": {
           "C": "low_1",
           "F_CLICK": "normal_1",

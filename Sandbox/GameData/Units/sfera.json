@@ -1,0 +1,45 @@
+{
+  "id": "sfera",
+  "race": "human",
+  "displayName": "Sfera",
+  "comment": "Personaggio di debug, praticamente un dio: una sfera gialla luminosa (Solano) che fluttua a mezzo metro da terra. Non ha vita da perdere (invulnerabile), non consuma nulla (caricatore, riserva, usi della dotazione, fiato e usura sempre pieni) e impugna qualunque arma del gioco, sempre, come dotazione base. Non costa punti e l'IA non la sceglie mai.",
+  "ai_role": "ranged",
+  "skeleton": "sfera",
+  "animated_body": "sphere",
+  "point_cost": 0,
+  "stamina": 100.0,
+  "stamina_regen": 12.0,
+  "toughness": 12,
+  "armor_rating": 2,
+  "strength": 60,
+  "accuracy_skill": 50,
+  "melee_skill": 50,
+  "morale": 50,
+  "suppression_threshold": 45,
+  "vision_range": 110,
+  "fov_degrees": 90,
+  "weight_capacity": 999.0,
+  "base_speed": 3.0,
+  "health": 80.0,
+  "default_loadout": {
+    "primary": "impulse_rifle_standard",
+    "secondary": "footman_impulse_pistol",
+    "melee": "levy_knife",
+    "equipment": [
+      "levy_frag",
+      "",
+      ""
+    ],
+    "armor": {
+      "head": "",
+      "torso": "",
+      "arm_l": "",
+      "arm_r": "",
+      "leg_l": "",
+      "leg_r": ""
+    }
+  },
+  "equip_all": true,
+  "loadout_version": 1,
+  "debug": true
+}

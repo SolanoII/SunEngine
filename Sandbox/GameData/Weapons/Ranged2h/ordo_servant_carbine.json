@@ -1,0 +1,62 @@
+{
+  "id": "ordo_servant_carbine",
+  "look_type": "rifle",
+  "damage_types": {
+    "pierce": 90,
+    "blunt": 10
+  },
+  "displayName": "Carabina del Servente",
+  "faction": "Vanguard",
+  "manufacturer": "ordo",
+  "slot_type": "primary",
+  "hand_type": "TwoHanded",
+  "weight_kg": 3.2,
+  "point_cost": 3,
+  "has_scope": false,
+  "has_underbarrel": false,
+  "is_melee": false,
+  "magazine_size": 8,
+  "suppression_value": 3,
+  "suppression_slow": 0.04,
+  "reload_time_sec": 2.6,
+  "fire_modes": [
+    "semi"
+  ],
+  "rate_of_fire": 80.0,
+  "base_damage": 46.0,
+  "armor_penetration": 10,
+  "range_effective": 60.0,
+  "damage_falloff_start": 40.0,
+  "damage_falloff_end": 80.0,
+  "spread_base": 0.02,
+  "recoil_force": 0.15,
+  "heat_capacity": 100.0,
+  "projectile_type": "bullet",
+  "is_beam": false,
+  "primary_color": [
+    0.9,
+    0.75,
+    0.4,
+    1.0
+  ],
+  "projectile_width": 0.02,
+  "weapon_scale": [
+    0.1,
+    0.1,
+    0.75
+  ],
+  "hold_offset": [
+    0.35,
+    -0.15,
+    -0.2
+  ],
+  "spare_magazines": 4,
+  "comment": "Carabina corta a otturatore girevole dei Fratelli Serventi: cassa grigia, mirino a tunnel, la croce a tau sul calcio. Colpi pesanti e lenti, cinque nel caricatore.",
+  "allowed_units": [
+    "ordo_halbbruder",
+    "ordo_buechsenmeister",
+    "ordo_knecht"
+  ],
+  "projectile_speed": 320.0,
+  "projectile_length": 0.6
+}

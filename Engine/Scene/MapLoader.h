@@ -1,6 +1,7 @@
 #pragma once
 #include "Scene.h"
 #include "../Navigation/NavMeshBuilder.h"   // <-- ASSICURATI che ci sia
+#include "../ECS/Components.h"           // MapBlockKind
 #include <string>
 #include <vector>
 #include <glm/glm.hpp>
@@ -24,6 +25,7 @@ namespace SunEngine {
         glm::vec3 position{ 0.0f };   // base del modello
         float yawDegrees = 0.0f;
         glm::vec3 scale{ 1.0f };
+        bool decor = false;           // detrito da vedere (si spegne con l'opzione "Detriti sparsi")
     };
 
     struct MapData {
@@ -33,6 +35,7 @@ namespace SunEngine {
         std::vector<glm::vec3> enemySpawnPoints;
         std::vector<TrainingDummySpawn> trainingDummies;   // opzionale: "training_dummies" nel JSON
         std::vector<MapPropSpawn> props;                   // opzionale: strutture "type": "prop" (crateri, passerelle...)
+        glm::vec3 terrainSize{ 0.0f };                     // dimensioni del terreno (0 = nessun terreno): confini per l'IA
         bool scatterProps = true;                          // "scatter_props": false = niente filo/frisia/croci a caso (sparsi qui, con la collisione)
         // Ownership esclusiva: quando MapData muore, la mesh viene liberata
         NavMeshPtr navMesh;
@@ -44,9 +47,16 @@ namespace SunEngine {
 
     private:
         struct DecorSource { glm::vec3 center; glm::vec3 scale; int material; };
+        struct HollowSpec { float wall = 0.3f, doorW = 1.4f, doorH = 2.2f; bool roof = true; std::vector<std::string> doors; };
+        static MapBlockKind BlockKindOf(const std::string& name, bool hidden, float height);
+        static void CreateHollowBlock(Scene& scene, const glm::vec3& base, const glm::vec3& size, const glm::vec4& color, int material,
+                                      const HollowSpec& hs, NavMeshBuilder& nav, std::vector<DecorSource>& decor);
         static void ScatterDecor(Scene& scene, const std::string& mapId, const glm::vec3& terrainSize, const std::vector<DecorSource>& blocks);
         // reticolati, cavalli di frisia e croci sparsi sul terreno libero: prop + blocco nascosto (collisione e navmesh)
         static void ScatterSolidProps(Scene& scene, MapData& data, const glm::vec3& terrainSize, const std::vector<DecorSource>& blocks, NavMeshBuilder& nav);
+        // oggetti scansionati (Models/Props/scatter.json, Tools/AssetImport): tronchi, casse, sassi... sul terreno libero o al
+        // piede di muri e strutture; quelli solidi con il blocco nascosto dell'ingombro (collisione e navmesh)
+        static void ScatterAssets(Scene& scene, MapData& data, const std::string& mapPath, const glm::vec3& terrainSize, const std::vector<DecorSource>& blocks, NavMeshBuilder& nav);
         static entt::entity CreateBlock(Scene& scene, const glm::vec3& pos, const glm::vec3& scale,
             const glm::vec4& color,
             const glm::vec3& rotEuler = glm::vec3(0.0f));

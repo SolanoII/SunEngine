@@ -1,0 +1,36 @@
+{
+  "id": "field_ration",
+  "look_type": "medkit",
+  "displayName": "Razione da Campo",
+  "comment": "Gavetta di latta, borraccia e pane nero. Click sinistro e 5 secondi fermo a mangiare: +45 salute. 1 per partita.",
+  "faction": "Generico",
+  "allowed_units": [
+    "ordo_akoleth",
+    "ordo_knecht"
+  ],
+  "equipment_type": "medkit",
+  "weight_kg": 1.2,
+  "point_cost": 2,
+  "equipment_uses": 1,
+  "equipment_use_time": 5.0,
+  "heal_amount": 45.0,
+  "primary_color": [
+    0.3,
+    0.3,
+    0.28,
+    1.0
+  ],
+  "slot_type": "equipment",
+  "hand_type": "OneHanded",
+  "is_melee": false,
+  "weapon_scale": [
+    0.1,
+    0.1,
+    0.1
+  ],
+  "hold_offset": [
+    0.0,
+    -0.05,
+    0.1
+  ]
+}

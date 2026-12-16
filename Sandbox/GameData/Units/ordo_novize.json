@@ -1,0 +1,45 @@
+{
+  "id": "ordo_novize",
+  "race": "ordo_humilitatis",
+  "displayName": "Novize",
+  "ai_role": "melee",
+  "point_cost": 44,
+  "animated_body": "vanguard",
+  "base_speed": 3.5,
+  "stamina": 300.0,
+  "stamina_regen": 24.0,
+  "health": 370.0,
+  "toughness": 46,
+  "armor_rating": 8,
+  "strength": 58,
+  "accuracy_skill": 68,
+  "melee_skill": 80,
+  "morale": 100,
+  "suppression_threshold": 160,
+  "vision_range": 180,
+  "fov_degrees": 110,
+  "weight_capacity": 220.0,
+  "skeleton_scale": 0.95,
+  "comment": "Novizio dei Preti Guerrieri: apprendista del culto bellico, il fuoco e la fede prima della tattica. Dotazione base: Lanciafiamme Purificatore, Mazza Consacrata, pistola a proiettili pesanti, Granata Purificatio. Sbloccabili: Turibolo della Consecratio, Flagello del Penitente, Catene della Penitenza, fucile a proiettili pesanti, granata perforante.",
+  "default_loadout": {
+    "primary": "ordo_purifier_flamer",
+    "secondary": "defender_heavy_round_pistol",
+    "melee": "ordo_consecrated_mace",
+    "equipment": [
+      "ordo_purificatio",
+      "",
+      ""
+    ],
+    "armor": {
+      "head": "head_novize",
+      "torso": "torso_novize",
+      "arm_l": "arm_l_novize",
+      "arm_r": "arm_r_novize",
+      "leg_l": "leg_l_novize",
+      "leg_r": "leg_r_novize"
+    }
+  },
+  "strict_loadout": true,
+  "loadout_version": 1,
+  "skeleton": "vanguard_defender"
+}

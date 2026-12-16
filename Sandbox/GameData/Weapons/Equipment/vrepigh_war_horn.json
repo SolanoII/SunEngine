@@ -1,0 +1,35 @@
+{
+  "id": "vrepigh_war_horn",
+  "look_type": "war_horn",
+  "displayName": "Corno da Guerra",
+  "comment": "Una zanna enorme svuotata col bocchino di rame. Click sinistro: suona come un camion che muore e tu e i compagni entro 14 metri correte il 15% piu' veloci per 8 secondi. Si risuona dopo 40 secondi.",
+  "faction": "Vrepighs",
+  "unassigned": true,
+  "equipment_type": "war_horn",
+  "weight_kg": 1.5,
+  "point_cost": 3,
+  "equipment_uses": 0,
+  "equipment_range": 14.0,
+  "effect_duration": 8.0,
+  "equipment_cooldown": 40.0,
+  "move_speed_bonus": 0.15,
+  "primary_color": [
+    0.8,
+    0.75,
+    0.6,
+    1.0
+  ],
+  "slot_type": "equipment",
+  "hand_type": "OneHanded",
+  "is_melee": false,
+  "weapon_scale": [
+    0.1,
+    0.1,
+    0.1
+  ],
+  "hold_offset": [
+    0.0,
+    -0.05,
+    0.1
+  ]
+}

@@ -1,7 +1,10 @@
 {
   "id": "defender_knife",
   "look_type": "knife",
-  "damage_types": {"pierce": 70, "slash": 30},
+  "damage_types": {
+    "pierce": 70,
+    "slash": 30
+  },
   "displayName": "Coltello da Combattimento Vanguardio",
   "faction": "Vanguard",
   "manufacturer": "vanguard",
@@ -28,21 +31,33 @@
     0.8,
     1.0
   ],
+  "melee_frames_comment": "Tempi in fotogrammi a 30 al secondo (alla For Honor): coltello. fast = basso, medium = normale, heavy = pesante; chained = partenza nei colpi concatenati. L'abilita' in mischia li accelera o rallenta del 20%.",
+  "melee_frames": {
+    "fast": {
+      "startup": 10,
+      "chained": 10,
+      "active": 3,
+      "recovery": 18
+    },
+    "medium": {
+      "startup": 15,
+      "chained": 13,
+      "active": 3,
+      "recovery": 18
+    },
+    "heavy": {
+      "startup": 24,
+      "chained": 21,
+      "active": 4,
+      "recovery": 27
+    }
+  },
   "moveset": {
     "entry_node": "normal_1",
     "nodes": {
       "heavy_1": {
         "damage_multiplier": 1.85,
         "stamina_cost": 14.0,
-        "timings": {
-          "windup": 0.18,
-          "active": 0.12,
-          "recovery": 0.18
-        },
-        "combo_window": {
-          "start": 0.12,
-          "end": 0.35
-        },
         "transitions": {
           "F_CLICK": "normal_1",
           "LMB": "normal_1",
@@ -52,15 +67,6 @@
       "normal_1": {
         "damage_multiplier": 1.0,
         "stamina_cost": 7.0,
-        "timings": {
-          "windup": 0.08,
-          "active": 0.12,
-          "recovery": 0.14
-        },
-        "combo_window": {
-          "start": 0.08,
-          "end": 0.3
-        },
         "transitions": {
           "F_CLICK": "normal_2",
           "LMB": "normal_2",
@@ -72,15 +78,6 @@
       "normal_2": {
         "damage_multiplier": 1.15,
         "stamina_cost": 8.0,
-        "timings": {
-          "windup": 0.09,
-          "active": 0.13,
-          "recovery": 0.15
-        },
-        "combo_window": {
-          "start": 0.08,
-          "end": 0.32
-        },
         "transitions": {
           "F_CLICK": "normal_1",
           "LMB": "normal_1",
@@ -92,15 +89,6 @@
       "low_1": {
         "damage_multiplier": 0.8,
         "stamina_cost": 5.0,
-        "timings": {
-          "windup": 0.06,
-          "active": 0.1,
-          "recovery": 0.12
-        },
-        "combo_window": {
-          "start": 0.06,
-          "end": 0.25
-        },
         "transitions": {
           "C": "low_2",
           "F_CLICK": "normal_1",
@@ -112,15 +100,6 @@
       "low_2": {
         "damage_multiplier": 0.85,
         "stamina_cost": 5.5,
-        "timings": {
-          "windup": 0.06,
-          "active": 0.1,
-          "recovery": 0.12
-        },
-        "combo_window": {
-          "start": 0.06,
-          "end": 0.25
-        },
         "transitions": {
           "C": "low_3",
           "F_CLICK": "normal_1",
@@ -132,15 +111,6 @@
       "low_3": {
         "damage_multiplier": 1.05,
         "stamina_cost": 6.5,
-        "timings": {
-          "windup": 0.07,
-          "active": 0.12,
-          "recovery": 0.14
-        },
-        "combo_window": {
-          "start": 0.07,
-          "end": 0.28
-        },
         "transitions": {
           "C": "low_1",
           "F_CLICK": "normal_1",
@@ -153,6 +123,7 @@
   },
   "comment": "Dotazione base del Difensore Vanguardio (in alternativa alla spada a denti meccanici): coltello da combattimento.",
   "allowed_units": [
-    "vanguard_defender"
+    "vanguard_defender",
+    "ordo_akoleth"
   ]
 }

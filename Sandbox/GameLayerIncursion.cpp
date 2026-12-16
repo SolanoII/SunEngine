@@ -599,7 +599,7 @@ namespace SunEngine {
         auto* hp = reg.try_get<HealthComponent>(e);
         if (!hp || hp->currentHealth <= 0.0f || reg.any_of<CorpseComponent>(e)) return;
         dmg *= 1.0f + 0.10f * PassiveLevel(m_Inc, P_Might);
-        hp->currentHealth -= dmg;
+        if (!hp->invulnerable) hp->currentHealth -= dmg;
         const auto& t = reg.get<TransformComponent>(e);
         const bool killed = hp->currentHealth <= 0.0f;
         if (feel) {
@@ -1229,7 +1229,7 @@ namespace SunEngine {
                 if (glm::distance(pr.pos, chest) < 0.7f) {
                     float dmg = pr.dmg;
                     if (const auto* st = reg.try_get<UnitStatsComponent>(m_PlayerEntity)) dmg *= st->runDamageTakenMult;
-                    myHp->currentHealth -= dmg;
+                    if (!myHp->invulnerable) myHp->currentHealth -= dmg;
                     FeelEvent f; f.kind = FeelKind::Impact; f.pos = chest; f.dir = glm::normalize(pr.vel); f.hitUnit = true; f.target = Id(m_PlayerEntity); f.fx = WeaponFx::Ballistic; f.scale = dmg;
                     EmitFeel(f);
                     pr.life = 0.0f;
@@ -1517,9 +1517,9 @@ namespace SunEngine {
         }
         ImGui::Spacing();
         const float halfW = (ImGui::GetContentRegionAvail().x - ImGui::GetStyle().ItemSpacing.x) * 0.5f;
-        const bool again = Ui::Button("Un'altra corsa", ImVec2(halfW, 42.0f), Ui::Btn::Primary);
+        const bool back = Ui::Button("TORNA AL MENU", ImVec2(halfW, 42.0f), Ui::Btn::Ghost);
         ImGui::SameLine();
-        const bool back = Ui::Button("Torna al menu", ImVec2(halfW, 42.0f));
+        const bool again = Ui::Button("UN'ALTRA CORSA", ImVec2(halfW, 42.0f), Ui::Btn::Primary);
         ImGui::End();
         if (again) {
             ResetMatchState(true);

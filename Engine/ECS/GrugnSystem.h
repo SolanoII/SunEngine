@@ -297,7 +297,7 @@ namespace SunEngine {
             if (moving) {
                 const float step = std::min(dist, speed * dt);
                 t.Position += dir / dist * step;
-                t.Position.y = glm::mix(t.Position.y, next.y, std::min(1.0f, 10.0f * dt));
+                if (CollisionLegacy()) t.Position.y = glm::mix(t.Position.y, next.y, std::min(1.0f, 10.0f * dt));   // altrimenti la quota la da' MovementSystem::GroundCharacters (terreno vero)
                 t.Rotation.y = glm::degrees(std::atan2(-dir.x, -dir.z));   // il modello guarda verso -Z
             }
             else if (sq.target != entt::null) {

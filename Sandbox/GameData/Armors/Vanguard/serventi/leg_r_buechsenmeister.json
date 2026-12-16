@@ -1,0 +1,27 @@
+{
+  "id": "leg_r_buechsenmeister",
+  "resistances": {
+    "pierce": 12,
+    "slash": 15,
+    "blunt": 12,
+    "blast": 5,
+    "energy": 5,
+    "rad": 5,
+    "shock": -15,
+    "fire": 5,
+    "poison": 5,
+    "frost": 5
+  },
+  "displayName": "Schiniere (dx) del Büchsenmeister",
+  "comment": "Dotazione del Büchsenmeister (Fratelli Serventi): corazza grigia col tau, spallacci, elmetto con le cuffie contro lo scoppio, mantello grigio lungo, schinieri. Armatura da umano. Disegnata nel modello d'autore (Tools/ModelForge/serventi --variant buechsenmeister).",
+  "location": "RightLeg",
+  "faction": "Vanguard",
+  "allowed_units": [
+    "ordo_buechsenmeister"
+  ],
+  "armor_rating": 8,
+  "coverage": 0.65,
+  "max_durability": 115.5,
+  "weight": 2.2,
+  "point_cost": 1
+}

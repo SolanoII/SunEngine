@@ -8,6 +8,7 @@
 #include "../Scene/Scene.h"
 #include "../ECS/Components.h"
 #include "../ECS/Tags.h"
+#include "../Scene/TerrainShape.h"
 
 namespace SunEngine {
 
@@ -38,11 +39,17 @@ namespace SunEngine {
         float currentY = 0.0f, float playerRadius = 0.35f) {
         std::optional<float> maxGroundY;
 
+        // Terreno vero (piano con i crateri, TerrainShape): vale sempre, anche piu' in alto del passo, cosi' chi era
+        // sprofondato torna su; i pezzi a blocchi del terreno non contano (sono quadrati, le buche sono tonde).
+        const TerrainShape* terrain = CollisionLegacy() ? nullptr : scene.GetRegistry().ctx().find<TerrainShape>();
+        if (terrain && terrain->Contains(position.x, position.z)) maxGroundY = terrain->HeightAt(position.x, position.z);
+
         auto view = scene.GetRegistry().view<ColliderComponent, TransformComponent>(
             entt::exclude<PlayerTag, HealthComponent>
         );
 
         for (auto entity : view) {
+            if (terrain && scene.GetRegistry().all_of<TerrainPieceTag>(entity)) continue;
             const auto& col = view.get<ColliderComponent>(entity);
             const auto& trans = view.get<TransformComponent>(entity);
 

@@ -1,0 +1,39 @@
+{
+  "id": "entrenching_shovel_1h",
+  "comment": "Badile da Trincea (Knecht): modello vero dalla forgia (Tools/WeaponForge/arch_ordo.py); i blocchi danno solo l'ingombro, le prese e la punta. Punta verso -Z, metri.",
+  "anchors": {
+    "grip_right": [
+      0,
+      0,
+      0.2
+    ],
+    "muzzle": [
+      0,
+      0,
+      -0.45
+    ]
+  },
+  "parts": [
+    {
+      "name": "ingombro",
+      "offset": [
+        0,
+        0,
+        0.0
+      ],
+      "size": [
+        0.1,
+        0.2,
+        0.9
+      ],
+      "color": [
+        0.4,
+        0.38,
+        0.34,
+        1
+      ],
+      "roughness": 0.7,
+      "metallic": 0.3
+    }
+  ]
+}

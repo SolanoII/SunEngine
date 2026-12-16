@@ -9,6 +9,9 @@
 #include "../Logger/Log.h"
 #include "../../Renderer/Renderer.h"
 
+#include <cstdio>
+#include <cstdlib>
+
 namespace SunEngine
 {
     Application::Application()
@@ -19,7 +22,10 @@ namespace SunEngine
         SUN_CORE_INFO("Starting Sun Engine");
         SUN_CORE_INFO("Initializing Window...");
 
-        m_Window = Window::Create(1280, 720, "Sun Engine");
+        // SUN_WINDOW=1920x1080: dimensione della finestra (riprese per i video)
+        int winW = 1280, winH = 720;
+        if (const char* ws = std::getenv("SUN_WINDOW")) std::sscanf(ws, "%dx%d", &winW, &winH);
+        m_Window = Window::Create(winW, winH, "Sun Engine");
 
         m_Window->SetEventCallback([this](Event& event) { OnEvent(event); });
 
@@ -70,6 +76,9 @@ namespace SunEngine
             if (deltaTime > MAX_DELTA) {
                 deltaTime = MAX_DELTA;
             }
+            // SUN_FIXED_DT=0.0333: passo fisso, indipendente da quanto ci mette il fotogramma (riprese per i video)
+            static const float fixedDt = std::getenv("SUN_FIXED_DT") ? static_cast<float>(std::atof(std::getenv("SUN_FIXED_DT"))) : 0.0f;
+            if (fixedDt > 0.0f) deltaTime = fixedDt;
 
             glClearColor(0.2f, 0.3f, 0.3f, 1.0f);
             glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);

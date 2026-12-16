@@ -1,0 +1,23 @@
+{
+  "id": "waist_halbbruder_apron",
+  "resistances": {
+    "fire": 20,
+    "acid": 15,
+    "slash": 6
+  },
+  "displayName": "Grembiule di Cuoio",
+  "comment": "Grembiule di cuoio da forgia dal petto alle ginocchia (parte srv_apron). Para scintille, fiamme e acidi piu' che i proiettili.",
+  "location": "Waist",
+  "model_parts": {
+    "waist": "srv_apron"
+  },
+  "faction": "Vanguard",
+  "allowed_units": [
+    "ordo_halbbruder"
+  ],
+  "armor_rating": 5,
+  "coverage": 0.5,
+  "max_durability": 100.0,
+  "weight": 2.0,
+  "point_cost": 1
+}

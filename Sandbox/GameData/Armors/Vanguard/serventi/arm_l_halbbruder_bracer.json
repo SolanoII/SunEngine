@@ -1,0 +1,22 @@
+{
+  "id": "arm_l_halbbruder_bracer",
+  "resistances": {
+    "shock": 30,
+    "blunt": 4
+  },
+  "displayName": "Bracciale Isolante (sx)",
+  "comment": "Bracciale di gomma isolante con le fasce d'ottone (parte srv_bracers). Ferma la scossa.",
+  "location": "LeftArm",
+  "model_parts": {
+    "arms": "srv_bracers"
+  },
+  "faction": "Vanguard",
+  "allowed_units": [
+    "ordo_halbbruder"
+  ],
+  "armor_rating": 5,
+  "coverage": 0.6,
+  "max_durability": 100.0,
+  "weight": 0.6,
+  "point_cost": 1
+}

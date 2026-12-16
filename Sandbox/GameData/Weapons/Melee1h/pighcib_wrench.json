@@ -40,21 +40,18 @@
     0.34,
     1.0
   ],
+  "melee_frames_comment": "Tempi in fotogrammi a 30 al secondo (alla For Honor): arma media. fast = basso, medium = normale, heavy = pesante; chained = partenza nei colpi concatenati. L'abilita' in mischia li accelera o rallenta del 20%.",
+  "melee_frames": {
+    "fast": {"startup": 12, "chained": 12, "active": 3, "recovery": 21},
+    "medium": {"startup": 18, "chained": 15, "active": 4, "recovery": 21},
+    "heavy": {"startup": 27, "chained": 24, "active": 5, "recovery": 30}
+  },
   "moveset": {
     "entry_node": "normal_1",
     "nodes": {
       "normal_1": {
         "damage_multiplier": 1.0,
         "stamina_cost": 8.0,
-        "timings": {
-          "windup": 0.16,
-          "active": 0.14,
-          "recovery": 0.22
-        },
-        "combo_window": {
-          "start": 0.12,
-          "end": 0.4
-        },
         "transitions": {
           "F_CLICK": "normal_2",
           "LMB": "normal_2",
@@ -65,15 +62,6 @@
       "normal_2": {
         "damage_multiplier": 1.1,
         "stamina_cost": 8.0,
-        "timings": {
-          "windup": 0.16,
-          "active": 0.14,
-          "recovery": 0.24
-        },
-        "combo_window": {
-          "start": 0.12,
-          "end": 0.4
-        },
         "transitions": {
           "F_CLICK": "normal_1",
           "LMB": "normal_1",
@@ -84,15 +72,6 @@
       "heavy_1": {
         "damage_multiplier": 1.6,
         "stamina_cost": 14.0,
-        "timings": {
-          "windup": 0.3,
-          "active": 0.16,
-          "recovery": 0.3
-        },
-        "combo_window": {
-          "start": 0.18,
-          "end": 0.48
-        },
         "transitions": {
           "F_CLICK": "normal_1",
           "LMB": "normal_1",
@@ -102,15 +81,6 @@
       "low_1": {
         "damage_multiplier": 0.8,
         "stamina_cost": 6.0,
-        "timings": {
-          "windup": 0.1,
-          "active": 0.12,
-          "recovery": 0.16
-        },
-        "combo_window": {
-          "start": 0.08,
-          "end": 0.3
-        },
         "transitions": {
           "C": "low_1",
           "F_CLICK": "normal_1",

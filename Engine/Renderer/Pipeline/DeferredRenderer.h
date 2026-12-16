@@ -57,7 +57,7 @@ namespace SunEngine {
     struct RenderQuality {
         bool  sunShadows = true;          // ombre del sole (tutta la scena)
         bool  characterShadows = true;    // ombre dei personaggi animati (le disegna il chiamante)
-        int   shadowFilter = 1;           // bordo dell'ombra: 0 netto, 1 morbido (3x3), 2 molto morbido (5x5)
+        int   shadowFilter = 3;           // bordo dell'ombra: 0 netto, 1 morbido (3x3), 2 molto morbido (5x5), 3 realistico (PCSS: netto al contatto, morbido lontano)
         float shadowDistance = 60.0f;     // fin dove arrivano le ombre (metri)
         float ssaoRadius = 0.45f;         // occlusione ambientale: raggio (metri)
         float ssaoStrength = 1.0f;        // occlusione ambientale: intensita'
@@ -76,6 +76,9 @@ namespace SunEngine {
         bool  taa = true;                 // antialiasing temporale (al posto dell'FXAA): bordi fermi, dettaglio fine pulito
         float sharpen = 0.4f;             // nitidezza dopo l'antialiasing temporale
         float contactShadows = 1.0f;      // ombre di contatto a schermo (pieghe, visi sotto l'elmetto)
+        bool  ssr = true;                 // riflessi a schermo (metalli, superfici lisce e bagnate): servono il TAA
+        int   tonemapper = 1;             // resa dei colori: 0 ACES (contrastata), 1 AgX (fotografica: luci forti che sbiancano come in una foto)
+        float sunSize = 1.5f;             // ombre realistiche: grandezza apparente del sole velato (gradi): piu' grande = ombre piu' morbide lontano dal contatto
         // Prestazioni
         float renderScale = 1.0f;         // risoluzione interna rispetto alla finestra (0.5 - 1): l'immagine viene poi ingrandita
         int   shadowResolution = 2048;    // lato delle mappe d'ombra (1024 / 2048 / 4096)

@@ -45,6 +45,7 @@
     1.0,
     1.0
   ],
+  "cqc": true,
   "damage_types": {
     "acid": 100
   },

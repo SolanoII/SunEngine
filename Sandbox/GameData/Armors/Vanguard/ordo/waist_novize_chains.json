@@ -1,0 +1,24 @@
+{
+  "id": "waist_novize_chains",
+  "resistances": {
+    "blunt": 3,
+    "holy": 10
+  },
+  "displayName": "Catene della Penitenza",
+  "comment": "Cordone del penitente in vita e catena a tracolla del Novize. Accende la parte ok_chains del modello. Pesano sull'anima piu' che sul corpo: il morale non cala.",
+  "location": "Waist",
+  "model_parts": {
+    "waist": "ok_chains"
+  },
+  "faction": "Vanguard",
+  "allowed_units": [
+    "ordo_novize"
+  ],
+  "armor_rating": 2,
+  "coverage": 0.25,
+  "max_durability": 80.0,
+  "weight": 0.0,
+  "point_cost": 1,
+  "morale_start_bonus": 10.0,
+  "morale_cap_bonus": 6.0
+}

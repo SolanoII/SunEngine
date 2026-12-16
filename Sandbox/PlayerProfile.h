@@ -37,10 +37,14 @@ namespace SunEngine {
         float cameraShake = 1.0f;       // scossoni della telecamera (0 = spenti)
         bool  hitStop = true;           // fermo-immagine sui colpi di mischia
         bool  animatedPlayer = false;   // false = personaggio a cuboni, true = modello animato FBX
+        float uiScale = 1.0f;           // scala dell'interfaccia sopra quella automatica della risoluzione (0.7 .. 1.4)
         bool  gfxSSAO = true;           // occlusione ambientale
         bool  gfxFXAA = true;           // antialiasing
         bool  gfxAtmosphere = true;     // cielo, nebbia, polvere, correzione colore
         bool  gfxAutoDone = false;      // qualita' grafica gia' scelta in base alla scheda video (primo avvio)
+        bool  sphereGiven = false;      // la Sfera (unita' di prova che impugna ogni arma) e' gia' arrivata nel garage
+        bool  welcomeSeen = false;      // benvenuto del primo avvio gia' chiuso (si riapre da Opzioni -> Guida rapida)
+        bool  playedOnce = false;       // ha gia' giocato almeno una partita: il pulsante GIOCA smette di pulsare
         // Aspetti trasmogrificati da mostrare: 0 tutti, 1 tutti tranne quelli degli avversari, 2 solo i miei, 3 nessuno
         // (si vede l'equipaggiamento com'e' davvero)
         int   lookMode = 0;
@@ -71,6 +75,9 @@ namespace SunEngine {
 
         // --- Selezioni del garage ---
         std::vector<int> squadIndices;
+        // Squadre salvate: [{"name":..., "units":[uid dell'unita', ...]}]. La stessa unita' puo' stare in piu' squadre.
+        nlohmann::json squadPresets = nlohmann::json::array();
+        int activeSquadPreset = -1;   // squadra salvata da cui viene quella in uso (-1 = nessuna)
         std::string selectedMapId;
         int selectedEventIndex = 0;
 
@@ -108,9 +115,9 @@ namespace SunEngine {
             j["settings"] = { {"resolutionIdx", resolutionIdx}, {"fullscreen", fullscreen},
                               {"volumeSFX", volumeSFX}, {"volumeVoice", volumeVoice}, {"volumeMusic", volumeMusic},
                               {"volumeMaster", volumeMaster},
-                              {"animatedPlayer", animatedPlayer},
+                              {"animatedPlayer", animatedPlayer}, {"uiScale", uiScale},
                               {"gfxSSAO", gfxSSAO}, {"gfxFXAA", gfxFXAA}, {"gfxAtmosphere", gfxAtmosphere},
-                              {"graphics", graphics}, {"gfxAutoDone", gfxAutoDone},
+                              {"graphics", graphics}, {"gfxAutoDone", gfxAutoDone}, {"welcomeSeen", welcomeSeen}, {"sphereGiven", sphereGiven}, {"playedOnce", playedOnce},
                               {"cameraShake", cameraShake}, {"hitStop", hitStop}, {"lookMode", lookMode},
                               {"netId", std::to_string(netId)}, {"netName", netName}, {"netServer", netServer} };
             j["currency"] = { {"energy", energy}, {"blackStone", blackStone}, {"sunShards", sunShards} };
@@ -129,7 +136,8 @@ namespace SunEngine {
             for (const auto& k : spKeys) sp[k] = studyPoints.at(k);
             j["research"] = { {"studyPoints", sp}, {"researchedNodes", std::vector<std::string>(researchedNodes.begin(), researchedNodes.end())} };
             j["garage"] = { {"squadIndices", squadIndices}, {"selectedMapId", selectedMapId},
-                            {"selectedEventIndex", selectedEventIndex} };
+                            {"selectedEventIndex", selectedEventIndex}, {"squadPresets", squadPresets},
+                            {"activeSquadPreset", activeSquadPreset} };
             j["roster"] = roster;
             j["inventory"] = inventory;
             j["nextItemUid"] = nextItemUid;
@@ -153,11 +161,15 @@ namespace SunEngine {
                 p.volumeMusic = clamp01(s.value("volumeMusic", 0.8f));
                 p.volumeMaster = clamp01(s.value("volumeMaster", 1.0f));
                 p.animatedPlayer = s.value("animatedPlayer", false);
+                p.uiScale = std::clamp(s.value("uiScale", 1.0f), 0.7f, 1.4f);
                 p.gfxSSAO = s.value("gfxSSAO", true);
                 p.gfxFXAA = s.value("gfxFXAA", true);
                 p.gfxAtmosphere = s.value("gfxAtmosphere", true);
                 if (s.contains("graphics") && s["graphics"].is_object()) p.graphics = s["graphics"];
                 p.gfxAutoDone = s.value("gfxAutoDone", false);
+                p.welcomeSeen = s.value("welcomeSeen", false);
+                p.sphereGiven = s.value("sphereGiven", false);
+                p.playedOnce = s.value("playedOnce", false);
                 p.cameraShake = std::clamp(s.value("cameraShake", 1.0f), 0.0f, 1.5f);
                 p.hitStop = s.value("hitStop", true);
                 p.lookMode = std::clamp(s.value("lookMode", 0), 0, 3);
@@ -171,7 +183,7 @@ namespace SunEngine {
                 }
             }
             if (j.contains("currency") && j["currency"].is_object()) {
-                p.energy = std::max<int64_t>(0, j["currency"].value("energy", 0));
+                p.energy = j["currency"].value("energy", static_cast<int64_t>(0));   // puo' essere negativa: debito del mantenimento (Vs Bot)
                 p.blackStone = std::max<int64_t>(0, j["currency"].value("blackStone", 0));
                 p.sunShards = std::max<int64_t>(0, j["currency"].value("sunShards", static_cast<int64_t>(0)));
             }
@@ -211,6 +223,8 @@ namespace SunEngine {
                 }
                 p.selectedMapId = g.value("selectedMapId", std::string());
                 p.selectedEventIndex = std::max(0, g.value("selectedEventIndex", 0));
+                if (g.contains("squadPresets") && g["squadPresets"].is_array()) p.squadPresets = g["squadPresets"];
+                p.activeSquadPreset = g.value("activeSquadPreset", -1);
             }
             if (j.contains("roster") && j["roster"].is_array()) p.roster = j["roster"];
             if (j.contains("inventory") && j["inventory"].is_array()) p.inventory = j["inventory"];

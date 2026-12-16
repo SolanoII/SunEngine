@@ -1,0 +1,30 @@
+// Applica le trasformazioni dei nodi ai vertici (il motore legge i vertici cosi' come sono) e mette l'origine al centro
+// della base dell'oggetto (in mezzo in X e Z, a terra in Y): node bake.mjs in.glb out.glb [lay]
+// "lay": l'oggetto e' modellato in piedi (attrezzi, granate, scudi) e lo si corica a terra (-90 gradi attorno a X)
+import { NodeIO } from '@gltf-transform/core';
+import { ALL_EXTENSIONS } from '@gltf-transform/extensions';
+import { transformMesh, getBounds } from '@gltf-transform/functions';
+const [, , src, dst, mode] = process.argv;
+const io = new NodeIO().registerExtensions(ALL_EXTENSIONS);
+const doc = await io.read(src);
+const scene = doc.getRoot().getDefaultScene() || doc.getRoot().listScenes()[0];
+const done = new Set();
+scene.traverse((node) => {
+  const mesh = node.getMesh();
+  if (!mesh) return;
+  const m = node.getWorldMatrix();
+  let target = mesh;
+  if (done.has(mesh)) { target = mesh.clone(); node.setMesh(target); }   // mesh condivisa fra piu' nodi: una copia per nodo
+  transformMesh(target, m);
+  done.add(target);
+});
+for (const n of doc.getRoot().listNodes()) { n.setTranslation([0, 0, 0]); n.setRotation([0, 0, 0, 1]); n.setScale([1, 1, 1]); }
+if (mode === 'lay') {
+  const lay = [1, 0, 0, 0, 0, 0, -1, 0, 0, 1, 0, 0, 0, 0, 0, 1];   // colonne: X resta, Y va in -Z, Z va in Y
+  for (const mesh of doc.getRoot().listMeshes()) transformMesh(mesh, lay);
+}
+const b = getBounds(scene);
+const off = [-(b.min[0] + b.max[0]) / 2, -b.min[1], -(b.min[2] + b.max[2]) / 2];
+const tm = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, off[0], off[1], off[2], 1];
+for (const mesh of doc.getRoot().listMeshes()) transformMesh(mesh, tm);
+await io.write(dst, doc);

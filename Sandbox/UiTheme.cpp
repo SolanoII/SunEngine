@@ -10,7 +10,7 @@ namespace SunEngine::Ui {
 
     namespace {
         ImFont* s_Body = nullptr; ImFont* s_Small = nullptr; ImFont* s_Strong = nullptr; ImFont* s_Heading = nullptr; ImFont* s_Title = nullptr;
-    ImFont* s_Read = nullptr;
+    ImFont* s_Read = nullptr; ImFont* s_Big = nullptr;
         const float kPi = 3.14159265f;
         ImVec4 Mix(const ImVec4& a, const ImVec4& b, float t) { return ImVec4(a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t, a.z + (b.z - a.z) * t, a.w + (b.w - a.w) * t); }
         ImVec4 Dim(const ImVec4& c, float k) { return ImVec4(c.x * k, c.y * k, c.z * k, c.w); }
@@ -31,31 +31,81 @@ namespace SunEngine::Ui {
     ImFont* FontStrong() { return s_Strong ? s_Strong : FontBody(); }
     ImFont* FontHeading() { return s_Heading ? s_Heading : FontBody(); }
     ImFont* FontTitle() { return s_Title ? s_Title : FontHeading(); }
+    ImFont* FontBig() { return s_Big ? s_Big : FontStrong(); }
 
     const char* Roman(int n) {
         static const char* k[] = { "0", "I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X", "XI", "XII" };
         return (n >= 0 && n <= 12) ? k[n] : "?";
     }
 
-    void Apply(const std::string& fontDirIn) {
+    // ---------------------------------------------------------------- scala con la risoluzione
+    // L'interfaccia e' disegnata in un'area logica (circa 1920x1080): a schermi piu' piccoli o piu' grandi tutto si
+    // rimpicciolisce o ingrandisce insieme, caratteri compresi. I caratteri si rasterizzano alla grandezza vera sullo
+    // schermo (RasterizerDensity), cosi' restano nitidi anche a 1440p e 4K.
+    namespace {
+        std::string s_FontDir;
+        float s_Scale = 1.0f;          // fattore in uso (pixel veri per unita' logica)
+        float s_FontDensity = 0.0f;    // densita' con cui e' stato costruito l'atlante
+        float s_UserScale = 1.0f;      // scelta del giocatore (Opzioni), 1 = automatico puro
+        int s_ScaledEvents = 0;        // eventi del mouse gia' riportati in unita' logiche (restano in coda fra un fotogramma e l'altro)
+    }
+    float AutoScale(float w, float h) { return std::clamp(std::min(w / 1920.0f, h / 1080.0f), 0.80f, 3.0f); }
+    float Scale() { return s_Scale; }
+    void SetUserScale(float s) { s_UserScale = std::clamp(s, 0.7f, 1.4f); }
+    float UserScale() { return s_UserScale; }
+
+    void LoadFonts(float density) {
         ImGuiIO& io = ImGui::GetIO();
+        io.Fonts->Clear();
+        s_Body = s_Small = s_Read = s_Strong = s_Heading = s_Title = s_Big = nullptr;
         // --- caratteri (se mancano i file resta quello di ImGui: l'interfaccia funziona lo stesso) ---
-        std::string dir = fontDirIn.empty() ? std::string("GameData/Fonts/") : fontDirIn;
+        std::string dir = s_FontDir.empty() ? std::string("GameData/Fonts/") : s_FontDir;
         if (dir.back() != '/' && dir.back() != '\\') dir += "/";
         auto load = [&](const char* file, float size) -> ImFont* {
             const std::string path = dir + file;
             if (!std::filesystem::exists(path)) return nullptr;
-            ImFontConfig cfg; cfg.OversampleH = 2; cfg.OversampleV = 2;
+            ImFontConfig cfg; cfg.OversampleH = density >= 1.5f ? 1 : 2; cfg.OversampleV = density >= 1.5f ? 1 : 2;
+            cfg.RasterizerDensity = density;
             return io.Fonts->AddFontFromFileTTF(path.c_str(), size, &cfg);
         };
-        s_Body = load("Rajdhani-SemiBold.ttf", 16.0f);       // il primo caricato e' quello di tutta l'interfaccia
+        s_Body = load("Rajdhani-SemiBold.ttf", 19.0f);       // il primo caricato e' quello di tutta l'interfaccia
         if (!s_Body) io.Fonts->AddFontDefault();
-        s_Small = load("Rajdhani-SemiBold.ttf", 14.0f);
-        s_Read = load("Rajdhani-Medium.ttf", 20.0f);
-        if (!s_Read) s_Read = load("Rajdhani-SemiBold.ttf", 20.0f);
-        s_Strong = load("Rajdhani-Bold.ttf", 22.0f);
-        s_Heading = load("Cinzel.ttf", 18.0f);
-        s_Title = load("CinzelDecorative-Bold.ttf", 28.0f);
+        s_Small = load("Rajdhani-SemiBold.ttf", 17.0f);
+        s_Read = load("Rajdhani-Medium.ttf", 22.0f);
+        if (!s_Read) s_Read = load("Rajdhani-SemiBold.ttf", 22.0f);
+        s_Strong = load("Rajdhani-Bold.ttf", 24.0f);
+        s_Heading = load("Cinzel.ttf", 20.0f);
+        s_Title = load("CinzelDecorative-Bold.ttf", 30.0f);
+        s_Big = load("Rajdhani-Bold.ttf", 46.0f);        // numeri grandi dell'HUD (munizioni, salute)
+        s_FontDensity = density;
+    }
+
+    bool BeginScaledFrame(float winW, float winH) {
+        ImGuiIO& io = ImGui::GetIO();
+        if (winW <= 0.0f || winH <= 0.0f) return false;
+        s_Scale = std::clamp(AutoScale(winW, winH) * s_UserScale, 0.6f, 4.0f);
+        // l'atlante si rifa' solo se la densita' cambia davvero (cambio di risoluzione o di scala nelle opzioni)
+        const float density = std::max(0.5f, std::round(s_Scale * 4.0f) / 4.0f);
+        const bool rebuilt = std::fabs(density - s_FontDensity) > 0.01f;
+        if (rebuilt) LoadFonts(density);
+        // area logica: le schermate ragionano in unita' logiche, il backend moltiplica per arrivare ai pixel veri
+        io.DisplaySize = ImVec2(winW / s_Scale, winH / s_Scale);
+        io.DisplayFramebufferScale = ImVec2(io.DisplayFramebufferScale.x * s_Scale, io.DisplayFramebufferScale.y * s_Scale);
+        // il mouse arriva in pixel della finestra: si riporta in unita' logiche (solo gli eventi nuovi)
+        ImGuiContext& g = *GImGui;
+        for (int i = std::min(s_ScaledEvents, g.InputEventsQueue.Size); i < g.InputEventsQueue.Size; ++i) {
+            ImGuiInputEvent& e = g.InputEventsQueue[i];
+            if (e.Type != ImGuiInputEventType_MousePos) continue;
+            if (e.MousePos.PosX > -FLT_MAX * 0.5f) e.MousePos.PosX /= s_Scale;
+            if (e.MousePos.PosY > -FLT_MAX * 0.5f) e.MousePos.PosY /= s_Scale;
+        }
+        return rebuilt;
+    }
+    void EndScaledFrameSetup() { s_ScaledEvents = GImGui->InputEventsQueue.Size; }   // dopo ImGui::NewFrame
+
+    void Apply(const std::string& fontDirIn) {
+        s_FontDir = fontDirIn;
+        LoadFonts(1.0f);
 
         // --- misure: spigoli vivi, bordi sottili, un po' piu' d'aria ---
         ImGuiStyle& st = ImGui::GetStyle();
@@ -93,12 +143,13 @@ namespace SunEngine::Ui {
         c[ImGuiCol_CheckMark] = Col::Gold;
         c[ImGuiCol_SliderGrab] = Col::Brass;
         c[ImGuiCol_SliderGrabActive] = Col::Gold;
+        // pulsanti semplici = Btn::Normal (stessi colori), voci scelte = oro tenue, sotto il mouse = ottone tenue
         c[ImGuiCol_Button] = ImVec4(0.135f, 0.125f, 0.115f, 1.0f);
-        c[ImGuiCol_ButtonHovered] = ImVec4(0.330f, 0.245f, 0.115f, 1.0f);
-        c[ImGuiCol_ButtonActive] = ImVec4(0.500f, 0.130f, 0.090f, 1.0f);
-        c[ImGuiCol_Header] = ImVec4(0.230f, 0.175f, 0.095f, 0.85f);
-        c[ImGuiCol_HeaderHovered] = ImVec4(0.340f, 0.255f, 0.120f, 0.95f);
-        c[ImGuiCol_HeaderActive] = ImVec4(0.450f, 0.330f, 0.150f, 1.0f);
+        c[ImGuiCol_ButtonHovered] = ImVec4(0.300f, 0.230f, 0.120f, 1.0f);
+        c[ImGuiCol_ButtonActive] = ImVec4(0.420f, 0.320f, 0.150f, 1.0f);
+        c[ImGuiCol_Header] = ImVec4(0.330f, 0.250f, 0.115f, 0.90f);
+        c[ImGuiCol_HeaderHovered] = ImVec4(0.230f, 0.180f, 0.100f, 0.90f);
+        c[ImGuiCol_HeaderActive] = ImVec4(0.450f, 0.340f, 0.150f, 1.0f);
         c[ImGuiCol_Separator] = ImVec4(0.36f, 0.29f, 0.17f, 0.70f);
         c[ImGuiCol_SeparatorHovered] = Col::Brass;
         c[ImGuiCol_SeparatorActive] = Col::Gold;
@@ -130,6 +181,9 @@ namespace SunEngine::Ui {
     // Angolari d'ottone e filo interno su ogni finestra visibile (anche quelle che non sanno niente del tema)
     void DecorateWindows() {
         ImGuiContext& g = *ImGui::GetCurrentContext();
+        // Tutto cio' che si puo' cliccare mostra la mano (pulsanti, schede, voci, caselle, cursori): un solo segnale
+        // in tutte le schermate. I campi di testo tengono il loro cursore, i pulsanti spenti il divieto.
+        if (ImGui::IsAnyItemHovered() && ImGui::GetMouseCursor() == ImGuiMouseCursor_Arrow) ImGui::SetMouseCursor(ImGuiMouseCursor_Hand);
         for (ImGuiWindow* w : g.Windows) {
             if (!w->WasActive || w->Hidden || w->SkipItems) continue;
             if (w->Flags & (ImGuiWindowFlags_ChildWindow | ImGuiWindowFlags_NoBackground | ImGuiWindowFlags_Tooltip)) continue;
@@ -254,7 +308,7 @@ namespace SunEngine::Ui {
     bool Button(const char* label, ImVec2 size, Btn kind, bool enabled) {
         const ImGuiStyle& st = ImGui::GetStyle();
         const char* end = ImGui::FindRenderedTextEnd(label);
-        ImFont* f = FontBody();
+        ImFont* f = ImGui::GetFont();   // il carattere corrente (di solito il corpo; l'ingresso usa le capitali per GIOCA)
         const ImVec2 ts = f->CalcTextSizeA(f->FontSize, FLT_MAX, 0.0f, label, end);
         if (size.x < 0.0f) size.x = ImGui::GetContentRegionAvail().x;
         if (size.x == 0.0f) size.x = ts.x + st.FramePadding.x * 2.0f + 14.0f;
@@ -265,17 +319,62 @@ namespace SunEngine::Ui {
         const bool hov = enabled && ImGui::IsItemHovered(), act = enabled && ImGui::IsItemActive();
         ImGui::EndDisabled();
         ImDrawList* dl = ImGui::GetWindowDrawList();
-        ImVec4 fill = Col::IronLight, edge = Col::Steel, text = Col::Bone;
-        if (kind == Btn::Primary) { fill = ImVec4(0.30f, 0.22f, 0.09f, 1.0f); edge = Col::Gold; text = ImVec4(1.0f, 0.93f, 0.75f, 1.0f); }
-        else if (kind == Btn::Danger) { fill = ImVec4(0.26f, 0.06f, 0.05f, 1.0f); edge = Col::Ember; }
-        else if (kind == Btn::Ghost) { fill = ImVec4(0, 0, 0, 0); edge = ImVec4(0.36f, 0.29f, 0.17f, 0.8f); }
-        if (hov) { fill = kind == Btn::Ghost ? ImVec4(0.70f, 0.54f, 0.26f, 0.15f) : Mix(fill, Col::Brass, 0.35f); edge = kind == Btn::Danger ? Col::Ember : Col::Gold; }
-        if (act) fill = kind == Btn::Danger ? Col::Blood : Mix(fill, Col::Gold, 0.35f);
-        const float alpha = enabled ? 1.0f : 0.40f;
-        ChamferRect(dl, a, b, 8.0f, U32(fill, alpha), U32(edge, alpha), 1.0f);
-        if (kind == Btn::Primary && enabled) dl->AddRectFilled(ImVec2(a.x + 1.0f, a.y + 1.0f), ImVec2(a.x + 4.0f, b.y - 9.0f), U32(Col::Gold));   // tacca piena a sinistra
-        dl->AddText(f, f->FontSize, ImVec2(a.x + (size.x - ts.x) * 0.5f, a.y + (size.y - ts.y) * 0.5f), U32(text, alpha), label, end);
+        ImVec4 fill = Col::IronLight, edge = ImVec4(0.46f, 0.40f, 0.31f, 1.0f), text = Col::Bone;
+        if (kind == Btn::Primary) { fill = ImVec4(0.80f, 0.60f, 0.25f, 1.0f); edge = ImVec4(1.0f, 0.86f, 0.52f, 1.0f); text = ImVec4(0.08f, 0.06f, 0.04f, 1.0f); }
+        else if (kind == Btn::Danger) { fill = ImVec4(0.24f, 0.055f, 0.045f, 1.0f); edge = Col::Ember; text = ImVec4(1.0f, 0.84f, 0.80f, 1.0f); }
+        else if (kind == Btn::Ghost) { fill = ImVec4(0, 0, 0, 0); edge = ImVec4(0.55f, 0.45f, 0.28f, 0.9f); }
+        if (hov) {
+            if (kind == Btn::Primary) fill = ImVec4(0.95f, 0.74f, 0.33f, 1.0f);
+            else if (kind == Btn::Ghost) fill = ImVec4(0.70f, 0.54f, 0.26f, 0.16f);
+            else fill = Mix(fill, kind == Btn::Danger ? Col::Blood : Col::Brass, 0.35f);
+            edge = kind == Btn::Danger ? ImVec4(1.0f, 0.45f, 0.3f, 1.0f) : (kind == Btn::Primary ? ImVec4(1.0f, 0.95f, 0.75f, 1.0f) : Col::Gold);
+            ImGui::SetMouseCursor(ImGuiMouseCursor_Hand);
+        }
+        if (act) fill = kind == Btn::Danger ? Col::Blood : (kind == Btn::Primary ? ImVec4(0.68f, 0.50f, 0.20f, 1.0f) : Mix(fill, Col::Gold, 0.35f));
+        if (!enabled) {   // spento: grigio piatto, nessun oro, cosi' non si confonde con un pulsante attivo
+            fill = ImVec4(0.085f, 0.085f, 0.09f, 1.0f); edge = ImVec4(0.24f, 0.24f, 0.25f, 1.0f); text = ImVec4(0.42f, 0.42f, 0.43f, 1.0f);
+            if (ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled)) ImGui::SetMouseCursor(ImGuiMouseCursor_NotAllowed);
+        }
+        ChamferRect(dl, a, b, 8.0f, U32(fill), U32(edge), kind == Btn::Primary && enabled ? 1.5f : 1.0f);
+        if (kind == Btn::Primary && enabled) {   // luce in alto sul pulsante principale
+            dl->AddLine(ImVec2(a.x + 2.0f, a.y + 2.0f), ImVec2(b.x - 10.0f, a.y + 2.0f), U32(ImVec4(1.0f, 0.95f, 0.78f, 1.0f), 0.55f), 1.0f);
+            BoldText(dl, f, f->FontSize, ImVec2(a.x + (size.x - ts.x) * 0.5f, a.y + (size.y - ts.y) * 0.5f), U32(text), label, end);
+        }
+        else dl->AddText(f, f->FontSize, ImVec2(a.x + (size.x - ts.x) * 0.5f, a.y + (size.y - ts.y) * 0.5f), U32(text), label, end);
         return clicked && enabled;
+    }
+
+    bool ListItem(const char* id, const char* title, const char* sub, bool selected, ImVec2 size) {
+        if (size.x <= 0.0f) size.x = ImGui::GetContentRegionAvail().x;
+        ImFont* f = FontBody(); ImFont* fs = FontSmall();
+        if (size.y <= 0.0f) size.y = f->FontSize + (sub && *sub ? fs->FontSize + 4.0f : 0.0f) + 18.0f;
+        const ImVec2 a = ImGui::GetCursorScreenPos(), b(a.x + size.x, a.y + size.y);
+        const bool clicked = ImGui::InvisibleButton(id, size);
+        const bool hov = ImGui::IsItemHovered();
+        ImDrawList* dl = ImGui::GetWindowDrawList();
+        ImVec4 fill = ImVec4(0.085f, 0.082f, 0.080f, 1.0f), edge = ImVec4(0.30f, 0.26f, 0.20f, 1.0f);
+        if (selected) { fill = ImVec4(0.20f, 0.155f, 0.085f, 1.0f); edge = Col::Gold; }
+        else if (hov) { fill = ImVec4(0.14f, 0.12f, 0.09f, 1.0f); edge = Col::Brass; }
+        ChamferRect(dl, a, b, 7.0f, U32(fill), U32(edge), selected ? 1.5f : 1.0f);
+        if (selected) dl->AddRectFilled(ImVec2(a.x + 1.0f, a.y + 1.0f), ImVec2(a.x + 5.0f, b.y - 7.0f), U32(Col::Gold));
+        const float th = f->FontSize + (sub && *sub ? fs->FontSize + 4.0f : 0.0f);
+        float y = a.y + (size.y - th) * 0.5f;
+        const ImVec4 tc = selected ? ImVec4(1.0f, 0.93f, 0.76f, 1.0f) : Col::Bone;
+        dl->PushClipRect(a, b, true);
+        if (selected) BoldText(dl, f, f->FontSize, ImVec2(a.x + 16.0f, y), U32(tc), title, nullptr);
+        else dl->AddText(f, f->FontSize, ImVec2(a.x + 16.0f, y), U32(tc), title);
+        if (sub && *sub) dl->AddText(fs, fs->FontSize, ImVec2(a.x + 16.0f, y + f->FontSize + 4.0f), U32(selected ? Col::Gold : Col::Ash), sub);
+        dl->PopClipRect();
+        return clicked;
+    }
+
+    void Tip(const char* text) {
+        if (!text || !*text || !ImGui::IsItemHovered(ImGuiHoveredFlags_DelayShort | ImGuiHoveredFlags_AllowWhenDisabled)) return;
+        ImGui::BeginTooltip();
+        ImGui::PushTextWrapPos(ImGui::GetFontSize() * 26.0f);
+        ImGui::TextUnformatted(text);
+        ImGui::PopTextWrapPos();
+        ImGui::EndTooltip();
     }
 
     bool PlainButton(const char* label, const ImVec2& sizeArg) {
@@ -320,7 +419,7 @@ namespace SunEngine::Ui {
             dl->AddRectFilledMultiColor(a, b, U32(Col::Brass, 0.0f), U32(Col::Brass, 0.0f), U32(Col::Brass, 0.12f), U32(Col::Brass, 0.12f));
             dl->AddRectFilled(ImVec2(a.x, b.y - 1.0f), b, U32(Col::Brass, 0.7f));
         }
-        const ImVec4 tc = active ? ImVec4(1.0f, 0.95f, 0.82f, 1.0f) : (hov ? Col::Bone : Col::Ash);
+        const ImVec4 tc = active ? ImVec4(1.0f, 0.95f, 0.82f, 1.0f) : (hov ? ImVec4(1.0f, 0.93f, 0.78f, 1.0f) : ImVec4(0.80f, 0.765f, 0.68f, 1.0f));
         const ImVec2 tp(a.x + leftPad + (width - leftPad - ts.x) * 0.5f, a.y + (height - ts.y) * 0.5f - 1.0f);
         if (active) BoldText(dl, f, fs, tp, U32(tc), label, end); else   // senza la parte "##id" dell'etichetta
         dl->AddText(f, fs, tp, U32(tc), label, end);

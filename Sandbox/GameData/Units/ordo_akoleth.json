@@ -1,0 +1,45 @@
+{
+  "id": "ordo_akoleth",
+  "race": "ordo_humilitatis",
+  "displayName": "Akoleth",
+  "ai_role": "ranged",
+  "point_cost": 42,
+  "animated_body": "vanguard",
+  "base_speed": 3.5,
+  "stamina": 300.0,
+  "stamina_regen": 24.0,
+  "health": 350.0,
+  "toughness": 44,
+  "armor_rating": 8,
+  "strength": 52,
+  "accuracy_skill": 74,
+  "melee_skill": 62,
+  "morale": 96,
+  "suppression_threshold": 120,
+  "vision_range": 180,
+  "fov_degrees": 110,
+  "weight_capacity": 220.0,
+  "skeleton_scale": 0.95,
+  "comment": "Accolito dei Sacerdoti: assistente ai riti, agli archivi e agli ospedali dell'Ordine, in battaglia tiene in piedi gli altri. Dotazione base: fucile a proiettili pesanti, Pistola-Siringa, coltello, 1 frag. Sbloccabili: Reliquiario del Votum, Cassetta del Genio, Razione da Campo, Astucci dell'Archivio, Granata Fumogena.",
+  "default_loadout": {
+    "primary": "defender_heavy_round_rifle",
+    "secondary": "ordo_syringe_pistol",
+    "melee": "defender_knife",
+    "equipment": [
+      "defender_frag",
+      "",
+      ""
+    ],
+    "armor": {
+      "head": "head_akoleth",
+      "torso": "torso_akoleth",
+      "arm_l": "arm_l_akoleth",
+      "arm_r": "arm_r_akoleth",
+      "leg_l": "leg_l_akoleth",
+      "leg_r": "leg_r_akoleth"
+    }
+  },
+  "strict_loadout": true,
+  "loadout_version": 1,
+  "skeleton": "vanguard_defender"
+}

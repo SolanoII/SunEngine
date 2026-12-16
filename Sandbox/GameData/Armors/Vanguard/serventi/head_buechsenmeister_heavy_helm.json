@@ -1,0 +1,25 @@
+{
+  "id": "head_buechsenmeister_heavy_helm",
+  "resistances": {
+    "pierce": 14,
+    "slash": 15,
+    "blunt": 13,
+    "blast": 15
+  },
+  "displayName": "Elmetto Pesante del Pezzo",
+  "comment": "Elmetto pesante con la cresta, i guanciali e il paranuca a tre lame, le cuffie contro lo scoppio (parte srv_helm_heavy).",
+  "location": "Head",
+  "model_parts": {
+    "head": "srv_helm_heavy"
+  },
+  "faction": "Vanguard",
+  "allowed_units": [
+    "ordo_buechsenmeister"
+  ],
+  "armor_rating": 16,
+  "coverage": 0.8,
+  "max_durability": 100.0,
+  "weight": 2.2,
+  "point_cost": 2,
+  "blocks_headshot_bonus": true
+}

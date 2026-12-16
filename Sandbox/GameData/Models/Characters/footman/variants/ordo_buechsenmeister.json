@@ -1,0 +1,7 @@
+{
+  "comment": "Fratelli Serventi dell'Ordo: modello d'autore (Tools/ModelForge/serventi) sul corpo umano, gia' un'armatura completa. Parti accendibili: elmetto (srv_helm), elmetto pesante (srv_helm_heavy), bandoliera (srv_bandolier), bracciali rigidi (srv_heavy_arms), cosciali (srv_heavy_legs).",
+  "complete_armor": true,
+  "default_parts": {
+    "head": "srv_helm"
+  }
+}

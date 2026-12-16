@@ -1,0 +1,8 @@
+{
+  "comment": "Knecht dei Fratelli Serventi: modello d'autore (Tools/ModelForge/serventi --variant knecht) sul corpo umano, armatura completa. Parti accendibili: berretto (kn_cap), cappuccio (kn_hood), sacco (kn_sack), gerla (kn_basket), grembiule (kn_apron).",
+  "complete_armor": true,
+  "default_parts": {
+    "head": "kn_cap",
+    "back": "kn_sack"
+  }
+}

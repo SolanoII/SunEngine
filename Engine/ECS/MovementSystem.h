@@ -393,6 +393,7 @@ namespace SunEngine {
         // Se il corpo e' dentro un muro (atterraggio sbagliato, spinta di un'esplosione, muro costruito addosso) lo
         // porta fuori dalla parte piu' vicina. Senza questo, dentro un muro ogni passo risultava bloccato.
         bool PushOutOfWalls(Scene& scene, glm::vec3& pos, float playerRadius = 0.35f) {
+            if (!CollisionLegacy()) return PushOutOfBlocks(scene, pos, 0.0f, playerRadius, 1.8f);
             bool moved = false;
             for (int iter = 0; iter < 4; ++iter) {
                 bool any = false;
@@ -422,8 +423,10 @@ namespace SunEngine {
             auto view = scene.GetRegistry().view<ColliderComponent, TransformComponent>(
                 entt::exclude<PlayerTag, HealthComponent, CorpseComponent>   // <-- AGGIUNTO
             );
+            const bool skipTerrain = !CollisionLegacy() && scene.GetRegistry().ctx().find<TerrainShape>();   // il terreno e' TerrainShape
 
             for (auto entity : view) {
+                if (skipTerrain && scene.GetRegistry().all_of<TerrainPieceTag>(entity)) continue;
                 const auto& col = view.get<ColliderComponent>(entity);
                 const auto& trans = view.get<TransformComponent>(entity);
 
@@ -443,6 +446,145 @@ namespace SunEngine {
             }
             return false;
         }
+public:
+        // -------------------------------------------------------------------------
+        // REGOLE DEI BLOCCHI (MapBlockRuleComponent)
+        // Chi e' dentro un blocco ne esce: dai blocchi scalabili verso l'alto se ha il centro dentro e la cima e' entro
+        // 1 m (ci e' nato o atterrato dentro), altrimenti di lato dalla parte piu' corta. I gradini (cima entro 0,6 m
+        // dai piedi) non spingono: ci si sale. feetOffset = piedi - Position.y.
+        // -------------------------------------------------------------------------
+        static MapBlockKind KindOf(const entt::registry& reg, entt::entity e, const glm::vec3& half) {
+            if (const auto* r = reg.try_get<MapBlockRuleComponent>(e)) return r->kind;
+            return half.y * 2.0f > 1.3f ? MapBlockKind::Solid : MapBlockKind::Climbable;
+        }
+        static bool PushOutOfBlocks(Scene& scene, glm::vec3& pos, float feetOffset, float radius, float height, const glm::vec3* prev = nullptr) {
+            auto& reg = scene.GetRegistry();
+            const bool skipTerrain = reg.ctx().find<TerrainShape>() != nullptr;
+            bool moved = false;
+            auto view = reg.view<ColliderComponent, TransformComponent>(entt::exclude<PlayerTag, HealthComponent, CorpseComponent>);
+            for (int iter = 0; iter < 4; ++iter) {
+                bool any = false;
+                for (auto entity : view) {
+                    if (skipTerrain && reg.all_of<TerrainPieceTag>(entity)) continue;
+                    const auto& col = view.get<ColliderComponent>(entity);
+                    const auto& t = view.get<TransformComponent>(entity);
+                    const glm::vec3 half = col.halfExtents * t.Scale;
+                    const glm::vec3 c = GetColliderWorldCenter(t, col);
+                    const glm::vec3 mn = c - half, mx = c + half;
+                    const float feet = pos.y + feetOffset;
+                    if (mx.y <= feet + 0.6f) continue;                       // gradino: ci si cammina sopra
+                    if (!(feet < mx.y && feet + height > mn.y)) continue;     // sopra o sotto
+                    const float ox1 = (pos.x + radius) - mn.x, ox2 = mx.x - (pos.x - radius);
+                    const float oz1 = (pos.z + radius) - mn.z, oz2 = mx.z - (pos.z - radius);
+                    if (ox1 <= 0.0f || ox2 <= 0.0f || oz1 <= 0.0f || oz2 <= 0.0f) continue;
+                    const bool centerInside = pos.x > mn.x && pos.x < mx.x && pos.z > mn.z && pos.z < mx.z;
+                    if (centerInside && KindOf(reg, entity, half) == MapBlockKind::Climbable && mx.y - feet <= 1.0f) {
+                        pos.y = mx.y - feetOffset;                           // dentro uno scalabile: sopra
+                    }
+                    else {
+                        const float px = ox1 < ox2 ? -ox1 : ox2, pz = oz1 < oz2 ? -oz1 : oz2;   // uscita piu' corta su ciascun asse
+                        bool alongX = std::abs(px) < std::abs(pz);
+                        if (prev) {   // contro lo spigolo: se l'altra uscita e' corta si scivola di lato invece di tornare indietro
+                            const float mx2 = pos.x - prev->x, mz2 = pos.z - prev->z;
+                            if (alongX && std::abs(mx2) > std::abs(mz2) && std::abs(pz) < 0.25f) alongX = false;
+                            else if (!alongX && std::abs(mz2) > std::abs(mx2) && std::abs(px) < 0.25f) alongX = true;
+                        }
+                        if (alongX) pos.x += px + (px < 0.0f ? -0.01f : 0.01f);
+                        else pos.z += pz + (pz < 0.0f ? -0.01f : 0.01f);
+                    }
+                    any = moved = true;
+                }
+                if (!any) break;
+            }
+            return moved;
+        }
+
+        // C'e' un blocco (non un gradino) dove starebbe il corpo? (per scegliere i punti di nascita)
+        static bool OverlapsBlocks(Scene& scene, const glm::vec3& feetPos, float radius, float height) {
+            auto& reg = scene.GetRegistry();
+            const bool skipTerrain = reg.ctx().find<TerrainShape>() != nullptr;
+            auto view = reg.view<ColliderComponent, TransformComponent>(entt::exclude<PlayerTag, HealthComponent, CorpseComponent>);
+            for (auto entity : view) {
+                if (skipTerrain && reg.all_of<TerrainPieceTag>(entity)) continue;
+                const auto& col = view.get<ColliderComponent>(entity);
+                const auto& t = view.get<TransformComponent>(entity);
+                const glm::vec3 half = col.halfExtents * t.Scale;
+                const glm::vec3 c = GetColliderWorldCenter(t, col);
+                const glm::vec3 mn = c - half, mx = c + half;
+                if (mx.y <= feetPos.y + 0.05f || mn.y >= feetPos.y + height) continue;
+                if (feetPos.x + radius > mn.x && feetPos.x - radius < mx.x && feetPos.z + radius > mn.z && feetPos.z - radius < mx.z) return true;
+            }
+            return false;
+        }
+
+        // Punto di nascita sicuro vicino a feetPos: fuori dai blocchi, coi piedi a terra, alla stessa quota (+-1,5 m).
+        // Cerca ad anelli fino a 8 m; se non trova niente lascia il punto com'e'.
+        static glm::vec3 FindSafeSpot(Scene& scene, const glm::vec3& feetPos, float radius = 0.4f, float height = 1.8f) {
+            auto grounded = [&](glm::vec3 p) {
+                if (const auto g = GetGroundHeightAt(scene, p, feetPos.y + 0.6f, 0.15f)) p.y = *g;
+                return p;
+            };
+            const glm::vec3 here = grounded(feetPos);
+            if (!OverlapsBlocks(scene, here, radius, height)) return here;
+            for (float d = 0.6f; d <= 8.0f; d += 0.6f) {
+                const int n = std::max(8, static_cast<int>(d * 6.0f));
+                for (int k = 0; k < n; ++k) {
+                    const float a = 6.2831853f * (static_cast<float>(k) + 0.5f * (static_cast<int>(d / 0.6f) % 2)) / n;
+                    const glm::vec3 p = grounded(feetPos + glm::vec3(std::cos(a) * d, 0.0f, std::sin(a) * d));
+                    if (std::abs(p.y - feetPos.y) > 1.5f) continue;
+                    if (!OverlapsBlocks(scene, p, radius, height)) return p;
+                }
+            }
+            return here;
+        }
+
+        // -------------------------------------------------------------------------
+        // APPOGGIO DI BOT, ORDA E COMPAGNI
+        // Prima le unita' mosse dall'IA restavano alla quota in cui erano nate: oltre il bordo di una buca o di un
+        // rialzo camminavano a mezz'aria, contro una salita ci entravano dentro, e nessuno le tirava fuori dai muri.
+        // Ora, dopo l'IA: fuori dai blocchi secondo le regole, su per i gradini, giu' con la gravita' quando sotto
+        // manca il terreno (piedi sul terreno vero dei crateri). skip(e) = unita' da non toccare (copie in rete...).
+        // -------------------------------------------------------------------------
+        template <typename Skip>
+        void GroundCharacters(Scene& scene, PhysicsSystem& physicsSystem, float deltaTime, Skip&& skip) {
+            if (CollisionLegacy() || deltaTime <= 0.0f) return;
+            auto& reg = scene.GetRegistry();
+            auto view = reg.view<TransformComponent, HealthComponent, UnitStatsComponent>(
+                entt::exclude<PlayerTag, CorpseComponent, VaultComponent, TurretMountComponent, NetGhostComponent>);
+            for (auto e : view) {
+                if (skip(e)) continue;
+                auto& t = view.get<TransformComponent>(e);
+                if (view.get<HealthComponent>(e).currentHealth <= 0.0f) continue;
+                float feetOff = 0.0f, radius = 0.35f;
+                if (const auto* col = reg.try_get<ColliderComponent>(e)) {
+                    feetOff = (col->localCenterOffset.y - col->halfExtents.y) * t.Scale.y;
+                    radius = std::clamp(std::max(col->halfExtents.x * t.Scale.x, col->halfExtents.z * t.Scale.z), 0.25f, 0.35f);   // non oltre il raggio della navmesh (0,4 m): i percorsi passano a 0,4 m dagli spigoli, un corpo piu' largo ci resta impigliato
+                }
+                const glm::vec3 before = t.Position;
+                auto& fall = reg.get_or_emplace<FallComponent>(e);
+                const bool usePrev = fall.hasLast && glm::length(glm::vec2(t.Position.x - fall.last.x, t.Position.z - fall.last.z)) < 1.0f;
+                PushOutOfBlocks(scene, t.Position, feetOff, radius, 1.7f, usePrev ? &fall.last : nullptr);
+                const float feet = t.Position.y + feetOff;
+                if (const auto g = GetGroundHeightAt(scene, glm::vec3(t.Position.x, feet, t.Position.z), feet, 0.15f)) {
+                    if (*g >= feet - 0.02f) {   // a terra o un gradino sopra: si sale (in fretta, senza scatti)
+                        const float up = *g - feet;
+                        t.Position.y += up < 0.65f ? up * std::min(1.0f, 25.0f * deltaTime) : up;
+                        fall.vy = 0.0f;
+                    }
+                    else if (fall.vy == 0.0f && feet - *g < 0.3f) {   // discesa (pendio, gradino basso): resta attaccato al terreno
+                        t.Position.y = *g - feetOff;
+                    }
+                    else {                      // sotto manca il terreno: si cade
+                        fall.vy -= 18.0f * deltaTime;
+                        t.Position.y = std::max(*g - feetOff, t.Position.y + fall.vy * deltaTime);
+                        if (t.Position.y <= *g - feetOff + 1e-4f) fall.vy = 0.0f;
+                    }
+                }
+                fall.last = t.Position; fall.hasLast = true;
+                if (t.Position != before) physicsSystem.SetBodyPosition(scene, e, t.Position);
+            }
+        }
+
 public:
     // -------------------------------------------------------------------------
     // SCAVALCAMENTO DI BOT E ORDA
@@ -589,6 +731,7 @@ public:
                 glm::mat4 rotMat = glm::rotate(glm::mat4(1.0f), glm::radians(transform.AimYaw), glm::vec3(0.0f, 1.0f, 0.0f));
                 glm::vec3 worldMove = glm::vec3(rotMat * glm::vec4(moveDir, 0.0f));
                 moveSpeed *= Morale::MoveMult(scene.GetRegistry(), entity, worldMove);   // morale: soppresso piu' lento, in rotta +30% allontanandosi dal nemico
+                if (const auto* sl = scene.GetRegistry().try_get<SlowComponent>(entity)) moveSpeed *= sl->mult;   // tagliola, filo spinato
 
                 glm::vec3 nextPosX = transform.Position;
                 nextPosX.x += worldMove.x * moveSpeed * deltaTime;

@@ -8,6 +8,7 @@
 #include "Components.h"
 #include "Tags.h"
 #include "../Scene/Scene.h"
+#include "../Scene/TerrainShape.h"
 
 namespace SunEngine {
 
@@ -52,9 +53,25 @@ namespace SunEngine {
         auto staticView = reg.view<TransformComponent, ColliderComponent>(
             entt::exclude<PlayerTag, HealthComponent, CorpseComponent>   // <-- AGGIUNTO
         );
+        // Nubi delle granate fumogene: chi ci sta dietro (o dentro, oltre i 2 metri) non si vede
+        for (auto e : reg.view<SmokeCloudComponent, TransformComponent>()) {
+            const auto& sc = reg.get<SmokeCloudComponent>(e);
+            if (sc.timeLeft < 1.0f) continue;   // si sta diradando
+            const glm::vec3 c = reg.get<TransformComponent>(e).Position + glm::vec3(0.0f, 1.0f, 0.0f);
+            const float r = sc.radius * std::min(1.0f, sc.timeLeft / 2.0f + 0.5f);
+            const float t = std::clamp(glm::dot(c - from, dir), 0.0f, dist);
+            const glm::vec3 q = from + dir * t;
+            if (glm::length(q - c) < r && dist > 2.0f) return false;
+        }
 
+        const TerrainShape* terrain = CollisionLegacy() ? nullptr : reg.ctx().find<TerrainShape>();
+        if (terrain) {   // l'orlo dei crateri copre la vista; i pezzi a blocchi del terreno no
+            float tt;
+            if (terrain->Raycast(from, dir, dist - 0.05f, tt) && tt > 0.01f) return false;
+        }
         for (auto e : staticView) {
             if (e == ignoreEntity) continue;
+            if (terrain && reg.all_of<TerrainPieceTag>(e)) continue;
 
             const auto& trans = staticView.get<TransformComponent>(e);
             const auto& col = staticView.get<ColliderComponent>(e);

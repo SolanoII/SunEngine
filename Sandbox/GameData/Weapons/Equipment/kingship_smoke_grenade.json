@@ -1,0 +1,41 @@
+{
+  "id": "kingship_smoke_grenade",
+  "look_type": "smoke",
+  "displayName": "Granata Fumogena",
+  "comment": "Barattolo di latta verde-oliva con la fascia bianca. Click sinistro la lancia verso il mirino: dopo 2 secondi una nube di fumo larga 5 metri copre la vista per 12 secondi (ne' tu ne' il nemico vedete attraverso). Nessun danno. 1 per partita.",
+  "faction": "Kingship",
+  "allowed_units": [
+    "ordo_akoleth"
+  ],
+  "equipment_type": "grenade",
+  "grenade_effect": "smoke",
+  "effect_radius": 5.0,
+  "effect_duration": 12.0,
+  "weight_kg": 0.6,
+  "point_cost": 2,
+  "equipment_uses": 1,
+  "fuse_time": 2.0,
+  "throw_speed": 15.0,
+  "explosion_radius": 0.0,
+  "explosion_damage": 0.0,
+  "armor_penetration": 0,
+  "primary_color": [
+    0.25,
+    0.28,
+    0.2,
+    1.0
+  ],
+  "slot_type": "equipment",
+  "hand_type": "OneHanded",
+  "is_melee": false,
+  "weapon_scale": [
+    0.1,
+    0.1,
+    0.1
+  ],
+  "hold_offset": [
+    0.0,
+    -0.05,
+    0.1
+  ]
+}

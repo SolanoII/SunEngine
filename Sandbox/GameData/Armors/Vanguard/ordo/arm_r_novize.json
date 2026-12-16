@@ -1,0 +1,26 @@
+{
+  "id": "arm_r_novize",
+  "resistances": {
+    "pierce": 12,
+    "slash": 12,
+    "blunt": 12,
+    "energy": 10,
+    "fire": 5,
+    "holy": 25,
+    "dark": 25,
+    "rad": -15,
+    "arcane": -15
+  },
+  "displayName": "Spallaccio (dx) del Novizio",
+  "comment": "Armatura del Vanguardio del Novize (Preti Guerrieri): pietra bianca con le finiture dorate, cappuccio ocra sull'elmo a secchio, cappa bruna. Disegnata nel modello d'autore (Tools/ModelForge/vanguard --variant novize).",
+  "location": "RightArm",
+  "faction": "Vanguard",
+  "allowed_units": [
+    "ordo_novize"
+  ],
+  "armor_rating": 14,
+  "coverage": 0.75,
+  "max_durability": 170.0,
+  "weight": 0.0,
+  "point_cost": 2
+}

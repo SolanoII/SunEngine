@@ -1,0 +1,26 @@
+{
+  "id": "leg_l_schildknappe",
+  "resistances": {
+    "pierce": 12,
+    "slash": 12,
+    "blunt": 12,
+    "energy": 10,
+    "fire": 5,
+    "holy": 25,
+    "dark": 25,
+    "rad": -15,
+    "arcane": -15
+  },
+  "displayName": "Gambale (sx) dello Scudiero",
+  "comment": "Armatura del Vanguardio dello Schildknappe (Cavalieri): pietra bianca, croci nere, elmo a cappello di ferro con la feritoia e il cimiero. Disegnata nel modello d'autore (Tools/ModelForge/vanguard --variant schildknappe).",
+  "location": "LeftLeg",
+  "faction": "Vanguard",
+  "allowed_units": [
+    "ordo_schildknappe"
+  ],
+  "armor_rating": 16,
+  "coverage": 0.8,
+  "max_durability": 187.2,
+  "weight": 0.0,
+  "point_cost": 2
+}

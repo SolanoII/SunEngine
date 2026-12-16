@@ -1,0 +1,36 @@
+{
+  "id": "ordo_censer",
+  "look_type": "food_pack",
+  "displayName": "Turibolo della Consecratio",
+  "comment": "Turibolo d'ottone traforato con brace e incenso. Click sinistro lo posa a terra: per 15 secondi cura 6 salute al secondo a te e ai compagni entro 5 metri. 1 per partita.",
+  "faction": "Vanguard",
+  "allowed_units": [
+    "ordo_novize"
+  ],
+  "equipment_type": "food_pack",
+  "weight_kg": 1.2,
+  "point_cost": 4,
+  "equipment_uses": 1,
+  "heal_per_second": 6.0,
+  "equipment_range": 5.0,
+  "effect_duration": 15.0,
+  "primary_color": [
+    0.6,
+    0.45,
+    0.2,
+    1.0
+  ],
+  "slot_type": "equipment",
+  "hand_type": "OneHanded",
+  "is_melee": false,
+  "weapon_scale": [
+    0.1,
+    0.1,
+    0.1
+  ],
+  "hold_offset": [
+    0.0,
+    -0.05,
+    0.1
+  ]
+}

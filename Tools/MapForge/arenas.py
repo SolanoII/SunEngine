@@ -152,7 +152,7 @@ def piana():
     for (z0, length, tipped) in ((30.0, 9.0, False), (19.0, 9.0, False), (9.5, 8.0, True)):
         if tipped: m.block(tx + 2.5, 0, z0, 8.0, 2.2, 2.8, RUST, 'metal')                    # di traverso, sul fianco
         else:
-            m.block(tx, 0, z0, 2.8, 2.9, length, RUST, 'metal')
+            m.block(tx, 0, z0, 2.8, 2.9, length, RUST, 'metal', behavior='cavo', roof=False, wall=0.25)   # vagone cavo: si entra dalle porte sui fianchi
             m.block(tx, 2.9, z0, 2.4, 0.3, length - 0.6, IRON, 'metal')                      # tetto
     m.block(tx - 3.0, 0, 37.0, 2.6, 2.4, 4.4, IRON, 'metal')                                  # locomotiva sbandata
     m.block(tx - 3.0, 2.4, 38.0, 1.2, 1.4, 1.2, IRON, 'metal')                                # comignolo
@@ -212,7 +212,7 @@ def fonderia():
     # base: cortile murato col cancello sfondato
     m.wall_x(-26, 26, 39.0, 3.0, 0.8, BRICK, 'concrete', (-14, 0, 14), 3.0)
     for x in (-8.0, 8.0): m.block(x, 0, 42.5, 4.0, 1.0, 0.8, SAND, 'sandbags')
-    m.block(-20.0, 0, 46.0, 3.0, 2.2, 3.0, RUST, 'metal'); m.block(20.0, 0, 46.0, 3.0, 2.2, 3.0, RUST, 'metal')   # cisterne
+    m.block(-20.0, 0, 46.0, 3.0, 3.2, 3.0, RUST, 'metal'); m.block(20.0, 0, 46.0, 3.0, 3.2, 3.0, RUST, 'metal')   # cisterne (alte: non si scavalcano)
     # ---------------- edificio A a due piani (ovest): scala dentro, finestre sul cortile della fonderia
     ax0, ax1, az0, az1 = -30.0, -14.0, 16.0, 30.0
     m.wall_x(ax0, ax1, az1, FLOOR, 0.6, BRICK, 'concrete', (-22.0,), 2.0)                     # retro, porta verso la base
@@ -269,5 +269,20 @@ def fonderia():
             [0.12, 0.11, 0.1, 1.0], [[-8, 0, 48], [-4, 0, 50], [0, 0, 48], [4, 0, 50], [8, 0, 48]])
 
 
+# ====================================================================== Arena dei duelli (banco di bilanciamento)
+def duel():
+    """arena piccola per i duelli 1 contro 1 del banco di bilanciamento (SUN_DUEL): piatta, simmetrica, pochi ripari
+    (due muretti, un pilastro, due casse) perche' chi tira da lontano e chi carica abbiano entrambi una possibilita'"""
+    m = Map(5)
+    HX, HZ = 26.0, 22.0
+    m.wall_x(-9.0, -3.0, 5.0, 1.0, 0.7, STONE, 'concrete')
+    m.block(7.0, 0, 3.0, 1.6, 1.4, 1.6, WOOD, 'wood')
+    m.block(0, 0, 0, 2.0, 3.0, 2.0, CONC, 'concrete', m.SHARED)
+    m.border(HX, HZ)
+    m.write('duel_arena', 'Arena dei duelli (banco di bilanciamento)', 'Duelli 1 contro 1 del banco SUN_DUEL.', HX, HZ,
+            [0.18, 0.16, 0.13, 1.0], [[22, 0, 18]])
+
+
+if ONLY in ('', 'duel'): duel()
 if ONLY in ('', 'piana'): piana()
 if ONLY in ('', 'fonderia'): fonderia()

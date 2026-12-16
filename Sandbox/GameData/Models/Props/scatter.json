@@ -1,0 +1,879 @@
+{
+ "comment": "Oggetti sparsi nelle mappe (Tools/AssetImport/importa_polyhaven.py, non modificare a mano: rilancia lo script). size = ingombro in metri (x, y, z) per la collisione; density = quanti ogni 1000 m2 per mappa; place: free = terreno libero, walls = al piede di muri e strutture, none = solo a mano.",
+ "assets": {
+  "ph_dead_tree_trunk": {
+   "name": "Tronco morto",
+   "solid": true,
+   "place": "free",
+   "size": [
+    3.049,
+    0.29,
+    0.277
+   ],
+   "min": [
+    -1.526,
+    0.001,
+    -0.139
+   ],
+   "density": {
+    "vsbot_trincee": 0.25,
+    "vsbot_piana": 0.2
+   }
+  },
+  "ph_dead_tree_trunk_02": {
+   "name": "Tronco spezzato",
+   "solid": true,
+   "place": "free",
+   "size": [
+    4.05,
+    1.054,
+    1.053
+   ],
+   "min": [
+    -2.024,
+    0.001,
+    -0.526
+   ],
+   "density": {
+    "vsbot_trincee": 0.12,
+    "vsbot_piana": 0.12
+   }
+  },
+  "ph_tree_stump_01": {
+   "name": "Ceppo",
+   "solid": true,
+   "place": "free",
+   "size": [
+    1.426,
+    0.57,
+    1.589
+   ],
+   "min": [
+    -0.713,
+    0.001,
+    -0.795
+   ],
+   "density": {
+    "vsbot_trincee": 0.25,
+    "vsbot_piana": 0.25
+   }
+  },
+  "ph_dry_branches_medium_01": {
+   "name": "Rami secchi",
+   "solid": false,
+   "place": "free",
+   "size": [
+    1.056,
+    0.34,
+    1.296
+   ],
+   "min": [
+    -0.528,
+    0.001,
+    -0.65
+   ],
+   "density": {
+    "vsbot_trincee": 0.9,
+    "vsbot_piana": 0.8
+   }
+  },
+  "ph_rock_07": {
+   "name": "Sasso",
+   "solid": false,
+   "place": "free",
+   "size": [
+    0.167,
+    0.143,
+    0.319
+   ],
+   "min": [
+    -0.083,
+    0.0,
+    -0.16
+   ],
+   "density": {
+    "vsbot_trincee": 1.2,
+    "vsbot_piana": 1.2,
+    "vsbot_fonderia": 0.5
+   }
+  },
+  "ph_namaqualand_stones_01": {
+   "name": "Pietre",
+   "solid": false,
+   "place": "free",
+   "size": [
+    1.021,
+    0.083,
+    0.112
+   ],
+   "min": [
+    -0.51,
+    0,
+    -0.056
+   ],
+   "density": {
+    "vsbot_trincee": 0.6,
+    "vsbot_piana": 0.8,
+    "vsbot_fonderia": 0.3
+   }
+  },
+  "ph_wooden_military_crate": {
+   "name": "Cassa militare",
+   "solid": true,
+   "place": "walls",
+   "size": [
+    1.242,
+    0.464,
+    0.52
+   ],
+   "min": [
+    -0.621,
+    0.0,
+    -0.26
+   ],
+   "density": {
+    "vsbot_trincee": 0.35,
+    "vsbot_piana": 0.3,
+    "vsbot_fonderia": 0.35
+   }
+  },
+  "ph_old_military_crate": {
+   "name": "Casse militari aperte",
+   "solid": true,
+   "place": "walls",
+   "size": [
+    1.441,
+    0.585,
+    0.865
+   ],
+   "min": [
+    -0.719,
+    0.0,
+    -0.432
+   ],
+   "density": {
+    "vsbot_trincee": 0.15,
+    "vsbot_piana": 0.15,
+    "vsbot_fonderia": 0.2
+   }
+  },
+  "ph_ammo_box": {
+   "name": "Cassetta munizioni",
+   "solid": false,
+   "place": "walls",
+   "size": [
+    0.086,
+    0.177,
+    0.258
+   ],
+   "min": [
+    -0.043,
+    0.0,
+    -0.129
+   ],
+   "density": {
+    "vsbot_trincee": 0.6,
+    "vsbot_piana": 0.4,
+    "vsbot_fonderia": 0.4
+   }
+  },
+  "ph_wooden_crate_02": {
+   "name": "Baule di legno",
+   "solid": true,
+   "place": "walls",
+   "size": [
+    0.529,
+    0.464,
+    1.166
+   ],
+   "min": [
+    -0.265,
+    0.0,
+    -0.583
+   ],
+   "density": {
+    "vsbot_trincee": 0.1,
+    "vsbot_piana": 0.1,
+    "vsbot_fonderia": 0.1
+   }
+  },
+  "ph_wooden_barrels_01": {
+   "name": "Barili sfasciati",
+   "solid": false,
+   "place": "free",
+   "size": [
+    4.439,
+    0.947,
+    3.342
+   ],
+   "min": [
+    -2.22,
+    0.001,
+    -1.67
+   ],
+   "density": {
+    "vsbot_piana": 0.08,
+    "vsbot_fonderia": 0.12
+   }
+  },
+  "ph_metal_jerrycan_green": {
+   "name": "Tanica",
+   "solid": false,
+   "place": "walls",
+   "size": [
+    0.36,
+    0.5,
+    0.171
+   ],
+   "min": [
+    -0.18,
+    0,
+    -0.085
+   ],
+   "density": {
+    "vsbot_trincee": 0.3,
+    "vsbot_piana": 0.3,
+    "vsbot_fonderia": 0.4
+   }
+  },
+  "ph_can_rusted": {
+   "name": "Barattolo arrugginito",
+   "solid": false,
+   "place": "free",
+   "size": [
+    0.125,
+    0.151,
+    0.124
+   ],
+   "min": [
+    -0.062,
+    0.0,
+    -0.062
+   ],
+   "density": {
+    "vsbot_trincee": 0.8,
+    "vsbot_piana": 0.6,
+    "vsbot_fonderia": 0.6
+   }
+  },
+  "ph_old_gas_mask": {
+   "name": "Maschera antigas",
+   "solid": false,
+   "place": "none",
+   "size": [
+    0.211,
+    1.126,
+    0.309
+   ],
+   "min": [
+    -0.105,
+    0,
+    -0.154
+   ],
+   "density": {}
+  },
+  "ph_rusted_spade_01": {
+   "name": "Badile arrugginito",
+   "solid": false,
+   "place": "walls",
+   "size": [
+    0.168,
+    1.101,
+    0.046
+   ],
+   "min": [
+    -0.084,
+    0,
+    -0.023
+   ],
+   "density": {
+    "vsbot_trincee": 0.3,
+    "vsbot_piana": 0.1
+   }
+  },
+  "ph_old_tyre": {
+   "name": "Copertone",
+   "solid": false,
+   "place": "free",
+   "size": [
+    0.6,
+    0.165,
+    0.6
+   ],
+   "min": [
+    -0.3,
+    0,
+    -0.3
+   ],
+   "density": {
+    "vsbot_piana": 0.2,
+    "vsbot_fonderia": 0.3
+   }
+  },
+  "ph_rusted_wheel_rim_01": {
+   "name": "Cerchione arrugginito",
+   "solid": false,
+   "place": "free",
+   "size": [
+    0.403,
+    0.15,
+    0.404
+   ],
+   "min": [
+    -0.202,
+    0,
+    -0.202
+   ],
+   "density": {
+    "vsbot_piana": 0.15,
+    "vsbot_fonderia": 0.25
+   }
+  },
+  "ph_concrete_road_barrier": {
+   "name": "Blocco di cemento",
+   "solid": true,
+   "place": "free",
+   "size": [
+    1.544,
+    0.829,
+    0.639
+   ],
+   "min": [
+    -0.772,
+    0.002,
+    -0.319
+   ],
+   "density": {
+    "vsbot_piana": 0.15,
+    "vsbot_fonderia": 0.2
+   }
+  },
+  "ph_old_military_compressor": {
+   "name": "Compressore",
+   "solid": true,
+   "place": "walls",
+   "size": [
+    0.596,
+    1.178,
+    1.671
+   ],
+   "min": [
+    -0.298,
+    0.001,
+    -0.835
+   ],
+   "density": {
+    "vsbot_fonderia": 0.1
+   }
+  },
+  "ph_lantern_01": {
+   "name": "Lanterna",
+   "solid": false,
+   "place": "walls",
+   "size": [
+    0.122,
+    0.293,
+    0.097
+   ],
+   "min": [
+    -0.061,
+    0.0,
+    -0.048
+   ],
+   "density": {
+    "vsbot_trincee": 0.25,
+    "vsbot_piana": 0.1,
+    "vsbot_fonderia": 0.1
+   }
+  },
+  "ph_hanging_industrial_lamp": {
+   "name": "Lampada industriale",
+   "solid": false,
+   "place": "none",
+   "size": [
+    0.55,
+    1.355,
+    0.55
+   ],
+   "min": [
+    -0.275,
+    0,
+    -0.275
+   ],
+   "density": {}
+  },
+  "ph_namaqualand_boulder_05": {
+   "name": "Masso",
+   "solid": true,
+   "place": "free",
+   "size": [
+    1.364,
+    0.536,
+    0.748
+   ],
+   "min": [
+    -0.682,
+    0,
+    -0.374
+   ],
+   "density": {
+    "vsbot_trincee": 0.08,
+    "vsbot_piana": 0.18
+   }
+  },
+  "ph_barrel_01": {
+   "name": "Fusto di metallo",
+   "solid": true,
+   "place": "walls",
+   "size": [
+    0.563,
+    0.88,
+    0.563
+   ],
+   "min": [
+    -0.282,
+    0,
+    -0.282
+   ],
+   "density": {
+    "vsbot_trincee": 0.15,
+    "vsbot_piana": 0.15,
+    "vsbot_fonderia": 0.35
+   }
+  },
+  "ph_barrel_03": {
+   "name": "Fusto arrugginito",
+   "solid": true,
+   "place": "free",
+   "size": [
+    0.634,
+    0.93,
+    0.639
+   ],
+   "min": [
+    -0.317,
+    0,
+    -0.319
+   ],
+   "density": {
+    "vsbot_trincee": 0.1,
+    "vsbot_piana": 0.15,
+    "vsbot_fonderia": 0.25
+   }
+  },
+  "ph_barrel_stove": {
+   "name": "Bidone-braciere",
+   "solid": true,
+   "place": "walls",
+   "size": [
+    0.591,
+    0.856,
+    0.593
+   ],
+   "min": [
+    -0.296,
+    0,
+    -0.296
+   ],
+   "density": {
+    "vsbot_trincee": 0.1,
+    "vsbot_fonderia": 0.15
+   }
+  },
+  "ph_concrete_road_barrier_02": {
+   "name": "Barriera di cemento",
+   "solid": true,
+   "place": "free",
+   "size": [
+    1.564,
+    1.111,
+    0.442
+   ],
+   "min": [
+    -0.782,
+    0,
+    -0.221
+   ],
+   "density": {
+    "vsbot_piana": 0.12,
+    "vsbot_fonderia": 0.2
+   }
+  },
+  "ph_wooden_crate_01": {
+   "name": "Cassa di legno",
+   "solid": true,
+   "place": "walls",
+   "size": [
+    0.824,
+    0.349,
+    0.407
+   ],
+   "min": [
+    -0.412,
+    0,
+    -0.204
+   ],
+   "density": {
+    "vsbot_trincee": 0.2,
+    "vsbot_piana": 0.2,
+    "vsbot_fonderia": 0.2
+   }
+  },
+  "ph_medical_box": {
+   "name": "Cassetta medica",
+   "solid": false,
+   "place": "walls",
+   "size": [
+    0.525,
+    0.097,
+    0.35
+   ],
+   "min": [
+    -0.263,
+    0.001,
+    -0.175
+   ],
+   "density": {
+    "vsbot_trincee": 0.15,
+    "vsbot_piana": 0.1,
+    "vsbot_fonderia": 0.1
+   }
+  },
+  "ph_stick_grenade": {
+   "name": "Granata a manico",
+   "solid": false,
+   "place": "free",
+   "size": [
+    0.08,
+    0.081,
+    0.379
+   ],
+   "min": [
+    -0.041,
+    0.0,
+    -0.19
+   ],
+   "density": {
+    "vsbot_trincee": 0.25,
+    "vsbot_piana": 0.15
+   }
+  },
+  "ph_picke_dirty_01": {
+   "name": "Piccone",
+   "solid": false,
+   "place": "walls",
+   "size": [
+    0.55,
+    0.069,
+    1.115
+   ],
+   "min": [
+    -0.275,
+    0.0,
+    -0.558
+   ],
+   "density": {
+    "vsbot_trincee": 0.2,
+    "vsbot_piana": 0.1,
+    "vsbot_fonderia": 0.1
+   }
+  },
+  "ph_sledgehammer_01": {
+   "name": "Mazza",
+   "solid": false,
+   "place": "walls",
+   "size": [
+    0.208,
+    0.09,
+    1.006
+   ],
+   "min": [
+    -0.104,
+    0,
+    -0.503
+   ],
+   "density": {
+    "vsbot_trincee": 0.1,
+    "vsbot_fonderia": 0.15
+   }
+  },
+  "ph_wooden_bucket_01": {
+   "name": "Secchio di legno",
+   "solid": false,
+   "place": "walls",
+   "size": [
+    0.366,
+    0.55,
+    0.341
+   ],
+   "min": [
+    -0.183,
+    0,
+    -0.171
+   ],
+   "density": {
+    "vsbot_trincee": 0.15,
+    "vsbot_piana": 0.1
+   }
+  },
+  "ph_kite_shield": {
+   "name": "Scudo spezzato",
+   "solid": false,
+   "place": "free",
+   "size": [
+    0.543,
+    0.135,
+    1.394
+   ],
+   "min": [
+    -0.272,
+    0,
+    -0.697
+   ],
+   "density": {
+    "vsbot_trincee": 0.08,
+    "vsbot_piana": 0.1
+   }
+  },
+  "ph_propane_tank": {
+   "name": "Bombola",
+   "solid": false,
+   "place": "walls",
+   "size": [
+    0.337,
+    0.554,
+    0.337
+   ],
+   "min": [
+    -0.169,
+    0,
+    -0.169
+   ],
+   "density": {
+    "vsbot_fonderia": 0.25
+   }
+  },
+  "ph_small_lpg_tank": {
+   "name": "Bombola grande",
+   "solid": true,
+   "place": "walls",
+   "size": [
+    0.409,
+    0.642,
+    0.409
+   ],
+   "min": [
+    -0.204,
+    0.0,
+    -0.205
+   ],
+   "density": {
+    "vsbot_fonderia": 0.15
+   }
+  },
+  "ph_portable_generator": {
+   "name": "Generatore",
+   "solid": true,
+   "place": "walls",
+   "size": [
+    0.815,
+    0.575,
+    0.562
+   ],
+   "min": [
+    -0.409,
+    0.002,
+    -0.28
+   ],
+   "density": {
+    "vsbot_fonderia": 0.12,
+    "vsbot_trincee": 0.04
+   }
+  },
+  "ph_utility_box_02": {
+   "name": "Quadro elettrico",
+   "solid": true,
+   "place": "walls",
+   "size": [
+    0.92,
+    1.12,
+    0.432
+   ],
+   "min": [
+    -0.46,
+    0,
+    -0.216
+   ],
+   "density": {
+    "vsbot_fonderia": 0.15
+   }
+  },
+  "ph_metal_trash_can": {
+   "name": "Cassone di metallo",
+   "solid": true,
+   "place": "walls",
+   "size": [
+    1.777,
+    0.906,
+    0.554
+   ],
+   "min": [
+    -0.889,
+    0,
+    -0.277
+   ],
+   "density": {
+    "vsbot_fonderia": 0.1
+   }
+  },
+  "ph_worn_metal_rack": {
+   "name": "Scaffale di ferro",
+   "solid": true,
+   "place": "walls",
+   "size": [
+    0.915,
+    1.9,
+    0.6
+   ],
+   "min": [
+    -0.458,
+    0,
+    -0.3
+   ],
+   "density": {
+    "vsbot_fonderia": 0.12
+   }
+  },
+  "ph_old_drill_press": {
+   "name": "Trapano a colonna",
+   "solid": true,
+   "place": "walls",
+   "size": [
+    0.527,
+    1.05,
+    0.608
+   ],
+   "min": [
+    -0.263,
+    0,
+    -0.305
+   ],
+   "density": {
+    "vsbot_fonderia": 0.08
+   }
+  },
+  "ph_tool_cart": {
+   "name": "Carrello degli attrezzi",
+   "solid": true,
+   "place": "walls",
+   "size": [
+    1.27,
+    0.962,
+    0.752
+   ],
+   "min": [
+    -0.634,
+    0.003,
+    -0.377
+   ],
+   "density": {
+    "vsbot_fonderia": 0.08
+   }
+  },
+  "ph_water_manhole_cover": {
+   "name": "Tombino",
+   "solid": false,
+   "place": "free",
+   "size": [
+    0.691,
+    0.068,
+    0.691
+   ],
+   "min": [
+    -0.345,
+    0,
+    -0.345
+   ],
+   "density": {
+    "vsbot_fonderia": 0.15
+   }
+  },
+  "ph_tree_stump_02": {
+   "name": "Ceppo con radici",
+   "solid": true,
+   "place": "free",
+   "size": [
+    1.521,
+    0.522,
+    1.392
+   ],
+   "min": [
+    -0.761,
+    0.001,
+    -0.696
+   ],
+   "density": {
+    "vsbot_trincee": 0.15,
+    "vsbot_piana": 0.15
+   }
+  },
+  "ph_dead_quiver_trunk": {
+   "name": "Fusto secco",
+   "solid": true,
+   "place": "free",
+   "size": [
+    0.305,
+    1.993,
+    0.268
+   ],
+   "min": [
+    -0.153,
+    0,
+    -0.134
+   ],
+   "density": {
+    "vsbot_trincee": 0.12,
+    "vsbot_piana": 0.15
+   }
+  },
+  "ph_dead_quiver_branch_01": {
+   "name": "Ramo secco",
+   "solid": false,
+   "place": "free",
+   "size": [
+    0.254,
+    0.438,
+    0.226
+   ],
+   "min": [
+    -0.126,
+    0,
+    -0.113
+   ],
+   "density": {
+    "vsbot_trincee": 0.5,
+    "vsbot_piana": 0.5
+   }
+  },
+  "ph_namaqualand_boulders_01": {
+   "name": "Massi piccoli",
+   "solid": false,
+   "place": "free",
+   "size": [
+    1.058,
+    0.251,
+    0.584
+   ],
+   "min": [
+    -0.529,
+    0.0,
+    -0.292
+   ],
+   "density": {
+    "vsbot_trincee": 0.15,
+    "vsbot_piana": 0.25,
+    "vsbot_fonderia": 0.1
+   }
+  }
+ }
+}

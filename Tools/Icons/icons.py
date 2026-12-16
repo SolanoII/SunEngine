@@ -500,6 +500,147 @@ def slit_wall():
     for x, y0, y1 in ((-50, -60, -40), (30, -60, -40), (-10, 20, 50), (60, 20, 50), (-70, 50, 70), (10, 50, 70)): b += line(x, y0, x, y1, w=3)
     return group(b, rot=0)
 
+
+# ------------------------------------------------------------------------------------------------ equipaggiamenti di campo
+def smoke_grenade():
+    b = rect(-38, -50, 76, 130, rx=8)
+    b += rect(-38, 6, 76, 22, fill=G2, rx=0, w=4)
+    for x in (-18, 0, 18): b += circ(x, -50, 5, fill=K, w=1)
+    b += rect(-14, -74, 28, 22, fill=G, rx=3)
+    b += path('M14,-68 Q50,-74 44,-30 L36,-30 Q38,-58 14,-58 Z')
+    b += circ(-28, -74, 11, fill='none', w=5)
+    for cx, cy, r in ((50, -96, 16), (72, -116, 20), (30, -118, 14)): b += circ(cx, cy, r, fill=G, w=4)
+    return group(b, rot=0, dy=12)
+
+def sandbags():
+    b = ''
+    for y, x0 in ((40, -90), (-6, -70), (-52, -50)):
+        b += rect(x0, y, 140, 44, rx=18)
+        b += path(f'M{x0 + 20},{y + 10} Q{x0 + 70},{y + 18} {x0 + 120},{y + 10}', fill='none', w=3)
+    b += rect(52, -100, 16, 80, fill=G, rx=4); b += path('M40,-118 L80,-118 L74,-96 L46,-96 Z', fill=G2)
+    return group(b, rot=0, dy=10)
+
+def bandage():
+    b = rect(-80, -40, 110, 110, rx=12, fill=G)
+    b += rect(-80, -40, 110, 26, rx=8)
+    b += circ(50, 20, 40); b += circ(50, 20, 16, fill=G, w=4)
+    b += path('M-80,40 Q-120,40 -110,80 Q-100,110 -60,96', fill='none', w=8)
+    b += rect(-72, 88, 26, 16, fill=G2, rx=2, w=4)
+    return group(b, rot=0, dy=0)
+
+def flare_pistol():
+    b = rect(-60, -50, 150, 44, rx=10)
+    b += rect(76, -46, 20, 36, fill=G, rx=4)
+    b += rect(-70, -56, 40, 56, fill=G, rx=6)
+    b += path('M-66,0 L-36,0 L-20,96 L-56,96 Z')
+    b += circ(-30, 22, 14, fill='none', w=5)
+    b += path('M100,-30 Q140,-60 130,-100', fill='none', w=5); b += circ(130, -104, 10, fill=G2, w=4)
+    return group(b, rot=-12, s=0.95, dx=-10)
+
+def reliquary():
+    b = rect(-56, 60, 112, 28, rx=4)
+    for x in (-50, 38): b += rect(x, -40, 12, 100, fill=G, rx=2, w=4)
+    b += poly([(-62, -40), (62, -40), (0, -96)])
+    b += poly([(-14, 52), (14, 52), (2, -26)], fill=G2, w=4)
+    b += line(0, -96, 0, -116, w=5); b += circ(0, -122, 7)
+    return group(b, rot=0, dy=10)
+
+def censer():
+    b = path('M-60,10 Q-60,80 0,84 Q60,80 60,10 Z')
+    for x in (-30, 0, 30): b += rect(x - 6, 26, 12, 22, fill=K, w=1)
+    b += path('M-56,10 Q0,-70 56,10 Z', fill=G)
+    b += lines((-50, 8, -8, -110), (50, 8, 8, -110), (0, -40, 0, -110))
+    b += circ(0, -116, 10, fill='none', w=5)
+    for cx, cy, r in ((-60, -30, 12), (-84, -56, 16), (-70, -90, 12)): b += circ(cx, cy, r, fill=G, w=3)
+    return group(b, rot=0, dy=10)
+
+def holy_grenade():
+    b = rect(-40, -54, 80, 140, rx=10)
+    for y in (-30, 50): b += rect(-40, y, 80, 14, fill=G2, w=4)
+    b += path('M-6,-6 L6,-6 L6,6 L22,6 L22,18 L6,18 L6,40 L-6,40 L-6,18 L-22,18 L-22,6 L-6,6 Z', fill=K, w=1)
+    b += rect(-16, -76, 32, 22, fill=G, rx=3)
+    b += path('M0,-76 Q10,-100 34,-96', fill='none', w=4)
+    return group(b, rot=0, dy=10)
+
+def pavise():
+    b = path('M-70,-100 L70,-100 L80,-60 L70,100 L-70,100 L-80,-60 Z')
+    b += rect(-40, -50, 80, 16, fill=K, rx=2, w=4)
+    b += line(0, -100, 0, 100, w=6)
+    for x, y in ((-56, -80), (56, -80), (-56, 80), (56, 80), (-56, 10), (56, 10)): b += circ(x, y, 6, fill=G, w=3)
+    b += poly([(-10, 100), (10, 100), (0, 124)], fill=G)
+    return group(b, rot=0, s=0.9)
+
+def barrel_bomb():
+    b = ''
+    for i in range(14):
+        a = i * 2 * math.pi / 14
+        b += line(math.cos(a) * 64, math.sin(a) * 64 + 10, math.cos(a) * 90, math.sin(a) * 90 + 10, w=6)
+    b += circ(0, 10, 68)
+    b += circ(0, 10, 50, fill=G, w=4)
+    b += circ(0, 10, 14, fill='none', w=4)
+    b += path('M40,-50 Q70,-90 100,-80', fill='none', w=5); b += circ(102, -82, 8, fill=G2, w=3)
+    return group(b, rot=0, s=0.95)
+
+def grease_flask():
+    b = rect(-50, -60, 100, 150, rx=14)
+    b += rect(-36, -86, 34, 30, fill='none', rx=8, w=6)
+    b += rect(14, -80, 26, 24, fill=G, rx=4)
+    b += path('M40,-70 Q80,-90 92,-60', fill='none', w=6)
+    for x, h in ((-26, 60), (-4, 40), (20, 70)): b += rect(x, -40, 10, h, fill=K, rx=5, w=1)
+    return group(b, rot=0, dy=6)
+
+def bear_trap():
+    b = ell(0, 30, 96, 30, fill='none', w=7)
+    for i in range(12):
+        a = math.pi + i * math.pi / 11
+        x, y = math.cos(a) * 92, math.sin(a) * 28 + 30
+        b += poly([(x - 7, y), (x, y - 26), (x + 7, y)], w=3)
+    b += ell(0, 30, 30, 10, fill=G)
+    b += rect(-120, 22, 40, 14, fill=G, rx=4); b += rect(80, 22, 40, 14, fill=G, rx=4)
+    b += path('M100,40 Q120,80 90,100', fill='none', w=5)
+    return group(b, rot=0, dy=0)
+
+def war_horn():
+    b = path('M-110,30 Q-20,40 40,-20 Q70,-50 100,-80 L118,-56 Q80,-20 50,10 Q-20,70 -110,50 Z')
+    for x, y in ((-40, 40), (20, 6), (70, -40)): b += line(x, y - 14, x + 14, y + 16, w=5)
+    b += rect(-130, 30, 24, 20, fill=G, rx=4)
+    return group(b, rot=0, dy=10)
+
+def repair_kit():
+    b = rect(-90, -20, 180, 100, rx=6)
+    b += rect(-90, -20, 180, 18, fill=G2, w=4)
+    b += path('M-40,-20 L-40,-50 L40,-50 L40,-20', fill='none', w=7)
+    b += path('M-60,-60 L-20,-100 L-8,-88 L-48,-48 Z', fill=G)
+    b += path('M20,-100 L60,-60', fill='none', w=10); b += circ(64, -56, 10, fill=G)
+    return group(b, rot=0, dy=10)
+
+def ration():
+    b = ell(-30, 40, 66, 50)
+    b += path('M-96,40 L-96,-10 Q-30,-40 36,-10 L36,40', fill=G)
+    b += ell(-30, -10, 66, 22)
+    b += rect(40, -70, 56, 140, rx=24, fill=G)
+    b += rect(56, -94, 24, 26, rx=4)
+    return group(b, rot=0, dx=-4)
+
+def barbed_wire():
+    b = ''
+    for i in range(6):
+        x = -90 + i * 36
+        b += ell(x, 0, 30, 60, fill='none', w=5)
+        b += lines((x - 8, -60, x + 8, -48), (x + 8, -60, x - 8, -48), (x - 8, 48, x + 8, 60), (x + 8, 48, x - 8, 60))
+    b += line(-120, -90, -120, 100, w=8); b += line(120, -90, 120, 100, w=8)
+    return group(b, rot=0, s=0.92)
+
+def binoculars():
+    b = ''
+    for x in (-46, 46):
+        b += rect(x - 32, -60, 64, 120, rx=14)
+        b += ell(x, 70, 30, 12, fill=G)
+        b += rect(x - 22, -80, 44, 22, fill=G, rx=6)
+    b += rect(-16, -30, 32, 36, fill=G, rx=4)
+    return group(b, rot=0, dy=0)
+
+
 def grugn(bomb_=False):
     b = ell(0, 20, 76, 60)
     b += poly([(-50, -20), (-70, -70), (-24, -36)]); b += poly([(50, -20), (70, -70), (24, -36)])   # orecchie
@@ -733,6 +874,9 @@ ARCH = {
     'bomb': bomb, 'mine': mine, 'ammo_box': ammo_box, 'ammo_crate': lambda: ammo_box(True), 'backpack': backpack,
     'banner': banner, 'power_pack': power_pack, 'cloak': cloak, 'scanner': scanner, 'radio': radio, 'medkit': medkit,
     'slit_wall': slit_wall, 'grugn': grugn, 'grugn_bomb': lambda: grugn(True),
+    'smoke_grenade': smoke_grenade, 'sandbags': sandbags, 'bandage': bandage, 'flare_pistol': flare_pistol, 'reliquary': reliquary,
+    'censer': censer, 'holy_grenade': holy_grenade, 'pavise': pavise, 'barrel_bomb': barrel_bomb, 'grease_flask': grease_flask,
+    'bear_trap': bear_trap, 'war_horn': war_horn, 'repair_kit': repair_kit, 'ration': ration, 'barbed_wire': barbed_wire, 'binoculars': binoculars,
 }
 for k in ('brodie', 'visor', 'great', 'power', 'scrap', 'carapace', 'gasmask'): ARCH['helmet_' + k] = (lambda k=k: helmet(k))
 for k in ('fatigues', 'rags', 'flak', 'plate', 'carapace', 'power', 'teutonic', 'scrap', 'necklace'): ARCH['torso_' + k] = (lambda k=k: torso(k))
@@ -771,6 +915,36 @@ ITEM_ARCH = {
     'raider_demolition_bomb': 'bomb', 'tusker_mines': 'mine', 'tusker_nail_grenade': 'nail_grenade',
     'defender_piercing_grenade': 'piercing_grenade', 'gunner_scrap_grenade': 'scrap_grenade',
     'grugn_companion': 'grugn', 'grugn_bomb': 'grugn_bomb',
+    # equipaggiamenti di campo
+    'kingship_smoke_grenade': 'smoke_grenade', 'kingship_sandbags': 'sandbags', 'kingship_tourniquet': 'bandage', 'kingship_flare_pistol': 'flare_pistol',
+    'ordo_reliquary': 'reliquary', 'ordo_censer': 'censer', 'ordo_purificatio': 'holy_grenade', 'vanguard_pavise': 'pavise',
+    'vrepigh_barrel_bomb': 'barrel_bomb', 'vrepigh_grease_flask': 'grease_flask', 'vrepigh_bear_trap': 'bear_trap', 'vrepigh_war_horn': 'war_horn',
+    'field_repair_kit': 'repair_kit', 'field_ration': 'ration', 'barbed_wire_roll': 'barbed_wire', 'field_binoculars': 'binoculars',
+    # armi nuove dei Vrepigh (non ancora assegnate): sagome della famiglia piu' vicina
+    'vrepigh_nail_gun': 'crude_gun', 'vrepigh_scrap_hopper': 'blunderbuss', 'vrepigh_harpoon': 'rifle', 'vrepigh_twin_muzzle': 'shotgun',
+    'vrepigh_hand_mortar': 'grenade_launcher', 'vrepigh_rivet_cannon': 'heavy_crude_gun', 'vrepigh_grease_flamer': 'flamer',
+    'vrepigh_drill_bayonet': 'crude_gun', 'vrepigh_shovel_rifle': 'rifle', 'vrepigh_door_shield': 'slit_wall',
+    'vrepigh_engine_flail': 'lead_pipe', 'vrepigh_crank_saw': 'cleaver', 'vrepigh_propeller': 'heavy_cleaver',
+    'vrepigh_piston_hammer': 'lead_pipe', 'vrepigh_gear_knuckles': 'wrench',
+    # Ordo Domus Humilitatis: caste del grado III e Fratelli Serventi
+    'ordo_squire_sword': 'longsword', 'ordo_poleaxe': 'pike', 'ordo_purifier_flamer': 'flamer', 'ordo_consecrated_mace': 'lead_pipe',
+    'ordo_penitent_flail': 'lead_pipe', 'ordo_syringe_pistol': 'laser_pistol', 'ordo_servant_carbine': 'rifle', 'ordo_site_wrench': 'wrench',
+    'ordo_buechsen_cannon': 'grenade_launcher', 'ordo_rammer': 'pike', 'ordo_knecht_maul': 'lead_pipe',
+    'head_knecht': 'helmet_brodie', 'torso_knecht': 'torso_rags', 'arm_l_knecht': 'arm_guard', 'arm_r_knecht': 'arm_guard', 'leg_l_knecht': 'leg_rags', 'leg_r_knecht': 'leg_rags',
+    'head_knecht_hood': 'helmet_gasmask', 'back_knecht_basket': 'backpack', 'waist_knecht_apron': 'torso_rags',
+    'back_schildknappe_mantlet': 'cloak', 'waist_novize_chains': 'torso_necklace', 'back_akoleth_scrolls': 'backpack',
+    'head_halbbruder': 'helmet_gasmask', 'head_halbbruder_site_helm': 'helmet_brodie', 'torso_halbbruder': 'torso_fatigues', 'waist_halbbruder_apron': 'torso_rags',
+    'arm_l_halbbruder': 'arm_guard', 'arm_r_halbbruder': 'arm_guard', 'leg_l_halbbruder': 'leg_fatigues', 'leg_r_halbbruder': 'leg_fatigues',
+    'arm_l_halbbruder_bracer': 'arm_guard', 'arm_r_halbbruder_bracer': 'arm_guard', 'leg_l_halbbruder_kneepad': 'leg_plate', 'leg_r_halbbruder_kneepad': 'leg_plate',
+    'head_buechsenmeister': 'helmet_gasmask', 'head_buechsenmeister_heavy_helm': 'helmet_carapace', 'torso_buechsenmeister': 'torso_plate',
+    'back_buechsenmeister_bandolier': 'ammo_box',
+    'arm_l_buechsenmeister': 'arm_plate', 'arm_r_buechsenmeister': 'arm_plate', 'leg_l_buechsenmeister': 'leg_plate', 'leg_r_buechsenmeister': 'leg_plate',
+    'arm_l_buechsenmeister_heavy': 'arm_plate', 'arm_r_buechsenmeister_heavy': 'arm_plate', 'leg_l_buechsenmeister_cuisse': 'leg_plate', 'leg_r_buechsenmeister_cuisse': 'leg_plate',
+    'head_schildknappe': 'helmet_great', 'head_novize': 'helmet_great', 'head_akoleth': 'helmet_great',
+    'torso_schildknappe': 'torso_teutonic', 'torso_novize': 'torso_teutonic', 'torso_akoleth': 'torso_teutonic',
+    'arm_l_schildknappe': 'arm_power', 'arm_r_schildknappe': 'arm_power', 'leg_l_schildknappe': 'leg_power', 'leg_r_schildknappe': 'leg_power',
+    'arm_l_novize': 'arm_power', 'arm_r_novize': 'arm_power', 'leg_l_novize': 'leg_power', 'leg_r_novize': 'leg_power',
+    'arm_l_akoleth': 'arm_power', 'arm_r_akoleth': 'arm_power', 'leg_l_akoleth': 'leg_power', 'leg_r_akoleth': 'leg_power',
     # armature sbloccabili (aspetti trasmogrificabili)
     'head_defender_assault': 'helmet_power', 'head_security_helm': 'helmet_gasmask', 'torso_security_coat': 'torso_carapace', 'waist_defender_drape': 'cloak',
 }

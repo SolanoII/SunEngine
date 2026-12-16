@@ -52,6 +52,13 @@ namespace SunEngine {
         const SkinnedModel* action = nullptr;
         glm::vec3 actionAxis{ 0.0f, 0.0f, 1.0f };
         float actionTravel = 0.0f;
+        // Munizioni a vista: Models/Weapons/<id>_ammo.glb ("ammo_part" nel JSON, scritto dalla forgia): chiodi nella
+        // scatola, rottami nella tramoggia, l'arpione in canna. Man mano che il caricatore si svuota scendono di
+        // ammoTravel metri lungo ammoAxis; con ammoHideEmpty a caricatore vuoto spariscono.
+        const SkinnedModel* ammo = nullptr;
+        glm::vec3 ammoAxis{ 0.0f, -1.0f, 0.0f };
+        float ammoTravel = 0.0f;
+        bool hasAmmoPart = false, ammoHideEmpty = false;
         // Ingombro dei blocchi (spazio del modello), calcolato al caricamento
         glm::vec3 boundsMin{ 0.0f }, boundsMax{ 0.0f };
     };
@@ -61,6 +68,8 @@ namespace SunEngine {
     struct BlockModelComponent {
         const BlockModel* model = nullptr;
         float actionOffset = 0.0f;   // quanto e' arretrata adesso la parte mobile (0 = a riposo), metri
+        float ammoOffset = 0.0f;     // quanto sono scese le munizioni a vista (0 = caricatore pieno), metri
+        bool ammoHidden = false;     // caricatore vuoto: munizioni a vista nascoste
     };
 
     // Matrice mondo di un blocco: entityMatrix * T(offset) * R(Y,X,Z) * S(size)
@@ -153,6 +162,13 @@ namespace SunEngine {
                     out.actionTravel = j["action"].value("travel", 0.0f);
                     if (j["action"].contains("axis")) out.actionAxis = vec3(j["action"]["axis"], glm::vec3(0.0f, 0.0f, 1.0f));
                     if (glm::length(out.actionAxis) > 1e-4f) out.actionAxis = glm::normalize(out.actionAxis);
+                }
+                if (j.contains("ammo_part") && j["ammo_part"].is_object()) {
+                    out.hasAmmoPart = true;
+                    out.ammoTravel = j["ammo_part"].value("travel", 0.0f);
+                    out.ammoHideEmpty = j["ammo_part"].value("hide_empty", false);
+                    if (j["ammo_part"].contains("axis")) out.ammoAxis = vec3(j["ammo_part"]["axis"], glm::vec3(0.0f, -1.0f, 0.0f));
+                    if (glm::length(out.ammoAxis) > 1e-4f) out.ammoAxis = glm::normalize(out.ammoAxis);
                 }
                 out.boundsMin = glm::vec3(1e9f); out.boundsMax = glm::vec3(-1e9f);
                 for (const auto& p : out.parts) {

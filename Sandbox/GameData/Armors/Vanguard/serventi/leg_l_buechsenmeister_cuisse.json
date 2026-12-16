@@ -1,0 +1,23 @@
+{
+  "id": "leg_l_buechsenmeister_cuisse",
+  "resistances": {
+    "pierce": 6,
+    "slash": 8,
+    "blunt": 6
+  },
+  "displayName": "Cosciale (sx)",
+  "comment": "Cosciale rigido sopra la coscia (parte srv_heavy_legs).",
+  "location": "LeftLeg",
+  "model_parts": {
+    "legs": "srv_heavy_legs"
+  },
+  "faction": "Vanguard",
+  "allowed_units": [
+    "ordo_buechsenmeister"
+  ],
+  "armor_rating": 10,
+  "coverage": 0.6,
+  "max_durability": 100.0,
+  "weight": 1.8,
+  "point_cost": 2
+}

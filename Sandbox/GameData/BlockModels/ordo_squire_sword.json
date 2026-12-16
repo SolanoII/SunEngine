@@ -1,0 +1,39 @@
+{
+  "id": "ordo_squire_sword",
+  "comment": "Spada dello Scudiero (Schildknappe, Ordo Domus Humilitatis): modello vero dalla forgia (Tools/WeaponForge/arch_ordo.py); i blocchi danno solo l'ingombro, le prese e la bocca. Punta/canna verso -Z, metri.",
+  "anchors": {
+    "grip_right": [
+      0,
+      0,
+      0.33
+    ],
+    "muzzle": [
+      0,
+      0,
+      -0.62
+    ]
+  },
+  "parts": [
+    {
+      "name": "ingombro",
+      "offset": [
+        0,
+        0,
+        -0.08
+      ],
+      "size": [
+        0.08,
+        0.24,
+        1.08
+      ],
+      "color": [
+        0.4,
+        0.38,
+        0.34,
+        1
+      ],
+      "roughness": 0.7,
+      "metallic": 0.3
+    }
+  ]
+}

@@ -4,10 +4,13 @@
 #include "DamageResolver.h"
 #include "RaycastUtils.h"
 #include "AmmoSystem.h"
+#include "Harpoon.h"
 #include "../Core/MathUtils.h"
 #include "../Core/Random.h"
 #include "../AssetManager/BlueprintManager.h"
 #include <algorithm>
+#include <cstdio>
+#include <cstdlib>
 #include <cmath>
 
 namespace SunEngine {
@@ -201,8 +204,189 @@ namespace SunEngine {
 
     }
 
+
+    // ================================================================== ricerca a blocchi
+    int BotAISystem::CellOf(const SearchGrid& g, const glm::vec3& p) const {
+        const int ix = static_cast<int>(std::floor((p.x - g.origin.x) / g.cell));
+        const int iz = static_cast<int>(std::floor((p.z - g.origin.y) / g.cell));
+        if (ix < 0 || iz < 0 || ix >= g.nx || iz >= g.nz) return -1;
+        return iz * g.nx + ix;
+    }
+    glm::vec3 BotAISystem::CellCenter(const SearchGrid& g, int c) const {
+        return glm::vec3(g.origin.x + (c % g.nx + 0.5f) * g.cell, 0.0f, g.origin.y + (c / g.nx + 0.5f) * g.cell);
+    }
+
+    void BotAISystem::InitSearch(NavMeshQuery& navQuery, int team) {
+        SearchGrid& g = m_Search[team];
+        const glm::vec3 myBase = m_Base[team], enemyBase = m_Base[1 - team];
+        glm::vec2 lo, hi;
+        if (m_Arena.x > 1.0f && m_Arena.y > 1.0f) { lo = -m_Arena * 0.5f + glm::vec2(4.0f); hi = m_Arena * 0.5f - glm::vec2(4.0f); }   // margine: niente blocchi contro il bordo
+        else {
+            lo = glm::min(glm::vec2(myBase.x, myBase.z), glm::vec2(enemyBase.x, enemyBase.z)) - glm::vec2(40.0f);
+            hi = glm::max(glm::vec2(myBase.x, myBase.z), glm::vec2(enemyBase.x, enemyBase.z)) + glm::vec2(40.0f);
+        }
+        g.cell = 6.0f;
+        g.origin = lo;
+        g.nx = std::clamp(static_cast<int>(std::floor((hi.x - lo.x) / g.cell)), 1, 80);   // per difetto: nessun blocco oltre il margine
+        g.nz = std::clamp(static_cast<int>(std::floor((hi.y - lo.y) / g.cell)), 1, 80);
+        const int n = g.nx * g.nz;
+        g.p.assign(n, 0.0f); g.prior.assign(n, 0.0f); g.walk.assign(n, 0);
+        glm::vec3 axis = enemyBase - myBase; axis.y = 0.0f;
+        const float L = std::max(1.0f, glm::length(axis));
+        axis /= L;
+        const glm::vec3 home = navQuery.GetNearestValidPoint(myBase);
+        for (int c = 0; c < n; ++c) {
+            const glm::vec3 cc = CellCenter(g, c);
+            const glm::vec3 nav = navQuery.GetNearestValidPoint(cc + glm::vec3(0.0f, 0.5f, 0.0f));
+            // raggiungibile davvero dalla propria base: la navmesh ha anche isole irraggiungibili (cima dei muri del
+            // bordo, parapetti, massi) e una meta lassu' lascia il bot a spingere contro il muro
+            bool ok = HorizontalDist(nav, cc) < g.cell * 0.6f;
+            if (ok) {
+                const auto path = navQuery.FindPath(home, nav);
+                ok = !path.empty() && glm::distance(path.back(), nav) < 1.5f;
+            }
+            g.walk[c] = ok ? 1 : 0;
+            // a priori: piu' probabile verso la meta' avversaria, molto nella loro base
+            const float u = std::clamp(glm::dot(cc - myBase, axis) / L, 0.0f, 1.0f);
+            float pr = 0.12f + 0.7f * u * u;
+            if (HorizontalDist(cc, enemyBase) < 14.0f) pr = 1.0f;
+            if (HorizontalDist(cc, myBase) < 12.0f) pr = 0.02f;
+            g.prior[c] = g.p[c] = g.walk[c] ? pr : 0.0f;
+        }
+        g.ready = true;
+        g.tick = 0.0f;
+    }
+
+    void BotAISystem::MarkContact(int team, const glm::vec3& pos, float strength) {
+        if (team < 0 || team > 1) return;
+        SearchGrid& g = m_Search[team];
+        if (!g.ready) return;
+        const int c = CellOf(g, pos);
+        if (c < 0) return;
+        const int cx = c % g.nx, cz = c / g.nx;
+        for (int dz = -1; dz <= 1; ++dz)
+            for (int dx = -1; dx <= 1; ++dx) {
+                const int x = cx + dx, z = cz + dz;
+                if (x < 0 || z < 0 || x >= g.nx || z >= g.nz) continue;
+                const int k = z * g.nx + x;
+                if (!g.walk[k]) continue;
+                g.p[k] = std::max(g.p[k], (dx == 0 && dz == 0) ? strength : strength * 0.55f);
+            }
+    }
+
+    void BotAISystem::UpdateSearch(Scene& scene, NavMeshQuery& navQuery, float dt) {
+        auto& reg = scene.GetRegistry();
+        for (int team = 0; team < 2; ++team) {
+            SearchGrid& g = m_Search[team];
+            if (!g.ready) InitSearch(navQuery, team);
+            g.tick -= dt;
+            if (g.tick > 0.0f) continue;
+            g.tick = 0.5f;
+            const int n = g.nx * g.nz;
+            // il nemico si muove: la probabilita' si allarga ai blocchi vicini e torna piano verso quella di partenza
+            std::vector<float> q = g.p;
+            for (int c = 0; c < n; ++c) {
+                if (!g.walk[c]) continue;
+                const int cx = c % g.nx, cz = c / g.nx;
+                float sum = 0.0f; int cnt = 0;
+                const int nb[4][2] = { {1,0},{-1,0},{0,1},{0,-1} };
+                for (const auto& d : nb) {
+                    const int x = cx + d[0], z = cz + d[1];
+                    if (x < 0 || z < 0 || x >= g.nx || z >= g.nz) continue;
+                    const int k = z * g.nx + x;
+                    if (!g.walk[k]) continue;
+                    sum += g.p[k]; ++cnt;
+                }
+                float v = g.p[c];
+                if (cnt) v = std::max(v * 0.96f, 0.82f * v + 0.18f * (sum / cnt));
+                v += (g.prior[c] - v) * 0.006f;
+                q[c] = std::clamp(v, 0.0f, 1.0f);
+            }
+            g.p.swap(q);
+            // chi della squadra guarda un blocco e non vede nessuno lo azzera (al massimo 20 controlli a testa)
+            auto units = reg.view<TeamComponent, TransformComponent, HealthComponent, UnitStatsComponent>(entt::exclude<CorpseComponent>);
+            for (auto u : units) {
+                if (units.get<TeamComponent>(u).team != team || units.get<HealthComponent>(u).currentHealth <= 0.0f) continue;
+                const auto& ut = units.get<TransformComponent>(u);
+                const auto& st = units.get<UnitStatsComponent>(u);
+                const glm::vec3 eye = Eye(reg, u);
+                const glm::vec3 fwd = YawForward(ut.AimYaw);
+                const float R = std::clamp(st.visionRange, 15.0f, 40.0f);
+                struct Cand { int c; float p; };
+                std::vector<Cand> cands;
+                const int r = static_cast<int>(std::ceil(R / g.cell));
+                const int c0 = CellOf(g, ut.Position);
+                if (c0 < 0) continue;
+                for (int dz = -r; dz <= r; ++dz)
+                    for (int dx = -r; dx <= r; ++dx) {
+                        const int x = c0 % g.nx + dx, z = c0 / g.nx + dz;
+                        if (x < 0 || z < 0 || x >= g.nx || z >= g.nz) continue;
+                        const int k = z * g.nx + x;
+                        if (!g.walk[k] || g.p[k] < 0.03f) continue;
+                        const glm::vec3 cc = CellCenter(g, k);
+                        const float d = HorizontalDist(cc, ut.Position);
+                        if (d > R) continue;
+                        glm::vec3 dir = cc - ut.Position; dir.y = 0.0f;
+                        if (d > kCloseAwareness && glm::dot(fwd, glm::normalize(dir)) < std::cos(glm::radians(st.fovDegrees * 0.5f))) continue;
+                        cands.push_back({ k, g.p[k] });
+                    }
+                std::sort(cands.begin(), cands.end(), [](const Cand& a, const Cand& b) { return a.p > b.p; });
+                int checks = 0;
+                for (const auto& cd : cands) {
+                    if (++checks > 20) break;
+                    const glm::vec3 cc = CellCenter(g, cd.c);
+                    if (HasLineOfSight(scene, eye, glm::vec3(cc.x, ut.Position.y + 0.8f, cc.z), u)) g.p[cd.c] *= 0.12f;
+                }
+            }
+            // colpi sparati dai nemici a portata d'orecchio: rivelano piu' o meno dove sono
+            auto shooters = reg.view<TeamComponent, TransformComponent, WeaponStateComponent>(entt::exclude<CorpseComponent>);
+            for (auto e : shooters) {
+                if (shooters.get<TeamComponent>(e).team == team || shooters.get<WeaponStateComponent>(e).sinceShot > 0.6f) continue;
+                const glm::vec3 ep = shooters.get<TransformComponent>(e).Position;
+                bool heard = false;
+                for (auto u : units)
+                    if (units.get<TeamComponent>(u).team == team && HorizontalDist(units.get<TransformComponent>(u).Position, ep) < 50.0f) { heard = true; break; }
+                if (heard) MarkContact(team, ep + glm::vec3(Random::Range(-3.0f, 3.0f), 0.0f, Random::Range(-3.0f, 3.0f)), 0.75f);
+            }
+        }
+    }
+
+    // Prossimo blocco da controllare: il piu' probabile, pesato per la distanza; i blocchi che un compagno sta gia'
+    // andando a vedere valgono meno (la squadra si sparpaglia invece di andare tutta nello stesso posto)
+    bool BotAISystem::PickSearchGoal(Scene& scene, NavMeshQuery& navQuery, entt::entity self, BotBrainComponent& brain, int team) {
+        if (team < 0 || team > 1) return false;
+        SearchGrid& g = m_Search[team];
+        if (!g.ready) return false;
+        auto& reg = scene.GetRegistry();
+        const glm::vec3 me = reg.get<TransformComponent>(self).Position;
+        std::vector<int> claimed;
+        for (auto o : reg.view<BotBrainComponent, TeamComponent>()) {
+            if (o == self || reg.get<TeamComponent>(o).team != team) continue;
+            const int c = reg.get<BotBrainComponent>(o).searchCell;
+            if (c >= 0 && c < g.nx * g.nz) claimed.push_back(c);
+        }
+        int best = -1; float bestScore = 0.0f;
+        for (int c = 0; c < g.nx * g.nz; ++c) {
+            if (!g.walk[c] || g.p[c] < 0.02f) continue;
+            const glm::vec3 cc = CellCenter(g, c);
+            const float d = HorizontalDist(cc, me);
+            if (d < 4.0f) continue;
+            float score = g.p[c] / (1.0f + d / 30.0f);
+            for (int k : claimed) if (k == c || HorizontalDist(CellCenter(g, k), cc) < g.cell * 1.5f) { score *= 0.3f; break; }
+            if (score > bestScore) { bestScore = score; best = c; }
+        }
+        if (best < 0) return false;
+        brain.searchCell = best;
+        brain.moveGoal = navQuery.GetNearestValidPoint(CellCenter(g, best) + glm::vec3(0.0f, me.y, 0.0f));
+        brain.hasMoveGoal = true;
+        brain.pathTimer = 0.0f;
+        brain.searchRepick = 3.0f;
+        return true;
+    }
+
     void BotAISystem::Update(Scene& scene, NavMeshQuery& navQuery, float deltaTime) {
         auto& reg = scene.GetRegistry();
+        UpdateSearch(scene, navQuery, deltaTime);
         auto view = reg.view<BotBrainComponent, TransformComponent, HealthComponent, TeamComponent>(entt::exclude<CorpseComponent, NetGhostComponent>);   // le copie dei giocatori in rete non pensano
         for (auto self : view) {
             auto& brain = view.get<BotBrainComponent>(self);
@@ -213,6 +397,14 @@ namespace SunEngine {
             const float dmg = std::max(0.0f, brain.healthLastThink - health.currentHealth);
             brain.healthLastThink = health.currentHealth;
             brain.recentDamage = brain.recentDamage * std::exp(-deltaTime / 2.5f) + dmg;
+            brain.contactAge += deltaTime;
+            brain.searchRepick -= deltaTime;
+            if (dmg > 0.0f)   // colpito: chi ha sparato e' (piu' o meno) li'
+                if (const auto* lh = reg.try_get<LastHitComponent>(self); lh && Alive(reg, lh->by) && TeamOf(reg, lh->by) != TeamOf(reg, self)) {
+                    brain.lastContactPos = reg.get<TransformComponent>(lh->by).Position;
+                    brain.contactAge = 0.0f;
+                    MarkContact(TeamOf(reg, self), brain.lastContactPos, 0.9f);
+                }
 
             brain.meleeCooldown -= deltaTime;
             brain.parryCooldown -= deltaTime;
@@ -320,6 +512,10 @@ namespace SunEngine {
             brain.targetVisible = true;
             brain.memoryTimer = 0.0f;
             brain.lastKnownTargetPos = reg.get<TransformComponent>(best->e).Position;
+            brain.lastContactPos = brain.lastKnownTargetPos;
+            brain.contactAge = 0.0f;
+            brain.searching = false; brain.searchCell = -1;
+            for (const auto& sn : seen) MarkContact(myTeam, reg.get<TransformComponent>(sn.e).Position, 1.0f);
         }
         else {
             brain.targetVisible = false;
@@ -362,19 +558,54 @@ namespace SunEngine {
         // Rinforzo evocato (radio): senza nemici segue il padrone, un paio di metri dietro e di lato; in
         // combattimento non si allontana troppo da lui (vedi in fondo).
         const auto* summon = reg.try_get<SummonedComponent>(self);
-        const bool followOwner = summon && Alive(reg, summon->owner);
+        const auto* aggr = reg.try_get<AggregateComponent>(self);
+        entt::entity owner = entt::null;
+        float followSide = 1.0f, followRank = 1.0f, followLeash = 14.0f;
+        if (aggr && Alive(reg, aggr->leader)) { owner = aggr->leader; followSide = aggr->side; followRank = aggr->rank; followLeash = aggr->leash; }
+        else if (summon && Alive(reg, summon->owner)) { owner = summon->owner; followSide = summon->side; }
+        const bool followOwner = owner != entt::null;
         glm::vec3 ownerPos(0.0f);
         float ownerDist = 0.0f;
+        // Aggregato con un ordine del capo: il punto della bandiera, riportato dentro il guinzaglio dal capo e
+        // allargato un po' per ognuno (non si ammucchiano tutti sulla bandiera)
+        bool hasOrder = false;
+        glm::vec3 orderPt(0.0f);
         if (followOwner) {
-            const auto& ot = reg.get<TransformComponent>(summon->owner);
+            ownerPos = reg.get<TransformComponent>(owner).Position;
+            if (aggr && aggr->orderKind >= 0) {
+                hasOrder = true;
+                glm::vec3 d = aggr->orderPos - ownerPos; d.y = 0.0f;
+                const float len = glm::length(d), maxLen = std::max(2.0f, followLeash - 2.0f);
+                orderPt = len > maxLen ? ownerPos + d / len * maxLen : aggr->orderPos;
+                orderPt += glm::vec3(followSide * 1.3f * followRank, 0.0f, (followRank - 1.0f) * 1.1f * followSide);
+                orderPt = navQuery.GetNearestValidPoint(orderPt);
+            }
+        }
+        if (followOwner) {
+            const auto& ot = reg.get<TransformComponent>(owner);
             ownerPos = ot.Position;
             ownerDist = HorizontalDist(ownerPos, t.Position);
+            if (brain.target == entt::null && hasOrder) {   // ordine senza nemici in vista: va al punto e lo tiene
+                brain.intent = aggr->orderKind == 1 ? BotIntent::Advance : BotIntent::Reposition;
+                brain.searching = false;
+                brain.moveSpeedFactor = HorizontalDist(orderPt, t.Position) > 6.0f ? 1.3f : 1.0f;
+                if (HorizontalDist(orderPt, t.Position) > 1.8f) {
+                    if (!brain.hasMoveGoal || HorizontalDist(orderPt, brain.moveGoal) > 1.5f) {
+                        brain.moveGoal = orderPt; brain.hasMoveGoal = true; brain.pathTimer = 0.0f;
+                    }
+                }
+                else {
+                    brain.hasMoveGoal = false;
+                    t.AimYaw = ot.AimYaw;
+                }
+                return;
+            }
             if (brain.target == entt::null) {
                 brain.intent = BotIntent::Advance;
                 brain.searching = false;
                 const glm::vec3 of = YawForward(ot.AimYaw);
                 const glm::vec3 right(-of.z, 0.0f, of.x);
-                const glm::vec3 slot = ownerPos - of * 2.2f + right * (summon->side * 1.8f);
+                const glm::vec3 slot = ownerPos - of * (2.2f * followRank) + right * (followSide * 1.8f);
                 brain.moveSpeedFactor = ownerDist > 4.5f ? 1.35f : 1.0f;   // rimasto indietro: corre per raggiungerlo
                 if (ownerDist > 3.5f || HorizontalDist(slot, t.Position) > 3.0f) {
                     if (!brain.hasMoveGoal || HorizontalDist(slot, brain.moveGoal) > 1.5f) {
@@ -418,30 +649,36 @@ namespace SunEngine {
                 }
                 return;
             }
-            // Nessun nemico noto: avanza verso il centro (con uno spostamento laterale proprio) e poi verso la base nemica
+            // Nessun nemico in vista: va all'ultimo contatto che ricorda (visto, sentito sparare, chi l'ha colpito),
+            // poi controlla i blocchi della griglia di ricerca piu' probabili
             brain.intent = BotIntent::Advance;
             brain.moveSpeedFactor = 1.0f;
-            glm::vec3 axis = enemyBase - myBase; axis.y = 0.0f;
-            const glm::vec3 lateral = glm::normalize(glm::vec3(-axis.z, 0.0f, axis.x));
-            const glm::vec3 mid = (myBase + enemyBase) * 0.5f + lateral * (brain.advanceSide * 16.0f) + glm::normalize(axis) * 4.0f;
-            const bool pastMid = glm::dot(t.Position - mid, glm::normalize(axis)) > -6.0f;
-            const glm::vec3 enemyGoal = enemyBase + lateral * (brain.advanceSide * 8.0f);
-            const bool atEnemyBase = HorizontalDist(t.Position, enemyGoal) < 6.0f;
-            if (atEnemyBase || (prevIntent == BotIntent::Advance && brain.searching)) {
-                // Gia' arrivato senza trovare nessuno: perlustra la mappa a caso (meta' avversaria preferita)
-                brain.searching = true;
-                if (!brain.hasMoveGoal || HorizontalDist(t.Position, brain.moveGoal) < 2.0f || brain.stuckTimer > 1.0f) {
-                    const glm::vec3 c = (myBase + enemyBase) * 0.5f + glm::normalize(axis) * Random::Range(-10.0f, 30.0f);
-                    const glm::vec3 r = c + lateral * Random::Range(-30.0f, 30.0f);
-                    brain.moveGoal = navQuery.GetNearestValidPoint(r);
-                    brain.hasMoveGoal = true;
-                    brain.pathTimer = 0.0f;
+            brain.searching = true;
+            if (brain.contactAge < 12.0f && HorizontalDist(t.Position, brain.lastContactPos) > 3.5f) {
+                if (!brain.hasMoveGoal || HorizontalDist(brain.moveGoal, brain.lastContactPos) > 3.0f || brain.stuckTimer > 1.0f) {
+                    brain.moveGoal = navQuery.GetNearestValidPoint(brain.lastContactPos);
+                    brain.hasMoveGoal = true; brain.pathTimer = 0.0f; brain.searchCell = -1;
                 }
                 return;
             }
-            const glm::vec3 goal = pastMid ? enemyGoal : mid;
-            if (!brain.hasMoveGoal || prevIntent != BotIntent::Advance || HorizontalDist(goal, brain.moveGoal) > 3.0f) {
-                brain.moveGoal = navQuery.GetNearestValidPoint(goal);
+            if (brain.contactAge < 12.0f) brain.contactAge = 1e9f;   // arrivato all'ultimo contatto: nessuno, si cerca altrove
+            {
+                SearchGrid& g = m_Search[myTeam == 1 ? 1 : 0];
+                if (brain.searchCell >= static_cast<int>(g.p.size())) brain.searchCell = -1;   // griglia rifatta (mappa ricaricata)
+                const bool arrived = brain.searchCell >= 0 && g.ready && HorizontalDist(t.Position, brain.moveGoal) < 2.5f;
+                if (arrived) g.p[brain.searchCell] *= 0.1f;
+                const bool cellCold = brain.searchCell >= 0 && g.ready && g.p[brain.searchCell] < 0.05f;
+                if (!brain.hasMoveGoal || arrived || cellCold || brain.searchRepick <= 0.0f || brain.stuckTimer > 1.0f || brain.noPathTimer > 1.0f || brain.searchCell < 0) {
+                    if (PickSearchGoal(scene, navQuery, self, brain, myTeam == 1 ? 1 : 0)) return;
+                }
+                else return;
+            }
+            // senza griglia (nessuna navmesh attorno): verso la base nemica, come prima
+            glm::vec3 axis = enemyBase - myBase; axis.y = 0.0f;
+            const glm::vec3 lateral = glm::normalize(glm::vec3(-axis.z, 0.0f, axis.x) + glm::vec3(1e-4f));
+            const glm::vec3 enemyGoal = enemyBase + lateral * (brain.advanceSide * 8.0f);
+            if (!brain.hasMoveGoal || HorizontalDist(enemyGoal, brain.moveGoal) > 3.0f) {
+                brain.moveGoal = navQuery.GetNearestValidPoint(enemyGoal);
                 brain.hasMoveGoal = true;
                 brain.pathTimer = 0.0f;
             }
@@ -464,6 +701,8 @@ namespace SunEngine {
             brain.pathTimer = std::min(brain.pathTimer, 0.15f);
         };
 
+        // Messo all'angolo: vuole spostarsi ma da un po' non trova un percorso o non avanza
+        const bool cornered = brain.noPathTimer > 0.6f || brain.stuckTimer > 0.9f || brain.stuckCount > 0;
         auto rangedLogic = [&](float bandMinF, float bandMaxF, float threatLimit) {
             // Distanza ideale: entro la portata e, se l'arma perde danno con la distanza, prima del calo
             float effective = range;
@@ -492,6 +731,11 @@ namespace SunEngine {
             if (!brain.targetVisible) {
                 brain.intent = BotIntent::Reposition;
                 if (!keepGoal) { brain.moveGoal = PickPoint(scene, navQuery, self, threats, targetPos, bandMin, 2); brain.hasMoveGoal = true; brain.pathTimer = 0.0f; }
+            }
+            else if (threatened && cornered && d <= range) {
+                // vuole ritirarsi ma non puo' (muro, bordo, nessun percorso): resta e combatte
+                brain.intent = BotIntent::Engage;
+                brain.hasMoveGoal = false;
             }
             else if (threatened) {
                 brain.intent = BotIntent::Reposition;
@@ -534,8 +778,14 @@ namespace SunEngine {
             break;
         }
 
-        // Morale in rotta: si scappa lontano dai nemici visti (si spara solo se capita), niente cariche
-        if (const auto* mc = reg.try_get<MoraleComponent>(self); mc && mc->zone == MoraleZone::Rout) {
+        // Morale in rotta: si scappa lontano dai nemici visti (si spara solo se capita), niente cariche. Chi e' in
+        // rotta ma messo all'angolo con il nemico addosso combatte per disperazione.
+        const bool desperate = cornered && brain.targetVisible && d < 5.0f;
+        if (desperate && brain.intent == BotIntent::Reposition) {
+            if (primary && role != BotRole::Melee) { brain.intent = BotIntent::Engage; brain.hasMoveGoal = false; }
+            else goMelee();
+        }
+        if (const auto* mc = reg.try_get<MoraleComponent>(self); mc && mc->zone == MoraleZone::Rout && !desperate) {
             const bool keep = prevIntent == BotIntent::Reposition && brain.hasMoveGoal && HorizontalDist(t.Position, brain.moveGoal) > 1.2f && brain.stuckTimer < 1.2f;
             brain.intent = BotIntent::Reposition;
             brain.moveSpeedFactor = 1.0f;
@@ -555,8 +805,28 @@ namespace SunEngine {
             }
         }
 
-        // Rinforzo evocato: non si allontana piu' di 14 m dal padrone (tranne a contatto in mischia)
-        if (followOwner && ownerDist > 14.0f && brain.intent != BotIntent::Melee) {
+        // Ordini del capo con un nemico in vista: "muoviti" ha la precedenza sul nemico (ci va, poi combatte da li');
+        // "difendi" non lo insegue oltre la zona della bandiera; "attacca" combatte libero (dentro il guinzaglio)
+        if (hasOrder && brain.intent != BotIntent::Melee) {
+            const float dOrder = HorizontalDist(orderPt, t.Position);
+            const bool moveFirst = aggr->orderKind == 0 && dOrder > aggr->orderRadius * 0.5f;
+            const bool holdZone = aggr->orderKind == 2 && dOrder > aggr->orderRadius * 1.3f;
+            if (moveFirst || holdZone) {
+                brain.intent = BotIntent::Reposition;
+                brain.moveSpeedFactor = 1.2f;
+                if (holdZone && brain.target != entt::null && HorizontalDist(brain.lastKnownTargetPos, orderPt) > aggr->orderRadius * 2.0f) {
+                    brain.target = entt::null; brain.targetVisible = false;   // troppo lontano dalla zona da difendere
+                }
+                if (!brain.hasMoveGoal || HorizontalDist(brain.moveGoal, orderPt) > 1.5f) {
+                    brain.moveGoal = orderPt; brain.hasMoveGoal = true; brain.pathTimer = 0.0f;
+                }
+            }
+        }
+
+        // Rinforzo evocato o aggregato: non si allontana troppo dal padrone (tranne a contatto in mischia)
+        // (l'aggregato nemmeno in mischia oltre una volta e mezza il guinzaglio: lascia la preda e torna dal capo)
+        if (followOwner && ownerDist > followLeash && (brain.intent != BotIntent::Melee || (aggr && ownerDist > followLeash * 1.5f))) {
+            if (aggr && ownerDist > followLeash * 1.5f) { brain.target = entt::null; brain.targetVisible = false; }
             brain.intent = BotIntent::Reposition;
             brain.moveSpeedFactor = 1.2f;
             if (!brain.hasMoveGoal || HorizontalDist(brain.moveGoal, ownerPos) > 6.0f) {
@@ -583,8 +853,14 @@ namespace SunEngine {
             brain.pathTimer -= dt;
             if (brain.pathTimer <= 0.0f || brain.path.empty()) {
                 brain.path = navQuery.FindPath(t.Position, brain.moveGoal);
+                // nessun percorso verso la meta (oltre un muro, fuori dalla navmesh): conta quanto dura
+                brain.noPathTimer = (brain.path.empty() && HorizontalDist(t.Position, brain.moveGoal) > 1.2f) ? brain.noPathTimer + dt : 0.0f;   // senza percorso si ricalcola a ogni fotogramma
                 brain.pathTimer = brain.intent == BotIntent::Charge ? 0.35f : Random::Range(0.6f, 0.9f);
                 if (!brain.path.empty() && HorizontalDist(brain.path.front(), t.Position) < 0.3f) brain.path.erase(brain.path.begin());
+            }
+            if (brain.path.empty() && brain.noPathTimer > 0.8f && HorizontalDist(t.Position, brain.moveGoal) > 1.0f && std::abs(brain.moveGoal.y - t.Position.y) < 2.0f) {
+                // isola della navmesh (in cima a un parapetto o a un masso dopo uno scavalcamento): dritto verso la meta
+                brain.path.push_back(glm::vec3(brain.moveGoal.x, t.Position.y, brain.moveGoal.z));
             }
             if (!brain.path.empty()) {
                 glm::vec3 wp = brain.path.front();
@@ -605,6 +881,7 @@ namespace SunEngine {
                     if (const auto* boost = reg.try_get<SpeedBoostComponent>(self)) speed *= boost->mult;             // zaino energetico
                     if (const auto* cry = reg.try_get<WarCryComponent>(self)) speed *= cry->mult;                   // Gruuk
                     speed *= Morale::MoveMult(reg, self, dir);                                                        // soppresso: piu' lento; in rotta: scappa piu' in fretta
+                    if (const auto* sl = reg.try_get<SlowComponent>(self)) speed *= sl->mult;                          // tagliola, filo spinato
                     t.Position += dir / dist * std::min(dist, speed * dt);
                     brain.isMoving = true;
                 }
@@ -616,6 +893,7 @@ namespace SunEngine {
         }
         else {
             brain.path.clear();
+            brain.noPathTimer = 0.0f;
         }
         if (!brain.isMoving && stats.momentumBonus > 0.0f) FeralCharge::TickMomentum(reg, self, stats, glm::vec3(0.0f), false, dt);   // fermo: lo slancio si perde
 
@@ -627,6 +905,40 @@ namespace SunEngine {
             brain.stuckTimer = 0.0f;
         }
         brain.lastPos = t.Position;
+        // Avanzamento reale: la fisica respinge chi spinge contro un muro dopo questo passo, quindi il controllo per
+        // fotogramma non lo vede. Ogni 2 s: voleva camminare e si e' spostato meno di 0,8 m = incastrato.
+        brain.progressTimer += dt;
+        if (brain.progressTimer >= 2.0f) {
+            const bool wanted = wantsMove && brain.hasMoveGoal && HorizontalDist(t.Position, brain.moveGoal) > 1.5f;
+            if (wanted && HorizontalDist(t.Position, brain.progressPos) < 0.8f) {
+                ++brain.stuckCount;
+                if (const char* f = std::getenv("SUN_STUCK_LOG"))
+                    if (FILE* fp = std::fopen(f, "a")) { std::fprintf(fp, "stuck %.2f %.2f %.2f %.2f %.2f\n", t.Position.x, t.Position.y, t.Position.z, brain.moveGoal.x, brain.moveGoal.z); std::fclose(fp); }
+                // 1a volta: si ricalcola il percorso. 2a: dritto verso la meta per 1,5 s, ignorando la navmesh (scende da un
+                // parapetto o da un masso). 3a: si cambia meta.
+                brain.path.clear(); brain.pathTimer = 0.0f;
+                if (brain.stuckCount == 2 && std::abs(brain.moveGoal.y - t.Position.y) < 2.0f) {
+                    brain.path.push_back(glm::vec3(brain.moveGoal.x, t.Position.y, brain.moveGoal.z));
+                    brain.pathTimer = 1.5f;
+                }
+                else if (brain.stuckCount >= 3) {
+                    brain.hasMoveGoal = false; brain.searchRepick = 0.0f; brain.searchCell = -1;
+                    for (int tries = 0; tries < 6 && !brain.hasMoveGoal; ++tries) {   // un passo di lato, ma solo verso un punto raggiungibile
+                        const glm::vec3 g2 = navQuery.GetNearestValidPoint(t.Position + glm::vec3(Random::Range(-5.0f, 5.0f), 0.0f, Random::Range(-5.0f, 5.0f)));
+                        const auto pth = navQuery.FindPath(t.Position, g2);
+                        if (!pth.empty() && glm::distance(pth.back(), g2) < 1.0f && std::abs(g2.y - t.Position.y) < 1.5f) { brain.moveGoal = g2; brain.hasMoveGoal = true; }
+                    }
+                    brain.stuckCount = 0;
+                }
+                brain.stuckTimer = 1.0f;   // per la logica: "bloccato"
+            }
+            else brain.stuckCount = 0;
+            brain.progressTimer = 0.0f;
+            brain.progressPos = t.Position;
+        }
+        if (t.Position.y < -3.0f)   // caduto sotto il terreno
+            if (const char* f = std::getenv("SUN_STUCK_LOG"))
+                if (FILE* fp = std::fopen(f, "a")) { std::fprintf(fp, "fall %.2f %.2f %.2f\n", t.Position.x, t.Position.y, t.Position.z); std::fclose(fp); }
 
         // Separazione: non si compenetrano con le altre unita'
         auto units = reg.view<TransformComponent, HealthComponent, UnitStatsComponent>(entt::exclude<CorpseComponent>);
@@ -680,6 +992,11 @@ namespace SunEngine {
         }
         else if (brain.isMoving && !brain.path.empty()) {
             desiredYaw = YawTowards(t.Position, brain.path.front());
+            if (brain.searching) { brain.scanPhase += dt; desiredYaw += 35.0f * std::sin(brain.scanPhase * 1.1f); }   // cerca: si guarda ai lati
+        }
+        else if (brain.searching && brain.target == entt::null) {
+            brain.scanPhase += dt;   // fermo a cercare: gira lo sguardo
+            desiredYaw = t.AimYaw + 95.0f * dt * (std::sin(brain.scanPhase * 0.7f) >= 0.0f ? 1.0f : -1.0f);
         }
         else if (!brain.targetVisible && brain.target != entt::null) {
             desiredYaw = YawTowards(t.Position, brain.lastKnownTargetPos);   // guarda dove l'ha visto l'ultima volta
@@ -695,6 +1012,9 @@ namespace SunEngine {
         const auto* w = PrimaryWeapon(reg, self);
         auto* ws = reg.try_get<WeaponStateComponent>(self);
         if (meleeMode || !w || !ws) return;
+
+        // Arpione infilzato: il bot tiene premuto e trascina la preda fino a se'
+        if (w->harpoon && reg.all_of<HarpoonTetherComponent>(self)) { trigger.fire = true; return; }
 
         const float dist = haveTarget ? HorizontalDist(t.Position, reg.get<TransformComponent>(brain.target).Position) : 1e9f;
         const bool aligned = AngleDiff(t.AimYaw, desiredYaw) < 7.0f;
@@ -1105,13 +1425,13 @@ namespace SunEngine {
         }
 
         if (brain.intent != BotIntent::Melee || brain.target == entt::null || !Alive(reg, brain.target)) return;
-        if (melee->currentPhase != MeleePhase::None || brain.meleeCooldown > 0.0f) {
+        if (!DamageResolver::CanStartAttack(*melee) || brain.meleeCooldown > 0.0f) {
             // Combo: durante la fase attiva prova a concatenare il colpo successivo (piu' probabile se bravo in mischia)
             if (melee->currentPhase == MeleePhase::Active && melee->bufferedInput.empty() && melee->currentAttack != MeleeAttackType::Parry) {
                 const auto& stats = reg.get<UnitStatsComponent>(self);
                 if (Random::Chance(std::clamp(stats.meleeSkill * stats.moraleCombatMult / 130.0f, 0.0f, 0.8f) * dt * 6.0f)) {
                     melee->bufferedInput = "F_CLICK";
-                    melee->inputBufferTimer = 0.3f;
+                    melee->inputBufferTimer = 0.3f;   // resta in attesa fino al recupero (MeleeCombatSystem)
                 }
             }
             return;
@@ -1165,10 +1485,19 @@ namespace SunEngine {
             const float skill = std::clamp(stats.meleeSkill * stats.moraleCombatMult / 100.0f, 0.0f, 1.0f);
             if (am.stateTimer < glm::mix(0.2f, 0.06f, skill)) return;   // tempo di reazione
             brain.parryCooldown = 1.2f;
-            const bool heavyIncoming = am.currentAttack == MeleeAttackType::Heavy;
+            // Lettura del colpo in arrivo (carta-sasso-forbice): contro un pesante un basso (lo sbilancia), contro un
+            // normale un pesante (lo assorbe) o la parata, contro un basso un normale (lo travolge) o la parata. Chi e'
+            // poco abile sbaglia lettura piu' spesso e risponde col colpo che perde.
+            const auto incoming = DamageResolver::KindOf(am);
             const bool readRight = Random::Chance(std::clamp(stats.meleeSkill * stats.moraleCombatMult / 120.0f, 0.15f, 0.8f));
-            const bool doParry = heavyIncoming ? !readRight : readRight;
-            if (doParry) {
+            DamageResolver::AttackKind answer = DamageResolver::CounterOf(incoming);
+            bool parry = incoming != DamageResolver::AttackKind::Heavy && Random::Chance(0.5f);
+            if (!readRight) {   // risposta sbagliata: il colpo che viene battuto (o la parata contro il pesante)
+                parry = incoming == DamageResolver::AttackKind::Heavy && Random::Chance(0.5f);
+                answer = incoming == DamageResolver::AttackKind::Heavy ? DamageResolver::AttackKind::Normal
+                       : (incoming == DamageResolver::AttackKind::Normal ? DamageResolver::AttackKind::Low : DamageResolver::AttackKind::Heavy);
+            }
+            if (parry) {
                 if (stats.stamina >= 10.0f) {
                     stats.stamina -= 10.0f;
                     melee->currentPhase = MeleePhase::Windup;
@@ -1177,16 +1506,18 @@ namespace SunEngine {
                     melee->parrySucceeded = false;
                 }
             }
-            else if (heavyIncoming && HorizontalDist(at.Position, t.Position) < 2.3f) {
-                // Colpo veloce dentro la carica del pesante: lo interrompe
+            else if (HorizontalDist(at.Position, t.Position) < 2.4f && DamageResolver::CanStartAttack(*melee)) {
                 const auto* weapon = DamageResolver::ResolveMeleeWeapon(reg, self);
-                const std::string node = (weapon && !weapon->moveset.entryNode.empty()) ? weapon->moveset.entryNode : "normal_1";
+                std::string node = (weapon && !weapon->moveset.entryNode.empty()) ? weapon->moveset.entryNode : "normal_1";
+                MeleeAttackType type = MeleeAttackType::Normal;
+                if (answer == DamageResolver::AttackKind::Heavy) { node = "heavy_1"; type = MeleeAttackType::Heavy; }
+                else if (answer == DamageResolver::AttackKind::Low) { node = "low_1"; type = MeleeAttackType::Light; }
                 if (weapon && weapon->hasMoveset && weapon->moveset.nodes.count(node)) {
                     const auto& nd = weapon->moveset.nodes.at(node);
                     if (stats.stamina >= nd.staminaCost) {
                         stats.stamina -= nd.staminaCost;
                         melee->currentAttackNode = node;
-                        melee->currentAttack = MeleeAttackType::Normal;
+                        melee->currentAttack = type;
                         melee->currentPhase = MeleePhase::Windup;
                         melee->stateTimer = 0.0f;
                         melee->hasHitInThisAttack = false;

@@ -1,0 +1,7 @@
+{
+  "comment": "Fratelli Serventi dell'Ordo: modello d'autore (Tools/ModelForge/serventi) sul corpo umano, gia' un'armatura completa. Parti accendibili: cappuccio (srv_hood), elmetto da cantiere (srv_site_helm), grembiule (srv_apron), bracciali isolanti (srv_bracers), ginocchiere (srv_kneepads).",
+  "complete_armor": true,
+  "default_parts": {
+    "head": "srv_hood"
+  }
+}

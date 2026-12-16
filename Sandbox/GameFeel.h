@@ -72,7 +72,8 @@ namespace SunEngine {
         struct FlashLight { glm::vec3 pos, color; float range, intensity, life, maxLife; };
         struct Casing { glm::vec3 pos, vel; float groundY, spin, spinVel, yaw, life, size; bool rested, sounded; };
         int m_Swarm[9] = { -1, -1, -1, -1, -1, -1, -1, -1, -1 }; int m_SwarmBile = -1;
-        struct Mark { glm::vec3 pos; int axis; float size, age, heat; glm::vec3 glow; glm::vec3 tint{ 0.03f, 0.027f, 0.025f }; float cool = 1.6f; };
+        struct Mark { glm::vec3 pos; int axis; float size, age, heat; glm::vec3 glow; glm::vec3 tint{ 0.03f, 0.027f, 0.025f }; float cool = 1.6f;
+                      glm::vec3 up{ 0.0f, 1.0f, 0.0f }; };   // up: pendenza del terreno per i segni a terra (orlo e buca dei crateri)
         void AddMark(Mark m);   // resta per tutta la partita; oltre maxMarks se ne va il piu' vecchio
         struct Flinch { float t = 0.0f, strength = 0.0f; glm::vec2 local{ 0.0f, 1.0f }; };
 

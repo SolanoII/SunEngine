@@ -1,0 +1,47 @@
+{
+  "id": "ordo_purificatio",
+  "look_type": "frag",
+  "displayName": "Granata Purificatio",
+  "comment": "Cilindro bianco con le fasce rosso scuro e le croci incise, pieno d'olio consacrato. Click sinistro la lancia: scoppia a terra (60 danni, 3 m) e lascia l'olio che brucia per 6 secondi in 3 metri: chi resta dentro brucia (18 al secondo). 1 per partita.",
+  "faction": "Vanguard",
+  "allowed_units": [
+    "ordo_novize"
+  ],
+  "damage_types": {
+    "fire": 80,
+    "holy": 20
+  },
+  "damage_pure": true,
+  "equipment_type": "grenade",
+  "grenade_effect": "fire",
+  "effect_radius": 3.0,
+  "effect_duration": 6.0,
+  "effect_dps": 18.0,
+  "weight_kg": 0.9,
+  "point_cost": 3,
+  "equipment_uses": 1,
+  "fuse_time": 2.5,
+  "throw_speed": 14.0,
+  "explosion_radius": 3.0,
+  "explosion_damage": 60.0,
+  "armor_penetration": 1,
+  "primary_color": [
+    0.85,
+    0.83,
+    0.75,
+    1.0
+  ],
+  "slot_type": "equipment",
+  "hand_type": "OneHanded",
+  "is_melee": false,
+  "weapon_scale": [
+    0.1,
+    0.1,
+    0.1
+  ],
+  "hold_offset": [
+    0.0,
+    -0.05,
+    0.1
+  ]
+}

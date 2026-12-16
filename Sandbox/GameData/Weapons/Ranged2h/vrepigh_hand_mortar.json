@@ -1,0 +1,81 @@
+{
+  "id": "vrepigh_hand_mortar",
+  "look_type": "grenade_launcher",
+  "damage_types": {
+    "blast": 70,
+    "pierce": 30
+  },
+  "displayName": "Mortaio a Mano",
+  "comment": "Lanciagranate a pietra focaia dei Zhelvar: il barattolo con la miccia accesa sta nel bicchiere in punta e parte a parabola (alza la mira per tirare lontano). Rimbalza e scoppia quando la miccia finisce: 90 danni su 4 m. Un colpo, 8 barattoli di scorta. Arma nuova, non ancora data a nessuna unita'.",
+  "faction": "Vrepighs",
+  "manufacturer": "vrepighs",
+  "slot_type": "primary",
+  "hand_type": "TwoHanded",
+  "weight_kg": 5.5,
+  "point_cost": 6,
+  "has_scope": false,
+  "has_underbarrel": false,
+  "is_melee": false,
+  "magazine_size": 1,
+  "spare_magazines": 8,
+  "reload_time_sec": 3.5,
+  "fire_modes": [
+    "semi"
+  ],
+  "rate_of_fire": 40.0,
+  "base_damage": 0.0,
+  "armor_penetration": 3,
+  "impact_force": 60.0,
+  "toughness_bypass": 0.0,
+  "range_effective": 40.0,
+  "damage_falloff_start": 0.0,
+  "damage_falloff_end": 0.0,
+  "heat_capacity": 100.0,
+  "recoil_force": 1.8,
+  "shake_intensity": 0.3,
+  "fov_kick": 2.5,
+  "spread_base": 0.02,
+  "spread_auto_multiplier": 1.0,
+  "suppression_value": 12,
+  "suppression_slow": 0.45,
+  "projectile_type": "explosive",
+  "is_beam": false,
+  "projectile_speed": 22.0,
+  "projectile_length": 0.6,
+  "projectile_width": 0.14,
+  "primary_color": [
+    0.45,
+    0.2,
+    0.15,
+    1.0
+  ],
+  "core_color": [
+    1.0,
+    0.85,
+    0.4,
+    1.0
+  ],
+  "weapon_scale": [
+    0.16,
+    0.16,
+    1.0
+  ],
+  "hold_offset": [
+    0.35,
+    -0.08,
+    -0.2
+  ],
+  "barrel_offset": [
+    0.0,
+    0.0,
+    -0.55
+  ],
+  "heat_recoil_multiplier": 1.0,
+  "allowed_units": [],
+  "unassigned": true,
+  "explosion_radius": 4.0,
+  "explosion_damage": 90.0,
+  "launches_grenade": true,
+  "fuse_time": 2.2,
+  "explode_on_impact": false
+}

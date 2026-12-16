@@ -18,7 +18,7 @@ namespace SunEngine::Ui {
         inline constexpr ImVec4 IronLight{ 0.125f, 0.120f, 0.118f, 1.0f };  // controlli
         inline constexpr ImVec4 Steel{ 0.300f, 0.285f, 0.265f, 1.0f };      // bordi spenti
         inline constexpr ImVec4 Bone{ 0.870f, 0.830f, 0.730f, 1.0f };       // testo
-        inline constexpr ImVec4 Ash{ 0.540f, 0.515f, 0.470f, 1.0f };        // testo secondario
+        inline constexpr ImVec4 Ash{ 0.640f, 0.612f, 0.560f, 1.0f };        // testo secondario (leggibile sul nero)
         inline constexpr ImVec4 Brass{ 0.700f, 0.540f, 0.260f, 1.0f };      // ottone brunito
         inline constexpr ImVec4 Gold{ 0.950f, 0.770f, 0.360f, 1.0f };       // oro (attivo, disponibile)
         inline constexpr ImVec4 Blood{ 0.560f, 0.090f, 0.075f, 1.0f };      // rosso scuro
@@ -33,12 +33,24 @@ namespace SunEngine::Ui {
     void Apply(const std::string& fontDir);
     void DecorateWindows();
 
+    // Scala con la risoluzione: l'interfaccia ragiona in un'area logica di circa 1920x1080 e il disegno la porta ai
+    // pixel veri (caratteri compresi, rasterizzati nitidi alla grandezza finale). Ogni fotogramma, fra
+    // ImGui_ImplGlfw_NewFrame e ImGui::NewFrame: BeginScaledFrame(larghezza, altezza della finestra); se ritorna true
+    // l'atlante dei caratteri e' stato rifatto e va ricaricato sulla scheda video. Dopo ImGui::NewFrame: EndScaledFrameSetup.
+    float AutoScale(float w, float h);           // 0.8 sotto 1600x900, 1 a 1920x1080, 1.33 a 1440p, 2 a 4K
+    bool BeginScaledFrame(float winW, float winH);
+    void EndScaledFrameSetup();
+    float Scale();                               // pixel veri per unita' logica in questo fotogramma
+    void SetUserScale(float s);                  // Opzioni: 0.7 .. 1.4 sopra la scala automatica
+    float UserScale();
+
     ImFont* FontBody();      // testo
     ImFont* FontSmall();     // note, etichette
     ImFont* FontRead();      // lettura dei racconti (corpo piu' grande)
     ImFont* FontStrong();    // numeri e voci in evidenza
     ImFont* FontHeading();   // intestazioni (capitali romane)
     ImFont* FontTitle();     // titoli grandi
+    ImFont* FontBig();       // numeri grandi dell'HUD
 
     // --- disegno ---
     // Pannello con due angoli smussati (alto-destra e basso-sinistra)
@@ -55,8 +67,20 @@ namespace SunEngine::Ui {
     void Title(const char* text, const ImVec4& col = Col::Bone);
     void TextIn(ImFont* font, const ImVec4& col, const char* text);
 
+    // Un solo linguaggio dei pulsanti in tutte le schermate:
+    //   Primary  oro pieno, testo scuro: L'AZIONE della schermata (gioca, avvia, avanti, compra). Una per schermata.
+    //   Normal   ferro col bordo d'ottone: azioni secondarie (modifica, apri, collega).
+    //   Danger   rosso: azioni che tolgono qualcosa (congeda, lascia, elimina).
+    //   Ghost    solo bordo: tornare indietro, chiudere, annullare.
+    // Spento (enabled = false): grigio piatto, niente oro, il cursore dice "non si puo'". Sopra un pulsante acceso il
+    // cursore diventa la mano: tutto cio' che si puo' cliccare la mostra (vedi DecorateWindows).
     enum class Btn { Normal, Primary, Danger, Ghost };
     bool Button(const char* label, ImVec2 size, Btn kind = Btn::Normal, bool enabled = true);
+    // Voce di un elenco da scegliere (unita' del garage, storie, voci del Codex): NON e' un pulsante d'azione. Scelta:
+    // barra d'oro a sinistra e bordo d'oro; sotto il mouse: bordo d'ottone. sub = seconda riga piu' piccola (o nullptr).
+    bool ListItem(const char* id, const char* title, const char* sub, bool selected, ImVec2 size);
+    // Spiegazione breve che compare tenendo il mouse sull'ultimo elemento (schede, pulsanti)
+    void Tip(const char* text);
     // Come ImGui::Button (stessi colori dello stile, anche quelli messi con PushStyleColor), ma con gli angoli smussati
     bool PlainButton(const char* label, const ImVec2& size = ImVec2(0.0f, 0.0f));
     // Scheda di navigazione (barra in alto, fazioni): sottolineata e accesa se attiva

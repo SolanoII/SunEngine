@@ -1,14 +1,18 @@
 {
   "id": "defender_piercing_grenade",
   "look_type": "piercing_grenade",
-  "damage_types": {"pierce": 60, "blast": 40},
+  "damage_types": {
+    "pierce": 60,
+    "blast": 40
+  },
   "damage_pure": true,
   "displayName": "Granata Perforante",
   "comment": "Sbloccabile del Difensore Vanguardio: granata anticarro. Scoppia all'impatto, raggio piccolo (2 m) ma 220 danni che passano le corazze; distrugge strutture e mezzi. 1 per partita.",
   "faction": "Vanguard",
   "allowed_units": [
     "vanguard_defender",
-    "vanguard_konrad"
+    "vanguard_konrad",
+    "ordo_novize"
   ],
   "slot_type": "equipment",
   "equipment_type": "grenade",

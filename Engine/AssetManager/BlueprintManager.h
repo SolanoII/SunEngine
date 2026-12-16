@@ -93,6 +93,21 @@ namespace SunEngine {
         // 2 calata dall'alto, 3 da sinistra a destra, 4 spazzata bassa. Nel json: "swing": "thrust" | "right_to_left" |
         // "overhead" | "left_to_right" | "low_sweep".
         int swing = -1;
+        // Tempi in fotogrammi (30 al secondo, come For Honor) da "melee_frames" dell'arma o da "frames" del nodo;
+        // al caricamento diventano timings (secondi). framesSet = tempi gia' risolti.
+        bool framesSet = false;
+        int fStartup = 0, fActive = 0, fRecovery = 0;
+    };
+
+    // Tempi di una classe di colpi di un'arma, in fotogrammi a 30 al secondo
+    struct MeleeFrameData {
+        int startup = 18, chained = 15, active = 4, recovery = 21;
+    };
+    // "melee_frames": { "fast": {...}, "medium": {...}, "heavy": {...} } (veloce = basso, medio = normale)
+    struct MeleeFrameSet {
+        MeleeFrameData fast{ 12, 12, 3, 21 };
+        MeleeFrameData medium{ 18, 15, 4, 21 };
+        MeleeFrameData heavy{ 27, 24, 5, 30 };
     };
 
     struct MeleeMoveset {
@@ -209,7 +224,21 @@ namespace SunEngine {
 
         // --- Passive delle armi da mischia ---
         float backstab_multiplier = 1.0f;    // danno se colpisci alle spalle (x2 = doppio)
+        MeleeFrameSet meleeFrames;            // tempi dei colpi dell'arma (melee_frames)
+        bool cqc = false;                    // "cqc": arma da fuoco adatta anche al corpo a corpo: niente impaccio a distanza ravvicinata
         float wielder_speed_bonus = 0.0f;    // velocita' extra di chi la tiene in mano (0.05 = +5%)
+        // Arpione ("harpoon": true): il colpo che prende un'unita' resta infilzato e legato alla cima. Tenendo premuto
+        // il grilletto si riavvolge e il bersaglio viene trascinato verso chi spara (harpoon_reel_speed m/s, meno per
+        // i bersagli grossi); la cima si strappa oltre harpoon_max_length metri. R o cambiare arma la mollano.
+        bool harpoon = false;
+        float harpoon_reel_speed = 4.5f;
+        float harpoon_max_length = 26.0f;
+        // Scudo frontale ("shield_front": true, es. la portiera): in mano ferma i colpi da davanti che non prendono
+        // la testa (la feritoia lascia scoperto solo quello)
+        bool shield_front = false;
+        // Arma non ancora data a nessuno ("unassigned": true): esiste (dati, modello, Codex) ma nessuna unita' la
+        // puo' equipaggiare, comprare o trovare come bottino. Si prova con le riprese (primary0=, melee0=).
+        bool unassigned = false;
 
         // --- Dotazione tattica (slot_type "equipment") ---
         bool is_equipment = false;
@@ -249,6 +278,16 @@ namespace SunEngine {
         // fuse_time = miccia della granata o tempo per armare la mina; throw_speed = velocita' di lancio;
         // trigger_radius = quanto vicino deve passare un nemico per far scattare la mina.
         float fuse_time = 3.0f;
+        // Equipaggiamenti di campo (FieldGear.h): effetto della granata a terra "smoke" (nube che copre la vista),
+        // "fire" (olio che brucia), "flare" (razzo che illumina e mostra i nemici); raggio, durata e danno al secondo
+        std::string grenade_effect;
+        float effect_radius = 0.0f;
+        float effect_dps = 0.0f;
+        bool roll = false;                 // granata che rotola lontano (barile)
+        float immobilize_time = 0.0f;      // mina/tagliola: blocca sul posto chi la pesta per tanti secondi
+        float slow_mult = 1.0f;            // filo spinato: velocita' di chi ci passa dentro (0.4 = -60%)
+        // "aggregate_bonus": aggregati in piu' per chi porta l'oggetto, per tipo di unita' ({"sciame_sciamante": 1})
+        std::unordered_map<std::string, int> aggregate_bonus;
         bool explode_on_impact = false;    // granata a impatto (es. nail_grenade): scoppia appena tocca qualcosa
         float ammo_capacity_bonus = 0.0f;  // zaino munizioni ("ammo_backpack"): +50% di riserva = 0.5
         // Danno delle esplosioni a strutture e mezzi (barricate, muri, veicoli, torrette): x structure_damage_multiplier.
@@ -288,6 +327,7 @@ namespace SunEngine {
         // Unita' che possono equipaggiarla ("allowed_units"); vuoto = tutte (armi esistenti, da rivedere)
         std::vector<std::string> allowed_units;
         bool AllowedFor(const std::string& unitId) const {
+            if (unassigned) return false;
             if (allowed_units.empty()) return true;
             for (const auto& u : allowed_units) if (u == unitId) return true;
             return false;
@@ -365,6 +405,14 @@ namespace SunEngine {
         // Solo l'equipaggiamento definito per questa unita' ("strict_loadout", es. tutti gli vrepighs): niente armi e
         // armature generiche (quelle senza "allowed_units")
         bool strict_loadout = false;
+        // "equip_all": l'unita' impugna ogni arma del gioco (anche quelle non assegnate), sempre, come dotazione base
+        bool equip_all = false;
+        // "debug": personaggio di prova (la Sfera): nessun costo in punti, l'IA non lo sceglie mai
+        bool debug_unit = false;
+        // "aggregates": truppe della stessa squadra che si possono assegnare a quest'unita' come gregari, per tipo,
+        // col massimo ({"sciame_sciamante": 2}). Entrano in campo con lei, le segue l'IA e restano vicine; se lei
+        // cade, si puo' prendere il controllo di una di loro. Gli oggetti con "aggregate_bonus" ne aggiungono.
+        std::unordered_map<std::string, int> aggregates;
         // Munizioni di scorta del personaggio: moltiplica la riserva di ogni arma (1 = standard)
         float ammo_multiplier = 1.0f;
         // Dotazione base ("default_loadout"): armi ed equipaggiamento con cui l'unita' arriva nel garage
@@ -397,6 +445,7 @@ namespace SunEngine {
         // Parti del modello d'autore da mostrare ("model_parts" {"head": "vg_helm_beak"}): sui corpi che sono gia'
         // un'armatura completa (Vanguard) il pezzo accende la sua parte del gruppo al posto di quella di base.
         std::vector<std::pair<std::string, std::string>> modelParts;
+        std::unordered_map<std::string, int> aggregateBonus;   // "aggregate_bonus": aggregati in piu' per tipo di unita'
         int armorRating = 0;
         float coverage = 0.85f;
         float maxDurability = 100.0f;
@@ -453,6 +502,7 @@ namespace SunEngine {
         // L'unita' puo' equipaggiare l'oggetto? Con "strict_loadout" solo se l'oggetto la elenca in "allowed_units".
         bool CanEquip(const WeaponBlueprint& w, const std::string& unitId) const {
             const UnitBlueprint* u = GetUnit(unitId);
+            if (u && u->equip_all) return true;   // la Sfera: ogni arma, sempre
             if (u && u->strict_loadout) {
                 for (const auto& a : w.allowed_units) if (a == unitId) return true;
                 return false;

@@ -31,6 +31,8 @@ def photograph_weapons(wids):
         bpy.ops.import_scene.gltf(filepath=os.path.join(GD, 'Models', 'Weapons', wid + '.glb'))
         act = os.path.join(GD, 'Models', 'Weapons', wid + '_action.glb')   # parte mobile (pompa) a riposo
         if os.path.exists(act): bpy.ops.import_scene.gltf(filepath=act)
+        ammo = os.path.join(GD, 'Models', 'Weapons', wid + '_ammo.glb')   # munizioni a vista: arma carica
+        if os.path.exists(ammo): bpy.ops.import_scene.gltf(filepath=ammo)
         objs = [o for o in bpy.context.scene.objects if o.type == 'MESH']
         if not objs: continue
         forge2.preview(objs, tmp, wid, max(max(o.dimensions) for o in objs))
@@ -113,6 +115,7 @@ def main():
         return dl if isinstance(dl, dict) else {}
 
     def can_weapon(w, uid):
+        if w.get('unassigned'): return False   # arma nuova non ancora data a nessuno
         al = w.get('allowed_units') or []
         if units[uid].get('strict_loadout'): return uid in al
         return not al or uid in al
@@ -139,12 +142,19 @@ def main():
         j = load(f); wid = j['id']; folder = os.path.basename(os.path.dirname(f))
         glb = os.path.join(GD, 'Models', 'Weapons', wid + '.glb'); jpg = os.path.join(IMG, wid + '.jpg')
         if os.path.exists(glb) and (not os.path.exists(jpg) or os.path.getmtime(jpg) < os.path.getmtime(glb)): todo.append(wid)
-        who = [{'id': u, 'name': units[u].get('displayName', u), 'base': wid in loads[u]} for u in sorted(units) if can_weapon(j, u) or wid in loads[u]]
+        # la Sfera (equip_all) impugna tutto: non entra negli elenchi di chi usa l'arma
+        who = [{'id': u, 'name': units[u].get('displayName', u), 'base': wid in loads[u]} for u in sorted(units)
+               if not units[u].get('equip_all') and (can_weapon(j, u) or wid in loads[u])]
         e = {k: v for k, v in j.items() if k not in ('primary_color', 'core_color', 'weapon_scale', 'hold_offset', 'barrel_offset', 'skin_parts', 'garments')}
         n = (j.get('moveset') or {}).get('nodes') or {}
         if n:
             e['_combo'] = len(n); e['_maxmul'] = max(x.get('damage_multiplier', 1) for x in n.values())
         e.pop('moveset', None)
+        mf = j.get('melee_frames') or {}
+        if mf:   # tempi dei colpi in fotogrammi: [partenza, concatenato, attivi, recupero]
+            e['_frames'] = [[lab, [mf[k].get('startup', 0), mf[k].get('chained', mf[k].get('startup', 0)), mf[k].get('active', 0), mf[k].get('recovery', 0)]]
+                            for k, lab in (('fast', 'Tempi del basso'), ('medium', 'Tempi del normale'), ('heavy', 'Tempi del pesante')) if k in mf]
+        e.pop('melee_frames', None); e.pop('melee_frames_comment', None)
         if isinstance(j.get('damage_types'), dict):
             tot = sum(v for v in j['damage_types'].values() if isinstance(v, (int, float)) and v > 0) or 1
             e['_dmg'] = {k: v / tot for k, v in j['damage_types'].items() if isinstance(v, (int, float)) and v > 0}
@@ -173,7 +183,7 @@ def main():
                 if arm.get(k): base.append([lab, wname.get(arm[k], arm[k])])
         uses = {'ranged': [], 'melee': [], 'equipment': [], 'armor': []}
         for e in items:
-            if any(w['id'] == uid for w in e['_who']): uses[e['_cat']].append(e.get('displayName', e['id']))
+            if any(w['id'] == uid for w in e['_who']) or (u.get('equip_all') and e['_kind'] == 'weapon'): uses[e['_cat']].append(e.get('displayName', e['id']))
         for v in uses.values(): v.sort()
         e = {k: v for k, v in u.items() if k not in ('default_loadout', 'base_skin', 'skeleton')}
         fac = 'Kingship' if uid.startswith(('kingship_', 'league_')) else 'Vanguard' if uid.startswith('vanguard_') else 'Vrepighs' if uid.startswith('vrepighs_') else 'Sciame' if uid.startswith('sciame_') else ''
@@ -203,6 +213,23 @@ def main():
     if not a.no_photos: photograph_weapons(todo)
     for e in entries:
         e['_img'] = ('img/' + e['id'] + '.jpg') if os.path.exists(os.path.join(IMG, e['id'] + '.jpg')) else None
+    # armi senza un modello da tenere in mano (artigli, mandibole, organi dello Sciame, il grugn, i colpi col calcio
+    # del fucile): la foto e' quella di chi le porta (per il calcio, quella del suo fucile)
+    by_id = {e['id']: e for e in entries}
+    for e in entries:
+        if e['_img'] or e.get('_kind') != 'weapon': continue
+        owners = [u for u in (e.get('allowed_units') or []) if u in by_id]
+        owners += [x['id'] for x in entries if x.get('_kind') == 'unit' and x.get('melee_fallback') == e['id']]   # mischia di riserva
+        for u in owners:
+            ue = by_id.get(u)
+            if not ue: continue
+            src = ue
+            if e.get('look_type') == 'rifle_bash':
+                src = by_id.get(((ue.get('default_loadout') or {}).get('primary') or '').split('#')[0]) or ue
+                if not src.get('_img'): src = ue
+            if src.get('_img'):
+                e['_img'] = src['_img']; e['_img_from'] = src.get('displayName', src['id'])
+                break
         if e.get('_kind') in ('weapon', 'armor') and os.path.exists(os.path.join(GD, 'Icons', 'Items', e['id'] + '.png')):
             e['_icon'] = 'icons/items/' + e['id'] + '.png'
     # icone (Tools/Icons): oggetti e fazioni

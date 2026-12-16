@@ -49,6 +49,8 @@ namespace SunEngine {
             NM_VsLineup = 'F',    // host: roster aggiornato (qualcuno ha preso il posto di un bot), per chi l'ha chiesto e per tutti
             NM_VsJoinNo = 'N',    // host: troppo tardi o niente posti, aspetta la prossima partita
             NM_Aid = 'A',         // aiuto a chi e' vicino o a un compagno: ognuno lo applica a cio' che simula lui
+            NM_AggrTake = 'G',
+            NM_VsResult = 'V',    // Vs Bot, host a fine partita: il risultato per chi era uscito (anche se non e' piu' in partita)    // Vs Bot, all'host: prendo il controllo del mio aggregato in questo slot (il bot sparisce)
             NM_Loot = 'O',        // Vs Bot PvP, host: bottino della battaglia (a chi va, da chi viene, l'esemplare)
         };
         // tipi di aiuto (NM_Aid)
@@ -148,7 +150,10 @@ namespace SunEngine {
         void WriteSquad(Writer& w, const VsBotPlayer& p) {
             const size_t n = std::min<size_t>(p.squad.size(), 40);
             w.U8(static_cast<std::uint8_t>(p.active + 1)); w.U8(static_cast<std::uint8_t>(n));
-            for (size_t k = 0; k < n; ++k) { WriteUnit(w, p.squad[k].unit); w.U16(static_cast<std::uint16_t>(p.squad[k].points)); w.U8(static_cast<std::uint8_t>(p.squad[k].state)); }
+            for (size_t k = 0; k < n; ++k) {
+                WriteUnit(w, p.squad[k].unit); w.U16(static_cast<std::uint16_t>(p.squad[k].points)); w.U8(static_cast<std::uint8_t>(p.squad[k].state));
+                w.U8(static_cast<std::uint8_t>(p.squad[k].leader + 1));   // aggregato di (0 = nessuno)
+            }
         }
     }
 
@@ -188,6 +193,10 @@ namespace SunEngine {
     void GameLayer::NetLeaderStartVsBot(int tierIdx) {
         if (!m_Party.IsLeader() || tierIdx < 0 || tierIdx > 2) return;
         m_VsBotMessage.clear();
+        if (tierIdx > 0 && m_Profile.energy < 0) {   // capo in debito: solo la CODA I (come da solo)
+            m_VsBotMessage = "Sei in debito di energia: finche' non torna positiva puoi avviare solo la CODA I.";
+            return;
+        }
         std::vector<std::pair<std::uint64_t, std::string>> humans{ { m_Party.SelfId(), m_Profile.netName } };
         for (const auto& mb : m_Party.Members()) if (!mb.self && mb.linked) humans.push_back({ mb.id, mb.name });
         auto players = VsBotMakeRoster(tierIdx, humans);
@@ -222,7 +231,8 @@ namespace SunEngine {
         m_PartyToasts.push_back({ "La partita della squadra non e' ancora pronta: riprova fra un attimo", 4.0f });
     }
 
-    void GameLayer::NetEnterMatch(const std::string& mapId, int eventIdx) {
+    void GameLayer::NetEnterMatch(const std::string& mapIdIn, int eventIdx) {
+        const std::string mapId = mapIdIn;   // copia: puo' arrivare da m_Net.startMap, che qui sotto si azzera
         if (m_GameState == GameState::Gameplay) {
             m_PartyToasts.push_back({ "La squadra e' in partita: esci da questa e premi ENTRA IN PARTITA", 6.0f });
             return;
@@ -263,6 +273,12 @@ namespace SunEngine {
             const bool ok = m_Net.vsRosterMatch == matchId && ReadRoster(m_Net.vsRoster, tier, players, &map);
             if (ok && !map.empty()) m_VsBotMap = map;
             if (ok) for (const auto& p : players) inRoster = inRoster || (p.human && p.owner == m_Party.SelfId());
+            if (!ok && !m_Net.vsRoster.empty() && m_Net.vsRosterMatch == matchId) {
+                m_Net.active = false;
+                SUN_CORE_WARN("Vs Bot in rete: roster del capo illeggibile ({0} byte)", m_Net.vsRoster.size());
+                m_PartyToasts.push_back({ "Non riesco a leggere la partita del capo: avete versioni diverse del gioco? Aggiornate entrambi", 8.0f });
+                return;
+            }
             if (!ok || !inRoster) { m_Net.active = false; NetRequestVsBotJoin(matchId); return; }   // avviato senza di me: chiedo un posto
             if (!VsBotLaunch(tier, std::move(players))) {
                 m_Net.active = false;
@@ -343,7 +359,7 @@ namespace SunEngine {
         }
         // il capo ha chiuso la partita: tutti al garage
         if (!m_Party.Playing()) {
-            m_PartyToasts.push_back({ "Il capo squadra ha chiuso la partita", 5.0f });
+            m_PartyToasts.push_back({ "Il capo del gruppo ha chiuso la partita", 5.0f });
             if (m_VsBotActive) { LeaveVsBotMatch(); return; }
             auto& reg = m_Scene.GetRegistry();
             std::vector<entt::entity> gone;
@@ -854,18 +870,34 @@ namespace SunEngine {
             m_Net.matchId = id; m_Net.startMap = map; m_Net.startEvent = ev; m_Net.startPending = true;
             return;
         }
+        if (type == NM_VsResult) {   // risultato della partita che ho lasciato in corso (lo ascolto anche fuori partita)
+            const std::uint32_t id = r.U32();
+            const int winner = static_cast<int>(r.U8()) - 2;
+            const int n = r.U8();
+            for (int i = 0; i < n && r.ok; ++i) {
+                const std::uint64_t owner = r.U64();
+                const int k = r.U8();
+                std::vector<std::uint8_t> st;
+                for (int j = 0; j < k; ++j) st.push_back(r.U8());
+                if (r.ok && m_VsBotPending.active && !m_VsBotPending.settled && id == m_VsBotPending.matchId && owner == m_VsBotPending.self)
+                    VsBotSettlePending(winner, st, false);
+            }
+            return;
+        }
         if ((type == NM_VsLineup || type == NM_VsJoinNo) && !m_Net.active) {
             // risposta dell'host alla mia richiesta di entrare nel Vs Bot gia' avviato
             const std::uint32_t id = r.U32(); const std::uint64_t target = r.U64();
             if (!r.ok || id == 0 || id != m_Net.joinRequestMatch || target != m_Party.SelfId()) return;
             m_Net.joinRequestMatch = 0;
             if (type == NM_VsJoinNo) {
-                m_PartyToasts.push_back({ "Il Vs Bot sta gia' iniziando e i posti sono presi: aspetta la prossima partita", 5.0f });
+                SUN_CORE_INFO("Vs Bot in rete: l'host non ha posti (partita {0})", id);
+                m_PartyToasts.push_back({ "Nel Vs Bot della squadra non ci sono posti liberi: aspetta la prossima partita", 5.0f });
                 return;
             }
             m_Net.vsRoster.assign(r.p, r.p + r.n);
             m_Net.vsRosterMatch = id;
             m_Net.matchId = id;
+            SUN_CORE_INFO("Vs Bot in rete: l'host mi da' un posto (partita {0})", id);
             std::string map = "vsbot_trincee";
             { int t = 0; std::vector<VsBotPlayer> pl; std::string m; if (ReadRoster(m_Net.vsRoster, t, pl, &m) && !m.empty()) map = m; }
             if (m_GameState == GameState::MainMenu) NetEnterMatch(map, 4);
@@ -1008,7 +1040,7 @@ namespace SunEngine {
                         auto& bp = m_VsBotPlayers[pi];
                         e = SpawnBot(bp.squad[si].unit, (bflags & 2) ? 1 : 0, pos, yaw, -1);
                         if (e == entt::null) continue;
-                        if (auto* brain = reg.try_get<BotBrainComponent>(e)) brain->displayName = bp.name + " (" + bp.squad[si].unit.customName + ")";
+                        if (auto* brain = reg.try_get<BotBrainComponent>(e)) brain->displayName = bp.local && bp.squad[si].leader >= 0 ? bp.squad[si].unit.customName + " (tuo aggregato)" : bp.name + " (" + bp.squad[si].unit.customName + ")";
                         bp.squad[si].entity = e;
                     }
                     else e = SpawnNetVrepigh(pos);
@@ -1155,11 +1187,24 @@ namespace SunEngine {
                 sl.points = r.U16();
                 const int st = r.U8();
                 sl.state = st == 1 ? VsBotSlotState::InField : (st == 2 ? VsBotSlotState::Fallen : VsBotSlotState::Reserve);
+                sl.leader = static_cast<int>(r.U8()) - 1;
                 squad.push_back(sl);
             }
             const std::uint32_t score = r.U32();   // punti fatti in partita (bottino della battaglia)
             if (!r.ok) break;
-            for (auto& p : m_VsBotPlayers) if (p.human && !p.local && p.owner == from) { p.squad = std::move(squad); p.active = active < static_cast<int>(p.squad.size()) ? active : -1; p.score = score; break; }
+            for (auto& sl : squad) if (sl.leader >= static_cast<int>(squad.size())) sl.leader = -1;
+            for (auto& p : m_VsBotPlayers) if (p.human && !p.local && p.owner == from) {
+                p.squad = std::move(squad); p.active = active < static_cast<int>(p.squad.size()) ? active : -1; p.score = score;
+                if (m_Net.authority) VsBotApplyRemoteAggregates(p);   // i suoi aggregati in campo li muovo io
+                break;
+            }
+            break;
+        }
+        case NM_AggrTake: {   // all'host: il compagno prende il controllo del suo aggregato, il bot sparisce
+            if (!m_VsBotActive || !m_Net.authority) break;
+            const int slot = r.U8();
+            if (!r.ok) break;
+            for (auto& p : m_VsBotPlayers) if (p.human && !p.local && p.owner == from) { VsBotRemoteAggregateTaken(p, slot); break; }
             break;
         }
         case NM_Loot: {   // dall'host: oggetti del bottino della battaglia; prendo quelli per me
@@ -1184,7 +1229,13 @@ namespace SunEngine {
                 if (!r.ok || i >= static_cast<int>(m_VsBotPlayers.size())) continue;
                 auto& p = m_VsBotPlayers[i];
                 p.team = team;
-                if (p.human) continue;   // giocatori veri: la squadra la mandano loro
+                if (p.human) {   // giocatori veri: la squadra la mandano loro; i miei aggregati (non quello che guido) li tiene l'host
+                    if (p.local)
+                        for (int j = 0; j < k && j < static_cast<int>(p.squad.size()); ++j)
+                            if (p.squad[j].leader >= 0 && j != p.active)
+                                p.squad[j].state = st[j] == 1 ? VsBotSlotState::InField : (st[j] == 2 ? VsBotSlotState::Fallen : VsBotSlotState::Reserve);
+                    continue;
+                }
                 p.active = active < static_cast<int>(p.squad.size()) ? active : -1;
                 p.respawnTimer = resp;
                 for (int j = 0; j < k && j < static_cast<int>(p.squad.size()); ++j)
@@ -1272,7 +1323,7 @@ namespace SunEngine {
         for (size_t i = 0; i < m_VsBotPlayers.size() && i < 20; ++i) {
             const auto& p = m_VsBotPlayers[i];
             w.U8(static_cast<std::uint8_t>(p.team)); w.U8(static_cast<std::uint8_t>(p.active + 1)); WF(w, p.respawnTimer);
-            const size_t n = p.human ? 0 : std::min<size_t>(p.squad.size(), 40);
+            const size_t n = std::min<size_t>(p.squad.size(), 40);   // anche i giocatori veri: i loro aggregati li tengo io
             w.U8(static_cast<std::uint8_t>(n));
             for (size_t k = 0; k < n; ++k) w.U8(static_cast<std::uint8_t>(p.squad[k].state));
         }
@@ -1300,6 +1351,33 @@ namespace SunEngine {
     }
 
     // Host: un nemico sparisce senza morire (le copie degli altri spariscono subito invece che dopo qualche secondo)
+    // Host a fine partita: a chi era uscito, il vincitore e gli stati finali della sua squadra (guidata dall'IA)
+    void GameLayer::NetSendVsResults() {
+        std::vector<const VsBotPlayer*> gone;
+        for (const auto& p : m_VsBotPlayers) if (p.departed) gone.push_back(&p);
+        if (gone.empty()) return;
+        Writer w; w.U8(NM_VsResult); w.U32(m_Net.matchId);
+        w.U8(static_cast<std::uint8_t>(m_VsBotWinner + 2));
+        w.U8(static_cast<std::uint8_t>(std::min<size_t>(gone.size(), 20)));
+        for (size_t i = 0; i < gone.size() && i < 20; ++i) {
+            const auto& p = *gone[i];
+            w.U64(p.owner);
+            const size_t n = std::min<size_t>(p.squad.size(), 40);
+            w.U8(static_cast<std::uint8_t>(n));
+            for (size_t k = 0; k < n; ++k) w.U8(static_cast<std::uint8_t>(p.squad[k].state));
+        }
+        m_Party.SendToAll(w.b.data(), w.b.size(), true);
+        SUN_CORE_INFO("Vs Bot: risultato mandato a {0} giocatori usciti", gone.size());
+    }
+
+    // Copia: prendo il controllo di un mio aggregato. Lo dico all'host (toglie il bot vero) e dimentico la mia copia.
+    void GameLayer::NetAggregateTaken(int slot, entt::entity ghost) {
+        for (auto it = m_Net.enemies.begin(); it != m_Net.enemies.end();) { if (it->second.e == ghost) it = m_Net.enemies.erase(it); else ++it; }
+        if (!m_Net.active || m_Net.authority) return;
+        Writer w; w.U8(NM_AggrTake); w.U32(m_Net.matchId); w.U8(static_cast<std::uint8_t>(slot));
+        m_Party.SendToAll(w.b.data(), w.b.size(), true);
+    }
+
     void GameLayer::NetDespawnEnemy(entt::entity e) {
         if (!m_Net.active || !m_Net.authority) return;
         const auto* ne = m_Scene.GetRegistry().try_get<NetEntityComponent>(e);
@@ -1316,6 +1394,7 @@ namespace SunEngine {
         auto& reg = m_Scene.GetRegistry();
         if (!m_IsPaused) m_WeaponSystem.Update(m_Scene, m_PhysicsSystem, deltaTime);   // in pausa no: i clic sul menu sparerebbero
         m_ExplosiveSystem.Update(m_Scene, deltaTime);
+            m_FieldGear.Update(m_Scene, deltaTime);
         m_PhysicsSystem.Update(m_Scene, deltaTime);
         CorpseSystem::Update(m_Scene, m_PhysicsSystem, deltaTime, MaxCorpses());
         UpdateHitFeedback(deltaTime);
@@ -1323,6 +1402,8 @@ namespace SunEngine {
         m_HordeAI.Update(m_Scene, m_NavQuery, deltaTime);
         m_MeleeCombat.Update(m_Scene, deltaTime);
         m_MoraleSystem.Update(m_Scene, deltaTime);
+        m_MovementSystem.GroundCharacters(m_Scene, m_PhysicsSystem, deltaTime,   // piedi a terra e fuori dai muri (regole dei blocchi)
+            [this](entt::entity e) { return m_Scene.GetRegistry().all_of<TrainingDummyComponent>(e); });
         // ondate attorno a chi e' ancora in piedi
         glm::vec3 center(0.0f); bool found = false;
         if (const auto* hp = reg.try_get<HealthComponent>(m_PlayerEntity); hp && hp->currentHealth > 0.0f && !reg.all_of<CorpseComponent>(m_PlayerEntity)) {

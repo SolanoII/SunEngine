@@ -2,6 +2,7 @@
 
 #include "Components.h"
 #include "VfxEvents.h"
+#include "Harpoon.h"
 #include "../Scene/Scene.h"
 #include "../Core/Input.h"
 #include "../Core/Logger/Log.h"
@@ -35,6 +36,16 @@ namespace SunEngine {
         void ShutdownAudio();
 
         void Update(Scene& scene, PhysicsSystem& physicsSystem, float deltaTime);
+
+        // Stabilita' del tiratore (accovacciato, ordini, insegna vicina, elmetto con visiera): moltiplica rinculo,
+        // deviazione e colpi di striscio. La stessa usata dal colpo e dal mirino.
+        static float SteadyMult(entt::registry& reg, entt::entity shooter, const UnitStatsComponent& stats);
+        // Deviazione (radianti) che avrebbe adesso il prossimo colpo dell'arma in mano (0 = esattamente sul mirino;
+        // pallettoni: con la rosa del fucile a pompa). Il mirino si apre di questo, cosi' i colpi cadono dentro le tacche.
+        static float CurrentCone(Scene& scene, entt::entity shooter, bool* pellets = nullptr);
+        // Anteprima per il mirino: il colpo dalla canna al punto inquadrato si fermerebbe prima contro un muro o il
+        // terreno? (canna dietro il riparo con il mirino libero). blockPoint = dove.
+        bool PreviewShotBlocked(Scene& scene, entt::entity shooter, glm::vec3& blockPoint);
         // Fine o inizio partita: via i colpi ancora in volo (puntano a entita' che non esistono piu')
         void ClearPendingShots() { m_PendingShots.clear(); }
 
@@ -92,10 +103,19 @@ namespace SunEngine {
             float baseDamage = 0.0f, falloffStart = 0.0f, falloffEnd = 0.0f, fusionRange = 0.0f, fusionMultiplier = 1.0f;
             float explosionRadius = 0.0f, explosionDamage = 0.0f, structureMultiplier = 1.0f;
             DamageSplit split;   // tipi di danno del colpo
+            // Arpione: se prende un'unita' resta infilzato e legato (Harpoon.h)
+            bool harpoon = false;
+            glm::vec3 muzzle{ 0.0f };
+            float reelSpeed = 4.5f, maxLength = 26.0f;
         };
         std::vector<PendingShot> m_PendingShots;
         void ResolveShot(Scene& scene, const PendingShot& shot);
         void UpdatePendingShots(Scene& scene, float deltaTime);
+        // Arpioni infilzati: cima tesa, riavvolgimento, strappo (Harpoon.h)
+        void UpdateHarpoons(Scene& scene, float deltaTime);
+        void ReleaseHarpoon(Scene& scene, entt::entity shooter, const char* why);
+        // Scudo frontale in mano al bersaglio (es. la portiera): ferma il colpo?
+        static bool ShieldBlocks(Scene& scene, entt::entity target, const glm::vec3& shotDir, HitboxLocation location);
 
         // --- Sistemi interni ---
         void FireWeapon(Scene& scene, entt::entity shooter,

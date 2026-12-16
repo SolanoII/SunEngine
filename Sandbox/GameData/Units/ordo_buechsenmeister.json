@@ -1,0 +1,44 @@
+{
+  "id": "ordo_buechsenmeister",
+  "race": "human",
+  "displayName": "Büchsenmeister",
+  "comment": "Maestro d'Artiglieria dei Fratelli Serventi: capo tecnico dei sistemi d'arma e dei motori. Umano, senza Trascrizione, ma nessuno all'Ordine conosce un pezzo meglio di lui. Dotazione base: Cannoncino del Büchsenmeister, revolver pesante, Calcatoio, 1 frag. Sbloccabili: Elmetto Pesante del Pezzo, Bandoliera dei Proiettili, Bracciali Rigidi, Cosciali, mitragliatrice ultrapesante.",
+  "ai_role": "ranged",
+  "skeleton": "kingship_footman",
+  "animated_body": "human",
+  "point_cost": 18,
+  "stamina": 115.0,
+  "stamina_regen": 12.5,
+  "toughness": 18,
+  "armor_rating": 4,
+  "strength": 26,
+  "accuracy_skill": 55,
+  "melee_skill": 34,
+  "morale": 80,
+  "suppression_threshold": 70,
+  "vision_range": 120,
+  "fov_degrees": 90,
+  "weight_capacity": 95.0,
+  "base_speed": 2.8,
+  "health": 120.0,
+  "default_loadout": {
+    "primary": "ordo_buechsen_cannon",
+    "secondary": "explorer_heavy_round_pistol",
+    "melee": "ordo_rammer",
+    "equipment": [
+      "defender_frag",
+      "",
+      ""
+    ],
+    "armor": {
+      "head": "head_buechsenmeister",
+      "torso": "torso_buechsenmeister",
+      "arm_l": "arm_l_buechsenmeister",
+      "arm_r": "arm_r_buechsenmeister",
+      "leg_l": "leg_l_buechsenmeister",
+      "leg_r": "leg_r_buechsenmeister"
+    }
+  },
+  "strict_loadout": true,
+  "loadout_version": 1
+}

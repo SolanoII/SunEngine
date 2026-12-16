@@ -1,0 +1,44 @@
+{
+  "id": "ordo_halbbruder",
+  "race": "human",
+  "displayName": "Halbbruder",
+  "comment": "Fratello Servente: tecnico ed elettricista di bordo dell'Ordo. Non ha passato la Trascrizione (il DNA riscritto dal Vanguardio): e' un umano, col mantello grigio dei Graumäntler. Dotazione base: Carabina del Servente, pistola a impulsi, Chiave da Cantiere, Cassetta del Genio. Sbloccabili: Filo Spinato, Elmetto da Cantiere, Grembiule di Cuoio, Bracciali Isolanti, Ginocchiere.",
+  "ai_role": "ranged",
+  "skeleton": "kingship_footman",
+  "animated_body": "human",
+  "point_cost": 5,
+  "stamina": 115.0,
+  "stamina_regen": 12.5,
+  "toughness": 15,
+  "armor_rating": 3,
+  "strength": 20,
+  "accuracy_skill": 50,
+  "melee_skill": 30,
+  "morale": 75,
+  "suppression_threshold": 60,
+  "vision_range": 120,
+  "fov_degrees": 90,
+  "weight_capacity": 75.0,
+  "base_speed": 2.95,
+  "health": 115.0,
+  "default_loadout": {
+    "primary": "ordo_servant_carbine",
+    "secondary": "candidate_impulse_pistol",
+    "melee": "ordo_site_wrench",
+    "equipment": [
+      "field_repair_kit",
+      "",
+      ""
+    ],
+    "armor": {
+      "head": "head_halbbruder",
+      "torso": "torso_halbbruder",
+      "arm_l": "arm_l_halbbruder",
+      "arm_r": "arm_r_halbbruder",
+      "leg_l": "leg_l_halbbruder",
+      "leg_r": "leg_r_halbbruder"
+    }
+  },
+  "strict_loadout": true,
+  "loadout_version": 1
+}

@@ -1,0 +1,189 @@
+{
+  "id": "ordo_consecrated_mace",
+  "look_type": "mace",
+  "damage_types": {
+    "blunt": 100
+  },
+  "displayName": "Mazza Consacrata",
+  "faction": "Vanguard",
+  "manufacturer": "ordo",
+  "is_melee": true,
+  "hand_type": "OneHanded",
+  "slot_type": "Melee",
+  "weight_kg": 2.4,
+  "point_cost": 3,
+  "base_damage": 46.0,
+  "default_melee_type": "Normal",
+  "weapon_scale": [
+    0.07,
+    0.16,
+    0.95
+  ],
+  "hold_offset": [
+    0.0,
+    -0.05,
+    0.45
+  ],
+  "primary_color": [
+    0.2,
+    0.2,
+    0.22,
+    1.0
+  ],
+  "melee_frames_comment": "Tempi in fotogrammi a 30 al secondo (alla For Honor): arma media. fast = basso, medium = normale, heavy = pesante; chained = partenza nei colpi concatenati. L'abilita' in mischia li accelera o rallenta del 20%.",
+  "melee_frames": {
+    "fast": {
+      "startup": 12,
+      "chained": 12,
+      "active": 3,
+      "recovery": 21
+    },
+    "medium": {
+      "startup": 18,
+      "chained": 15,
+      "active": 4,
+      "recovery": 21
+    },
+    "heavy": {
+      "startup": 27,
+      "chained": 24,
+      "active": 5,
+      "recovery": 30
+    }
+  },
+  "moveset": {
+    "entry_node": "normal_1",
+    "nodes": {
+      "normal_1": {
+        "damage_multiplier": 1.0,
+        "stamina_cost": 10.0,
+        "pose": {
+          "Arm_R": [
+            75.0,
+            40.0,
+            -20.0
+          ],
+          "Torso": [
+            -10.0,
+            -30.0,
+            8.0
+          ],
+          "Head": [
+            5.0,
+            20.0,
+            0.0
+          ]
+        },
+        "transitions": {
+          "F_CLICK": "normal_2",
+          "LMB": "normal_2",
+          "F_HOLD": "heavy_1",
+          "RMB": "heavy_1",
+          "C": "low_1"
+        }
+      },
+      "normal_2": {
+        "damage_multiplier": 1.2,
+        "stamina_cost": 12.0,
+        "pose": {
+          "Arm_R": [
+            30.0,
+            -65.0,
+            20.0
+          ],
+          "Torso": [
+            5.0,
+            40.0,
+            -10.0
+          ],
+          "Head": [
+            0.0,
+            -25.0,
+            0.0
+          ]
+        },
+        "transitions": {
+          "F_CLICK": "normal_3",
+          "LMB": "normal_3",
+          "F_HOLD": "heavy_1",
+          "RMB": "heavy_1"
+        }
+      },
+      "normal_3": {
+        "damage_multiplier": 1.6,
+        "stamina_cost": 15.0,
+        "pose": {
+          "Arm_R": [
+            80.0,
+            5.0,
+            0.0
+          ],
+          "Torso": [
+            20.0,
+            0.0,
+            0.0
+          ],
+          "Head": [
+            -10.0,
+            0.0,
+            0.0
+          ]
+        },
+        "transitions": {}
+      },
+      "heavy_1": {
+        "damage_multiplier": 2.5,
+        "stamina_cost": 25.0,
+        "pose": {
+          "Arm_R": [
+            105.0,
+            -55.0,
+            35.0
+          ],
+          "Torso": [
+            -15.0,
+            48.0,
+            -12.0
+          ],
+          "Head": [
+            10.0,
+            -30.0,
+            0.0
+          ]
+        },
+        "transitions": {}
+      },
+      "low_1": {
+        "damage_multiplier": 0.9,
+        "stamina_cost": 8.0,
+        "pose": {
+          "Arm_R": [
+            -15.0,
+            48.0,
+            -25.0
+          ],
+          "Torso": [
+            18.0,
+            -28.0,
+            8.0
+          ],
+          "Head": [
+            -12.0,
+            18.0,
+            0.0
+          ]
+        },
+        "transitions": {
+          "F_CLICK": "normal_2",
+          "LMB": "normal_2",
+          "F_HOLD": "heavy_1",
+          "RMB": "heavy_1"
+        }
+      }
+    }
+  },
+  "comment": "Mazza a sei alette del Novize con la sfera d'ottone incisa a croci e i nastri di preghiera: non taglia, ammacca le piastre e chi c'e' dentro.",
+  "allowed_units": [
+    "ordo_novize"
+  ]
+}

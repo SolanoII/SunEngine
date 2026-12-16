@@ -55,6 +55,7 @@
   "suppression_slow": 0.45,
   "comment": "Sbloccabile del Difensore Vanguardio (solo Vanguard Armor): la Mitragliatrice a Proiettili Pesanti ancora piu' grossa, impugnata da sopra all'anca con due maniglie (grilletto a leva su quella dietro), manicotto di raffreddamento enorme, cassetta doppia col nastro che penzola. Pesa e rallenta molto. 100 colpi e 200 di riserva.",
   "allowed_units": [
-    "vanguard_defender"
+    "vanguard_defender",
+    "ordo_buechsenmeister"
   ]
 }

@@ -408,6 +408,13 @@ function open(id) {
   const d = dps(e); if (d) top.push(['Danno al secondo (calcolato)', Math.round(d)]);
   if (e.magazine_size && e.spare_magazines != null) top.push(['Colpi in tutto', e.magazine_size * (1 + e.spare_magazines)]);
   if (e._combo) top.push(['Attacchi nella combo', e._combo], ['Colpo più forte', '×' + num(e._maxmul) + ' (' + Math.round((e.base_damage || 0) * e._maxmul) + ')']);
+  if (e._frames) for (const [lab, f] of e._frames) top.push([lab, `${f[0]} / ${f[2]} / ${f[3]} fotogrammi (partenza ${Math.round(f[0] * 1000 / 30)} ms${f[1] !== f[0] ? ', concatenato ' + Math.round(f[1] * 1000 / 30) + ' ms' : ''})`]);
+  if (e._frames) top.push(['Velocità dei colpi', 'da −20% (abilità in mischia 0) a +20% (100)']);
+  if (e.unassigned) top.push(['Chi la usa', 'nessuno, per ora: arma nuova non ancora assegnata']);
+  if (e.harpoon) top.push(['Arpione', `resta infilzato: tieni premuto per trascinare il bersaglio (${num(e.harpoon_reel_speed || 4.5)} m/s, cima ${num(e.harpoon_max_length || 26)} m)`]);
+  if (e.shield_front) top.push(['Scudo', 'in mano ferma i colpi da davanti, tranne alla testa']);
+  if (e.cqc) top.push(['In mischia', 'adatta al corpo a corpo: niente impaccio']);
+  else if (e._cat === 'ranged' && e.hand_type === 'TwoHanded') top.push(['In mischia', 'impacciata con un nemico addosso: mira e colpi dimezzati']);
   if (r) {
     top.push(['Grado', r.premium ? 'élite' : ROMAN[r.tier]]);
     if (r.premium) top.push(['Sblocco', num(r.premium_cost) + ' Vanguardio']);
@@ -421,12 +428,17 @@ function open(id) {
   if (e._kind === 'weapon' && e._dmg) html += `<h3>Tipo di danno</h3>${dmgHTML(e)}<p class="comment" style="margin:4px 0 0">${e.damage_pure ? 'Arma pura: i tratti possono solo rinforzare il suo tipo.' : 'I tratti possono aggiungere altri tipi o rinforzare questi.'}</p>`;
   if (e._kind === 'unit' && e._race) html += `<h3>Razza: ${esc(e._race)}</h3><p class="comment" style="margin:0">Difese su tutto il corpo, oltre all'armatura (+ difesa, − debolezza).</p>${resHTML(e, e._res)}`;
   if (e._kind === 'armor') html += `<h3>Difese</h3>${resHTML(e) || '<p class="comment">Nessuna difesa dai tipi di danno.</p>'}${e.resist_pure ? '<p class="comment" style="margin:4px 0 0">Difese pure: i tratti possono solo rinforzare quelle che ci sono.</p>' : ''}`;
+  const aggRows = o => Object.entries(o || {}).map(([k, v]) => [(E.find(x => x._kind === 'unit' && x.id === k) || {}).displayName || k, (e._kind === 'unit' ? 'fino a ' : '+') + v]);
+  if (e._kind === 'unit' && e.aggregates && Object.keys(e.aggregates).length)
+    html += `<h3>Aggregati</h3>${table(aggRows(e.aggregates))}<p class="comment" style="margin:4px 0 0">Truppe della stessa squadra assegnate a quest'unità nello schieramento: entrano in campo con lei, le guida l'IA e non se ne allontanano. Se lei cade, si può prendere il controllo di una di loro.</p>`;
+  if (e._kind !== 'unit' && e.aggregate_bonus && Object.keys(e.aggregate_bonus).length)
+    html += `<h3>Aggregati in più</h3>${table(aggRows(e.aggregate_bonus))}<p class="comment" style="margin:4px 0 0">Chi porta quest'oggetto può avere più aggregati di questo tipo.</p>`;
   const gk = e._kind;
   for (const [title, keys] of ((LBL.groups || {})[gk] || [])) {
     const rows = keys.filter(k => e[k] !== undefined && e[k] !== null && !(Array.isArray(e[k]) && !e[k].length)).map(k => { used.add(k); return [label(k), fmt(k, e[k])]; }).filter(x => x[1] !== '');
     if (rows.length) html += `<h3>${esc(title)}</h3>${table(rows)}`;
   }
-  const SKIP = new Set(['id', 'displayName', 'faction', 'slot_type', 'hand_type', 'weight_kg', 'point_cost', 'comment', 'allowed_units', 'unit_restriction', 'is_melee', 'repair_tags', 'projectile_length', 'projectile_width', 'loadout_version', 'weightCapacity', 'damage_pure', 'resist_pure', 'race', 'manufacturer']);
+  const SKIP = new Set(['id', 'displayName', 'faction', 'slot_type', 'hand_type', 'weight_kg', 'point_cost', 'comment', 'allowed_units', 'unit_restriction', 'is_melee', 'repair_tags', 'projectile_length', 'projectile_width', 'loadout_version', 'weightCapacity', 'damage_pure', 'resist_pure', 'race', 'manufacturer', 'unassigned', 'harpoon', 'harpoon_reel_speed', 'harpoon_max_length', 'shield_front']);
   const rest = Object.keys(e).filter(k => !k.startsWith('_') && !SKIP.has(k) && !used.has(k) && (typeof e[k] !== 'object' || Array.isArray(e[k])));
   const restRows = rest.map(k => [label(k), fmt(k, e[k])]).filter(x => x[1] !== '');
   if (restRows.length) html += `<h3>Altro</h3>${table(restRows)}`;

@@ -6,7 +6,10 @@
   "faction": "Sciame",
   "manufacturer": "sciame",
   "allowed_units": [
-    "sciame_predone"
+    "sciame_predone",
+    "sciame_sciamante",
+    "sciame_artigliante",
+    "sciame_sputacido"
   ],
   "slot_type": "secondary",
   "hand_type": "TwoHanded",

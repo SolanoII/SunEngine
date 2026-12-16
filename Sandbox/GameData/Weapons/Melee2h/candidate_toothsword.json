@@ -28,21 +28,18 @@
     0.2,
     1.0
   ],
+  "melee_frames_comment": "Tempi in fotogrammi a 30 al secondo (alla For Honor): spada a due mani. fast = basso, medium = normale, heavy = pesante; chained = partenza nei colpi concatenati. L'abilita' in mischia li accelera o rallenta del 20%.",
+  "melee_frames": {
+    "fast": {"startup": 13, "chained": 13, "active": 3, "recovery": 23},
+    "medium": {"startup": 20, "chained": 17, "active": 5, "recovery": 24},
+    "heavy": {"startup": 30, "chained": 27, "active": 6, "recovery": 33}
+  },
   "moveset": {
     "entry_node": "normal_1",
     "nodes": {
       "normal_1": {
         "damage_multiplier": 1.0,
         "stamina_cost": 12.0,
-        "timings": {
-          "windup": 0.125,
-          "active": 0.188,
-          "recovery": 0.225
-        },
-        "combo_window": {
-          "start": 0.08,
-          "end": 0.38
-        },
         "pose": {
           "Arm_R": [
             75.0,
@@ -71,15 +68,6 @@
       "normal_2": {
         "damage_multiplier": 1.2,
         "stamina_cost": 14.4,
-        "timings": {
-          "windup": 0.125,
-          "active": 0.2,
-          "recovery": 0.25
-        },
-        "combo_window": {
-          "start": 0.08,
-          "end": 0.38
-        },
         "pose": {
           "Arm_R": [
             30.0,
@@ -107,15 +95,6 @@
       "normal_3": {
         "damage_multiplier": 1.6,
         "stamina_cost": 18.0,
-        "timings": {
-          "windup": 0.125,
-          "active": 0.175,
-          "recovery": 0.312
-        },
-        "combo_window": {
-          "start": 0.0,
-          "end": 0.0
-        },
         "pose": {
           "Arm_R": [
             80.0,
@@ -138,15 +117,6 @@
       "heavy_1": {
         "damage_multiplier": 2.5,
         "stamina_cost": 30.0,
-        "timings": {
-          "windup": 0.275,
-          "active": 0.25,
-          "recovery": 0.438
-        },
-        "combo_window": {
-          "start": 0.0,
-          "end": 0.0
-        },
         "pose": {
           "Arm_R": [
             105.0,
@@ -169,15 +139,6 @@
       "low_1": {
         "damage_multiplier": 0.9,
         "stamina_cost": 9.6,
-        "timings": {
-          "windup": 0.1,
-          "active": 0.188,
-          "recovery": 0.225
-        },
-        "combo_window": {
-          "start": 0.08,
-          "end": 0.32
-        },
         "pose": {
           "Arm_R": [
             -15.0,

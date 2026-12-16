@@ -8,6 +8,7 @@
 // L'esplosione colpisce i nemici del padrone entro explosion_radius: explosion_damage al centro, 40% al bordo,
 // con la penetrazione armor_penetration dell'oggetto. Niente fuoco amico, come per le armi.
 #include "MoraleSystem.h"
+#include "FieldGear.h"
 #include "Components.h"
 #include "VfxEvents.h"
 #include "BlockModel.h"
@@ -43,6 +44,10 @@ namespace SunEngine {
         bool explodeOnImpact = false;  // nail_grenade: scoppia appena tocca terreno, muro o un nemico
         float structureMult = 1.0f;
         DamageSplit split = DamageSplit::Pure(DamageType::Explosive);
+        // effetto a terra (FieldGear.h): "smoke", "fire", "flare"; il barile invece rotola lontano
+        std::string effect;
+        float effectRadius = 0.0f, effectDuration = 0.0f, effectDps = 0.0f;
+        bool roll = false;
     };
 
     struct LandMineComponent {
@@ -55,6 +60,7 @@ namespace SunEngine {
         int ap = 0;
         float structureMult = 1.0f;
         DamageSplit split = DamageSplit::Pure(DamageType::Explosive);
+        float immobilize = 0.0f;       // tagliola: chi la pesta resta fermo per tanti secondi
     };
 
     namespace Explosives {
@@ -123,7 +129,7 @@ namespace SunEngine {
                 const float d = glm::length(glm::vec2(p.x - center.x, p.z - center.z));
                 if (d > radius) continue;
                 auto& h = reg.get<HealthComponent>(e);
-                h.currentHealth = std::max(0.0f, h.currentHealth - damage * (1.0f - 0.6f * (d / radius)) * structureMult);
+                if (!h.invulnerable) h.currentHealth = std::max(0.0f, h.currentHealth - damage * (1.0f - 0.6f * (d / radius)) * structureMult);
             }
             // Palla di fuoco, onda d'urto, fumo e detriti (ParticleSystem). vfx = false: la disegna chi l'ha
             // causata quando il colpo arriva (es. il razzo in volo)
@@ -167,6 +173,9 @@ namespace SunEngine {
             gc.explodeOnImpact = bp.explode_on_impact;
             gc.structureMult = bp.structure_damage_multiplier;
             gc.split = bp.damage;
+            gc.effect = bp.grenade_effect;
+            gc.effectRadius = bp.effect_radius; gc.effectDuration = bp.effect_duration; gc.effectDps = bp.effect_dps;
+            gc.roll = bp.roll;
             reg.emplace<ThrownGrenadeComponent>(g, gc);
         }
 
@@ -184,6 +193,7 @@ namespace SunEngine {
             mc.ap = bp.armor_penetration;
             mc.structureMult = bp.structure_damage_multiplier;
             mc.split = bp.damage;
+            mc.immobilize = bp.immobilize_time;
             reg.emplace<LandMineComponent>(m, mc);
         }
 
@@ -279,19 +289,31 @@ namespace SunEngine {
                 }
                 if (hitGround) {
                     next.y = *ground + 0.05f;
-                    if (g.velocity.y < 0.0f) g.velocity.y = -g.velocity.y * 0.3f;
-                    g.velocity.x *= 0.6f; g.velocity.z *= 0.6f;
-                    if (glm::length(g.velocity) < 0.6f) { g.velocity = glm::vec3(0.0f); g.resting = true; }
+                    if (g.roll) {   // barile: niente rimbalzi, rotola e rallenta piano
+                        g.velocity.y = 0.0f;
+                        const float k = std::max(0.0f, 1.0f - 0.55f * dt);
+                        g.velocity.x *= k; g.velocity.z *= k;
+                        if (glm::length(g.velocity) < 0.35f) { g.velocity = glm::vec3(0.0f); g.resting = true; }
+                    }
+                    else {
+                        if (g.velocity.y < 0.0f) g.velocity.y = -g.velocity.y * 0.3f;
+                        g.velocity.x *= 0.6f; g.velocity.z *= 0.6f;
+                        if (glm::length(g.velocity) < 0.6f) { g.velocity = glm::vec3(0.0f); g.resting = true; }
+                    }
                 }
                 if (next.y < -60.0f) { lost.push_back(e); continue; }   // caduta fuori dalla mappa
                 t.Position = next;
-                if (!g.resting) t.Rotation.x += 540.0f * dt;   // il manico gira in volo
+                if (!g.resting) t.Rotation.x += (g.roll ? glm::length(glm::vec2(g.velocity.x, g.velocity.z)) * 260.0f : 540.0f) * dt;   // il manico gira in volo, il barile rotola
             }
             for (auto e : boom) {
                 if (!reg.valid(e)) continue;
                 const auto g = reg.get<ThrownGrenadeComponent>(e);
-                const int hit = Explosives::Explode(scene, reg.get<TransformComponent>(e).Position, g.radius, g.damage, g.ap, g.owner, g.team, g.structureMult, true, &g.split);
-                SUN_CORE_INFO("Granata esplosa: {0} colpiti", hit);
+                const glm::vec3 at = reg.get<TransformComponent>(e).Position;
+                if (!g.effect.empty()) FieldGear::Detonate(scene, g.effect, at, g.owner, g.team, g.effectRadius, g.effectDuration, g.effectDps);
+                if (g.damage > 0.0f) {   // fumogena e razzo: niente scoppio
+                    const int hit = Explosives::Explode(scene, at, g.radius, g.damage, g.ap, g.owner, g.team, g.structureMult, true, &g.split);
+                    SUN_CORE_INFO("Granata esplosa: {0} colpiti", hit);
+                }
                 scene.DestroyEntity(e);
             }
             for (auto e : lost) if (reg.valid(e)) scene.DestroyEntity(e);
@@ -313,7 +335,15 @@ namespace SunEngine {
             for (auto e : boom) {
                 if (!reg.valid(e)) continue;
                 const auto m = reg.get<LandMineComponent>(e);
-                const int hit = Explosives::Explode(scene, reg.get<TransformComponent>(e).Position, m.radius, m.damage, m.ap, m.owner, m.team, m.structureMult, true, &m.split);
+                if (m.immobilize > 0.0f) {   // tagliola: chi l'ha pestata resta preso
+                    const glm::vec3 p = reg.get<TransformComponent>(e).Position;
+                    for (auto u : reg.view<UnitStatsComponent, TransformComponent, HealthComponent>(entt::exclude<CorpseComponent>)) {
+                        if (!Explosives::IsTarget(reg, m.owner, m.team, u)) continue;
+                        const glm::vec3 up = reg.get<TransformComponent>(u).Position;
+                        if (glm::length(glm::vec2(up.x - p.x, up.z - p.z)) <= m.triggerRadius * 1.5f) FieldGear::Slow(reg, u, 0.0f, m.immobilize);
+                    }
+                }
+                const int hit = Explosives::Explode(scene, reg.get<TransformComponent>(e).Position, m.radius, m.damage, m.ap, m.owner, m.team, m.structureMult, m.immobilize <= 0.0f, &m.split);   // la tagliola morde, non scoppia
                 SUN_CORE_INFO("Mina esplosa: {0} colpiti", hit);
                 scene.DestroyEntity(e);
             }

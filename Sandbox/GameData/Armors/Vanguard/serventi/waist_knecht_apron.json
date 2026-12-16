@@ -1,0 +1,23 @@
+{
+  "id": "waist_knecht_apron",
+  "resistances": {
+    "fire": 20,
+    "acid": 15,
+    "slash": 6
+  },
+  "displayName": "Grembiule di Cuoio",
+  "comment": "Grembiule di cuoio dal petto alle ginocchia (parte kn_apron).",
+  "location": "Waist",
+  "model_parts": {
+    "waist": "kn_apron"
+  },
+  "faction": "Vanguard",
+  "allowed_units": [
+    "ordo_knecht"
+  ],
+  "armor_rating": 4,
+  "coverage": 0.5,
+  "max_durability": 80.0,
+  "weight": 2.0,
+  "point_cost": 1
+}

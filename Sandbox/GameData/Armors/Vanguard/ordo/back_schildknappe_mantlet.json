@@ -1,0 +1,24 @@
+{
+  "id": "back_schildknappe_mantlet",
+  "resistances": {
+    "slash": 4,
+    "fire": -2
+  },
+  "displayName": "Mantelletta dell'Ordine",
+  "comment": "Mantelletta bianca dei Cavalieri con la croce nera, sulle spalle dello Schildknappe. Accende la parte ok_mantlet del modello. Chi la porta tiene il morale.",
+  "location": "Back",
+  "model_parts": {
+    "back": "ok_mantlet"
+  },
+  "faction": "Vanguard",
+  "allowed_units": [
+    "ordo_schildknappe"
+  ],
+  "armor_rating": 3,
+  "coverage": 0.3,
+  "max_durability": 70.0,
+  "weight": 0.0,
+  "point_cost": 1,
+  "morale_start_bonus": 6.0,
+  "morale_cap_bonus": 4.0
+}

@@ -13,6 +13,7 @@
 #include "VfxEvents.h"
 #include "DamageResolver.h"
 #include "BlockModel.h"
+#include "Harpoon.h"
 
 namespace SunEngine {
 
@@ -298,6 +299,33 @@ namespace SunEngine {
                 case VfxKind::Muzzle: SpawnMuzzle(e); break;
                 case VfxKind::FlamerJet: SpawnFlamerJet(e); break;
                 case VfxKind::Explosion: SpawnExplosion(e.pos, e.scale); break;
+                case VfxKind::SmokeCloud: {   // fumogena: sbuffi grigi larghi, lenti, che restano
+                    const float r = std::max(1.0f, e.scale);
+                    for (int i = 0; i < 5; ++i) {   // dense e alte: muro grigio da terra fino a 3 metri
+                        const glm::vec3 off(R(-1.0f, 1.0f) * r * 0.75f, R(0.2f, 1.0f) * std::min(3.0f, r * 0.6f), R(-1.0f, 1.0f) * r * 0.75f);
+                        Smoke(e.pos + off, 1, r * 0.45f, r * 0.9f, glm::vec4(0.66f, 0.65f, 0.62f, 0.8f), 4.5f, glm::vec3(0, 0.25f, 0), 0.3f);
+                    }
+                    break;
+                }
+                case VfxKind::FireBurn: {     // olio che brucia: lingue di fuoco basse e fumo nero
+                    const float r = std::max(0.5f, e.scale);
+                    for (int i = 0; i < 7; ++i) {
+                        Particle& p = Add();
+                        p.pos = e.pos + glm::vec3(R(-1.0f, 1.0f) * r * 0.75f, 0.05f, R(-1.0f, 1.0f) * r * 0.75f);
+                        p.vel = glm::vec3(R(-0.2f, 0.2f), R(1.5f, 2.6f), R(-0.2f, 0.2f));
+                        p.life = R(0.45f, 0.75f); p.drag = 1.2f; p.gravity = -1.0f;
+                        p.size0 = R(0.35f, 0.6f); p.size1 = R(0.9f, 1.5f);
+                        p.col0 = glm::vec4(1.0f, 0.8f, 0.4f, 1.0f); p.col1 = glm::vec4(0.7f, 0.12f, 0.02f, 0.0f);
+                        p.shape = VR::Flame; p.rot = R(0.0f, 6.28f); p.rotVel = R(-2.0f, 2.0f);
+                    }
+                    Smoke(e.pos + glm::vec3(R(-1.0f, 1.0f) * r * 0.5f, 0.8f, R(-1.0f, 1.0f) * r * 0.5f), 1, 0.4f, 1.4f, glm::vec4(0.1f, 0.09f, 0.08f, 0.45f), 1.6f, glm::vec3(0, 1.0f, 0), 0.3f);
+                    break;
+                }
+                case VfxKind::FlareLight: {   // razzo: punto rosso accecante che pulsa e fumo rosa che sale
+                    Glow(e.pos + glm::vec3(0, 0.15f, 0), 0.6f, 1.4f, glm::vec4(1.0f, 0.35f, 0.25f, 1.0f), 0.25f);
+                    Smoke(e.pos + glm::vec3(0, 0.3f, 0), 1, 0.2f, 0.9f, glm::vec4(0.75f, 0.35f, 0.32f, 0.35f), 2.0f, glm::vec3(0, 0.8f, 0), 0.2f);
+                    break;
+                }
                 case VfxKind::MeleeSlash: {
                     Slash s; s.p0 = e.pos; s.p1 = e.pos2; s.ctrl = e.dir; s.variant = e.variant; s.chain = e.flag;
                     s.duration = std::clamp(e.scale, 0.06f, 0.5f);
@@ -471,6 +499,35 @@ namespace SunEngine {
                 break;
             }
             default: break;
+            }
+        }
+
+        // Arpioni infilzati (Harpoon.h): la cima dalla bocca dell'arma al bersaglio (molle quando e' lasca, tesa quando
+        // si riavvolge) e l'asta di ferro che spunta dal corpo
+        void DrawHarpoons(Scene& scene) {
+            auto& reg = scene.GetRegistry();
+            const glm::vec4 rope(0.13f, 0.1f, 0.07f, 1.0f), iron(0.16f, 0.16f, 0.17f, 1.0f);
+            for (auto e : reg.view<HarpoonTetherComponent, TransformComponent>()) {
+                const auto& hp = reg.get<HarpoonTetherComponent>(e);
+                if (!reg.valid(hp.target) || !reg.all_of<TransformComponent>(hp.target)) continue;
+                const auto& st = reg.get<TransformComponent>(e);
+                const auto& tt = reg.get<TransformComponent>(hp.target);
+                const glm::vec3 a = Harpoon::ToWorld(hp.muzzleLocal, st.Position, st.AimYaw);
+                const glm::vec3 b = Harpoon::ToWorld(hp.anchorLocal, tt.Position, tt.Rotation.y);
+                const glm::vec3 dirIn = Harpoon::Yaw(tt.Rotation.y) * hp.dirLocal;
+                const float straight = glm::length(glm::vec2(b.x - a.x, b.z - a.z));
+                const float sag = hp.reeling ? 0.01f : std::clamp((hp.length - straight) * 0.5f + 0.06f, 0.04f, 1.0f);
+                const int n = 18;
+                glm::vec3 prev = a;
+                for (int i = 1; i <= n; ++i) {
+                    const float t = static_cast<float>(i) / n;
+                    const glm::vec3 p = glm::mix(a, b, t) - glm::vec3(0.0f, sag * 4.0f * t * (1.0f - t), 0.0f);
+                    const glm::vec3 ext = (p - prev) * 0.25f;
+                    VR::Streak(prev - ext, p + ext, MinW(0.026f, p), rope, rope, VR::Disc, false);
+                    prev = p;
+                }
+                const glm::vec3 d = glm::length(dirIn) > 1e-4f ? glm::normalize(dirIn) : glm::vec3(0, 0, -1);
+                VR::Streak(b - d * 0.55f, b + d * 0.1f, MinW(0.045f, b), iron, iron, VR::Disc, false);
             }
         }
 
@@ -820,6 +877,7 @@ namespace SunEngine {
                 if (trail.fx >= 0) DrawProjectile(trail, currentPos);
                 else DrawLegacy(trail, currentPos);
             }
+            DrawHarpoons(scene);
 
             // Fendenti: nastro lungo l'arco, rivelato durante il colpo e poi sfumato. Un alone largo e tenue sotto,
             // il taglio luminoso sopra (piu' spesso verso la punta che avanza).

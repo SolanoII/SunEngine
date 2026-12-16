@@ -1,0 +1,44 @@
+{
+  "id": "ordo_knecht",
+  "race": "human",
+  "displayName": "Knecht",
+  "comment": "Servo dei Fratelli Serventi: manovale per le riparazioni piu' pesanti e pericolose. Di solito non si schiera; quando l'Ordine e' a corto di braccia, prende il mazzapicchio e va avanti coi Cavalieri. Umano, senza Trascrizione e ancora senza mantello. Dotazione base: Carabina del Servente, Mazzapicchio, Razione da Campo. Sbloccabili: Sacchi di Sabbia, Badile da Trincea, Cappuccio del Servente, Gerla dei Mattoni, Grembiule di Cuoio.",
+  "ai_role": "melee",
+  "skeleton": "kingship_footman",
+  "animated_body": "human",
+  "point_cost": 4,
+  "stamina": 115.0,
+  "stamina_regen": 12.5,
+  "toughness": 12,
+  "armor_rating": 2,
+  "strength": 24,
+  "accuracy_skill": 32,
+  "melee_skill": 30,
+  "morale": 60,
+  "suppression_threshold": 40,
+  "vision_range": 120,
+  "fov_degrees": 90,
+  "weight_capacity": 85.0,
+  "base_speed": 2.9,
+  "health": 95.0,
+  "default_loadout": {
+    "primary": "ordo_servant_carbine",
+    "secondary": "",
+    "melee": "ordo_knecht_maul",
+    "equipment": [
+      "field_ration",
+      "",
+      ""
+    ],
+    "armor": {
+      "head": "head_knecht",
+      "torso": "torso_knecht",
+      "arm_l": "arm_l_knecht",
+      "arm_r": "arm_r_knecht",
+      "leg_l": "leg_l_knecht",
+      "leg_r": "leg_r_knecht"
+    }
+  },
+  "strict_loadout": true,
+  "loadout_version": 1
+}

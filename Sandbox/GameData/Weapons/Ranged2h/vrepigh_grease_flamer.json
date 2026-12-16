@@ -1,0 +1,57 @@
+{
+  "id": "vrepigh_grease_flamer",
+  "look_type": "flamer",
+  "damage_types": {
+    "fire": 100
+  },
+  "displayName": "Lanciagrasso",
+  "faction": "Vrepighs",
+  "manufacturer": "vrepighs",
+  "slot_type": "primary",
+  "hand_type": "TwoHanded",
+  "weight_kg": 6.0,
+  "point_cost": 5,
+  "has_scope": false,
+  "has_underbarrel": false,
+  "is_melee": false,
+  "magazine_size": 50,
+  "suppression_value": 12,
+  "suppression_slow": 0.5,
+  "reload_time_sec": 3.0,
+  "fire_modes": [
+    "auto"
+  ],
+  "rate_of_fire": 600.0,
+  "base_damage": 45.0,
+  "armor_penetration": 8,
+  "range_effective": 8.0,
+  "spread_base": 0.2,
+  "recoil_force": 0.05,
+  "heat_capacity": 100000.0,
+  "projectile_type": "flamer",
+  "is_beam": true,
+  "primary_color": [
+    1.0,
+    0.3,
+    0.0,
+    0.8
+  ],
+  "projectile_width": 0.8,
+  "weapon_scale": [
+    0.18,
+    0.2,
+    0.85
+  ],
+  "hold_offset": [
+    0.38,
+    -0.1,
+    -0.2
+  ],
+  "spare_magazines": 1,
+  "comment": "Bidoncino d'olio esausto, pompa da bicicletta e una lancia di tubo con lo stoppino acceso in punta. Getto di grasso in fiamme a cono, corto (8 m). 50 di serbatoio e un bidone di riserva. Arma nuova, non ancora data a nessuna unita'.",
+  "allowed_units": [],
+  "unassigned": true,
+  "flamer_cone_angle": 40.0,
+  "cqc": true,
+  "damage_pure": true
+}

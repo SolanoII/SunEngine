@@ -47,6 +47,8 @@ namespace SunEngine {
         const std::array<float, CASCADE_COUNT>& GetCascadeSplits() const {
             return m_CascadeSplits;
         }
+        // Per cascata: profondita' coperta (metri) e lato di un texel (metri). Servono alle ombre morbide (PCSS)
+        glm::vec2 GetCascadeWorld(int cascade) const { return m_CascadeWorld[cascade]; }
 
         GLuint GetShadowUBO() const { return m_ShadowUBO; }
 
@@ -66,6 +68,7 @@ namespace SunEngine {
 
         std::array<glm::mat4, CASCADE_COUNT> m_LightSpaceMatrices{};
         std::array<float, CASCADE_COUNT>     m_CascadeSplits{};
+        std::array<glm::vec2, CASCADE_COUNT> m_CascadeWorld{};
         float m_ShadowBias = 0.0035f;
         float m_NormalBias = 0.20f;
         // Calcola i corner del frustum per una cascade

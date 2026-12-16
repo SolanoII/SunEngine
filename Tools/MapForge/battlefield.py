@@ -107,16 +107,23 @@ walls_along(rear, WALL_H, COMMS)
 duckboards(line)
 
 
-def slope_steps(xc, length, z_face, toward, height, depth, n=4):
+def slope_steps(xc, length, z_face, toward, height, depth, n=None):
     """collisione del pendio di terra (earth_bank): blocchi nascosti a gradini sotto la scarpata, dal muro verso fuori.
-    Seguono il profilo della mesh (altezza = H * t^1.35, t = 1 al muro) e salgono di meno di 0.6 m per gradino: ci si
-    cammina sopra, i colpi si fermano nella terra come si vede."""
+    Seguono il profilo della mesh (altezza = H * t^1.35, t = 1 al muro) e salgono a gradini: ci si
+    cammina sopra, i colpi si fermano nella terra come si vede. Ogni gradino sale al massimo di 0.4 m: la navmesh sale
+    0.5, e un gradino piu' alto fa del ciglio un'isola da cui un bot salito scavalcando non scende piu'."""
+    if n is None:
+        n = 4
+        while n < 12:
+            hs = [height * (1.0 - (k + 0.5) / n) ** 1.35 for k in range(n)]
+            if max([hs[0] - hs[1]] + [hs[k] - hs[k + 1] for k in range(n - 1)] + [hs[-1]]) <= 0.4: break
+            n += 1
     for k in range(n):
         reach = depth * (k + 1) / n                      # dal muro fin qui
         t = 1.0 - (k + 0.5) / n
         h = height * t ** 1.35
         if h < 0.08: continue
-        block(xc, 0, z_face + toward * reach / 2, length, h, reach, EARTH, 'earthworks', hidden=True)
+        block(xc, 0, z_face + toward * reach / 2, length, h, reach, EARTH, 'earthworks', hidden=True, terrain=True)   # terreno: l'appoggio lo da' la mesh dell'argine
 
 
 def glacis(pts, toward, height, depth, gaps):

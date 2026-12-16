@@ -174,6 +174,12 @@ namespace SunEngine {
             SwarmState& s = m_Swarm[e];
             s.cooldown = std::max(0.0f, s.cooldown - dt);
             if (s.node != entt::null && (!SwarmAlive(s.node) || SwarmRank(s.node) <= SwarmRank(e))) { s.node = entt::null; }   // nodo caduto
+            // aggregato (GameLayerAggregates.cpp): il suo nodo e' il capo, finche' vive
+            if (e != m_PlayerEntity)
+                if (const auto* ag = reg.try_get<AggregateComponent>(e); ag && SwarmAlive(ag->leader) && SwarmRank(ag->leader) > SwarmRank(e)) {
+                    s.node = ag->leader; s.lastNode = ag->leader;
+                    continue;
+                }
             const bool isPlayer = e == m_PlayerEntity;
             if (isPlayer) {
                 if (keyB) {
@@ -251,6 +257,10 @@ namespace SunEngine {
             s.orderKind = order ? order->kind : -1;
             s.orderFrom = from;
             if (order) s.orderPos = order->pos;
+            if (auto* ag = reg.try_get<AggregateComponent>(e)) {   // aggregato: l'ordine lo esegue l'IA, dentro il guinzaglio dal capo
+                ag->orderKind = order ? order->kind : -1;
+                if (order) { ag->orderPos = order->pos; ag->orderRadius = order->radius; }
+            }
             glm::vec3 vel(0.0f);
             if (s.hasLast && dt > 0.0f) vel = (t.Position - s.lastPos) / dt;
             s.lastPos = t.Position; s.hasLast = true; vel.y = 0.0f;
@@ -272,7 +282,10 @@ namespace SunEngine {
             // bot collegati: vanno dove dice la bandiera, altrimenti restano attorno al nodo
             if (e != m_PlayerEntity && reg.all_of<BotBrainComponent>(e)) {
                 const bool owned = s.guardAdded || !reg.all_of<BotGuardPostComponent>(e);
-                if (owned) {
+                if (owned && reg.all_of<AggregateComponent>(e)) {   // l'aggregato segue il capo da se' (BotAISystem), niente presidio
+                    if (s.guardAdded) { if (reg.all_of<BotGuardPostComponent>(e)) reg.remove<BotGuardPostComponent>(e); s.guardAdded = false; }
+                }
+                else if (owned) {
                     if (s.coeso && s.node != entt::null) {
                         BotGuardPostComponent g;
                         if (order) { g.pos = order->pos; g.leash = order->kind == 1 ? 30.0f : order->kind == 2 ? order->radius * 2.5f : order->radius; }
@@ -360,19 +373,41 @@ namespace SunEngine {
             u.ApplyDefaultLoadout();
             m_PlayerRoster.push_back(u);
             m_SelectedSquadIndices = { static_cast<int>(m_PlayerRoster.size()) - 1 };
+            // SUN_TEST_AGGR=<unita'>,<n>: n unita' di quel tipo in squadra, aggregate alla prima
+            if (const char* ag = std::getenv("SUN_TEST_AGGR"); ag && *ag) {
+                EnsureUnitUids();
+                std::string spec = ag; const size_t c = spec.find(',');
+                const std::string type = spec.substr(0, c);
+                const int n = c == std::string::npos ? 2 : std::atoi(spec.c_str() + c + 1);
+                const std::uint64_t lead = m_PlayerRoster[m_SelectedSquadIndices[0]].uid;
+                for (int i = 0; i < n; ++i) {
+                    TrainedUnit a{ "Aggregato " + std::to_string(i + 1), type, glm::vec4(0.45f, 0.2f, 0.62f, 1.0f) };
+                    a.ApplyDefaultLoadout();
+                    m_PlayerRoster.push_back(a);
+                    EnsureUnitUids();
+                    m_PlayerRoster.back().aggregateOf = lead;
+                    m_SelectedSquadIndices.push_back(static_cast<int>(m_PlayerRoster.size()) - 1);
+                }
+            }
             m_SelectedVaultIndex = m_SelectedSquadIndices[0];
-            if (!StartVsBotMatch(0)) { SUN_CORE_ERROR("[prova] partita non avviata: {0}", m_VsBotMessage); if (GLFWwindow* w = glfwGetCurrentContext()) glfwSetWindowShouldClose(w, 1); stage = 3; return; }
+            if (!StartVsBotMatch(std::getenv("SUN_TEST_TIER") ? std::atoi(std::getenv("SUN_TEST_TIER")) : 0)) { SUN_CORE_ERROR("[prova] partita non avviata: {0}", m_VsBotMessage); if (GLFWwindow* w = glfwGetCurrentContext()) glfwSetWindowShouldClose(w, 1); stage = 3; return; }
             m_VsBotWarmup = 0.0f;
+            if (const char* tl = std::getenv("SUN_TEST_TIMELIMIT")) m_VsBotTimeLimit = static_cast<float>(std::atof(tl));   // partita breve: fine a tempo
             stage = 1; t = 0.0f;
             SUN_CORE_INFO("[prova] partita avviata con {0}", unit);
             return;
         }
         if (stage != 1) return;
         t += dt;
-        if (t > 3.0f && !SwarmFlagOf(m_PlayerEntity) && SwarmRank(m_PlayerEntity) > 1) {
+        // SUN_TEST_ORDER=<0|1|2|-1>: che bandiera mette il giocatore al terzo secondo (-1 nessuna; di base attacca);
+        // SUN_TEST_ORDER_DIST: a quanti metri davanti (di base 14)
+        static const int testOrder = std::getenv("SUN_TEST_ORDER") ? std::atoi(std::getenv("SUN_TEST_ORDER")) : 1;
+        static const float testOrderDist = std::getenv("SUN_TEST_ORDER_DIST") ? static_cast<float>(std::atof(std::getenv("SUN_TEST_ORDER_DIST"))) : 14.0f;
+        if (testOrder >= 0 && t > 3.0f && !SwarmFlagOf(m_PlayerEntity) && SwarmRank(m_PlayerEntity) > 1) {
             const auto& pt = m_Scene.GetRegistry().get<TransformComponent>(m_PlayerEntity);
             const float yr = glm::radians(pt.Rotation.y);
-            SwarmPlaceFlag(m_PlayerEntity, 1, pt.Position + glm::vec3(-std::sin(yr), 0.0f, -std::cos(yr)) * 14.0f);
+            SwarmPlaceFlag(m_PlayerEntity, testOrder, pt.Position + glm::vec3(-std::sin(yr), 0.0f, -std::cos(yr)) * testOrderDist);
+            SUN_CORE_INFO("[prova] bandiera {0} a {1:.0f} m", testOrder, testOrderDist);
         }
         // il giocatore cammina in avanti a tratti (le zampe devono muoversi)
         if (auto* pt = m_Scene.GetRegistry().try_get<TransformComponent>(m_PlayerEntity); pt && !std::getenv("SUN_TEST_ADVANCE")) {
@@ -401,6 +436,81 @@ namespace SunEngine {
                 pt->Rotation.y = glm::degrees(std::atan2(-to.x, -to.z)); pt->AimYaw = pt->Rotation.y;
             }
         }
+        // SUN_TEST_FAKEREMOTE=1: un bot alleato con aggregati fa da "compagno in rete" (la sua unita' e' la copia di un
+        // giocatore vero): i suoi aggregati li deve creare e muovere il codice dell'host per i compagni
+        static bool faked = false;
+        if (std::getenv("SUN_TEST_FAKEREMOTE") && !faked && t > 1.0f) {
+            for (auto& p : m_VsBotPlayers) {
+                if (p.human || p.active < 0) continue;
+                bool hasAggr = false;
+                for (const auto& sl : p.squad) if (sl.leader == p.active) hasAggr = true;
+                if (!hasAggr) continue;
+                VsBotClearAggregatesInField(p);
+                p.human = true; p.local = false; p.owner = 777;
+                auto& rm = m_Net.remotes[static_cast<Net::PeerId>(777)];
+                rm.puppet = p.squad[p.active].entity; rm.alive = true;
+                faked = true;
+                SUN_CORE_INFO("[prova] {0} ora fa da compagno in rete (slot {1})", p.name, p.active);
+                break;
+            }
+        }
+        // SUN_TEST_FIRE=1: finti consumi del giocatore (3 colpi al secondo e un uso di dotazione al quinto secondo), per
+        // provare il conto delle munizioni del mantenimento
+        if (std::getenv("SUN_TEST_FIRE")) {
+            static float acc = 0.0f; static bool usedEq = false;
+            auto& reg = m_Scene.GetRegistry();
+            acc += dt;
+            if (acc >= 1.0f) {
+                acc -= 1.0f;
+                auto* am = reg.try_get<AmmoComponent>(m_PlayerEntity);
+                auto* ws = reg.try_get<WeaponStateComponent>(m_PlayerEntity);
+                if (am && ws && am->activeIndex >= 0 && ws->currentAmmo >= 3) ws->currentAmmo -= 3;
+                else if (am && am->magazine[0] >= 3) am->magazine[0] -= 3;   // arma da fuoco non in mano
+            }
+            if (!usedEq && t > 5.0f) if (auto* a = reg.try_get<AmmoComponent>(m_PlayerEntity); a && a->equipmentUses[0] > 0) { a->equipmentUses[0] -= 1; usedEq = true; }
+        }
+        // SUN_TEST_AWAY=<s>: a quel secondo il giocatore abbandona (la partita deve continuare, a x10 se restano solo bot)
+        static const float awayAt = std::getenv("SUN_TEST_AWAY") ? static_cast<float>(std::atof(std::getenv("SUN_TEST_AWAY"))) : -1.0f;
+        static bool wentAway = false;
+        static double awayWall = 0.0;
+        if (awayAt > 0.0f && !wentAway && t >= awayAt) {
+            wentAway = true; awayWall = glfwGetTime();
+            VsBotAbandon();
+            SUN_CORE_INFO("[prova] abbandono: away {0}, solo bot {1}", m_VsBotAway, VsBotOnlyBots());
+        }
+        static bool loggedEnd = false;
+        if (wentAway && !loggedEnd && m_VsBotResult != 0) {
+            loggedEnd = true;
+            SUN_CORE_INFO("[prova] fine partita dopo l'abbandono: tempo di gioco {0:.0f} s, tempo vero {1:.1f} s", m_VsBotTime, glfwGetTime() - awayWall);
+        }
+        // SUN_TEST_PENDING=1: al decimo secondo prova il conto di una partita lasciata in corso (risultato finto: vittoria,
+        // prima unita' caduta)
+        if (std::getenv("SUN_TEST_PENDING")) {
+            static bool done = false;
+            if (!done && t > 10.0f) {
+                done = true;
+                VsBotStorePending();
+                std::vector<std::uint8_t> st(m_VsBotPending.squad.size(), 0);
+                if (!st.empty()) st[0] = 2;
+                VsBotSettlePending(m_VsBotPending.team, st, false);
+                SUN_CORE_INFO("[prova] partita lasciata: {0}, +{1} studio, +{2} energia, mantenimento {3}, mostra {4}",
+                              m_VsBotPending.label, m_VsBotPending.study, m_VsBotPending.energy, m_VsBotPending.upkeep, m_VsBotPending.show);
+            }
+        }
+        // SUN_TEST_KILLME=<s>: a quel secondo il giocatore cade; un secondo dopo prende il controllo di un aggregato
+        static const float killAt = std::getenv("SUN_TEST_KILLME") ? static_cast<float>(std::atof(std::getenv("SUN_TEST_KILLME"))) : -1.0f;
+        static bool killed = false, took = false;
+        if (killAt > 0.0f && !killed && t >= killAt) {
+            killed = true;
+            if (auto* hp = m_Scene.GetRegistry().try_get<HealthComponent>(m_PlayerEntity)) hp->currentHealth = 0.0f;
+            SUN_CORE_INFO("[prova] il giocatore cade");
+        }
+        if (killed && !took && t >= killAt + 1.5f) {
+            took = true;
+            const int me = VsBotMeIndex();
+            if (me >= 0) for (int i = 0; i < static_cast<int>(m_VsBotPlayers[me].squad.size()); ++i)
+                if (m_VsBotPlayers[me].squad[i].state == VsBotSlotState::InField && i != m_VsBotPlayers[me].active) { VsBotTakeOver(i); SUN_CORE_INFO("[prova] presa di controllo dello slot {0}: attivo {1}", i, m_VsBotPlayers[me].active); break; }
+        }
         if (t >= nextShot) { nextShot += 2.5f; m_SwarmTestShot = true; }   // foto in OnImGuiRender, a scena disegnata
         static float nextLog = 2.0f;
         if (t >= nextLog) {
@@ -410,6 +520,32 @@ namespace SunEngine {
             const auto it = m_Swarm.find(m_PlayerEntity);
             SUN_CORE_INFO("[prova] t={0:.0f}s sciame in campo {1}: coesi {2}, istinto {3}, collegati {4}, con bonus di sciame {5}; io: seguaci {6}, bandiere {7}",
                 t, m_Swarm.size(), coesi, istinto, collegati, inSciame, it != m_Swarm.end() ? it->second.followers : -1, m_SwarmFlags.size());
+            // aggregati: per ogni giocatore, stato degli slot e distanza dal capo
+            auto& reg = m_Scene.GetRegistry();
+            for (const auto& p : m_VsBotPlayers) {
+                std::string line;
+                for (int i = 0; i < static_cast<int>(p.squad.size()); ++i) {
+                    const auto& sl = p.squad[i];
+                    char b[128];
+                    float d = -1.0f;
+                    if (sl.state == VsBotSlotState::InField && reg.valid(sl.entity))
+                        if (const auto* ag = reg.try_get<AggregateComponent>(sl.entity); ag && reg.valid(ag->leader))
+                            d = glm::distance(reg.get<TransformComponent>(sl.entity).Position, reg.get<TransformComponent>(ag->leader).Position);
+                    int intent = -1, hasT = 0, mv = 0;
+                    if (sl.state == VsBotSlotState::InField && reg.valid(sl.entity))
+                        if (const auto* br = reg.try_get<BotBrainComponent>(sl.entity)) { intent = static_cast<int>(br->intent); hasT = br->target != entt::null; mv = br->isMoving; }
+                    int ok = -1; float fd = -1.0f;
+                    if (sl.state == VsBotSlotState::InField && reg.valid(sl.entity))
+                        if (const auto* ag = reg.try_get<AggregateComponent>(sl.entity); ag && ag->orderKind >= 0) {
+                            ok = ag->orderKind; const auto& ep = reg.get<TransformComponent>(sl.entity).Position;
+                            fd = glm::length(glm::vec2(ag->orderPos.x - ep.x, ag->orderPos.z - ep.z));
+                        }
+                    std::snprintf(b, sizeof(b), " [%d %s%s L%d%s d%.0f i%d t%d m%d o%d f%.0f]", i, sl.unit.blueprintId.substr(7).c_str(), i == p.active ? "*" : "",
+                        sl.leader, sl.state == VsBotSlotState::InField ? "F" : sl.state == VsBotSlotState::Fallen ? "X" : "R", d, intent, hasT, mv, ok, fd);
+                    line += b;
+                }
+                SUN_CORE_INFO("[aggr] {0} t{1}:{2}", p.name, p.team, line);
+            }
         }
         static const float total = std::getenv("SUN_TEST_SECONDS") ? std::max(5.0f, static_cast<float>(std::atof(std::getenv("SUN_TEST_SECONDS")))) : 26.0f;
         if (t > total) { stage = 2; if (GLFWwindow* w = glfwGetCurrentContext()) glfwSetWindowShouldClose(w, 1); }

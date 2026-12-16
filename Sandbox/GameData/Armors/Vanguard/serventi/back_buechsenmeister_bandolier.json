@@ -1,0 +1,24 @@
+{
+  "id": "back_buechsenmeister_bandolier",
+  "resistances": {
+    "pierce": 6,
+    "slash": 8,
+    "blunt": 6
+  },
+  "displayName": "Bandoliera dei Proiettili",
+  "comment": "Bandoliera di cuoio a tracolla coi bossoli d'ottone del pezzo (parte srv_bandolier): il servente ha sempre il colpo pronto e il morale tiene.",
+  "location": "Back",
+  "model_parts": {
+    "back": "srv_bandolier"
+  },
+  "faction": "Vanguard",
+  "allowed_units": [
+    "ordo_buechsenmeister"
+  ],
+  "armor_rating": 3,
+  "coverage": 0.2,
+  "max_durability": 100.0,
+  "weight": 2.5,
+  "point_cost": 1,
+  "morale_start_bonus": 4.0
+}

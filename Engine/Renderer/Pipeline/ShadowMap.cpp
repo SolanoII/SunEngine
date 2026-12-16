@@ -188,6 +188,7 @@ namespace SunEngine {
                 0.1f, radius * 2.0f + 40.0f);
 
             m_LightSpaceMatrices[c] = lightProj * lightView;
+            m_CascadeWorld[c] = glm::vec2(radius * 2.0f + 40.0f - 0.1f, (2.0f * radius) / static_cast<float>(m_Resolution));
 
             cascadeNear = cascadeFar;
         }

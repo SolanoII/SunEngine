@@ -18,6 +18,11 @@ import photo_lib
 import arch
 import arch2
 import arch3
+import arch_vrep
+import arch_vrep2
+import arch_vrep3
+import arch_equip
+import arch_ordo
 from arch import Lay
 
 ROOT = os.path.abspath(os.path.join(HERE, '..', '..'))
@@ -41,6 +46,21 @@ def archetype(wid, style):
     A = arch
     has = lambda *k: any(x in wid for x in k)
     if has(*SKIP): return None
+    V = arch_vrep    # armi dei Vrepigh: ferro rimasticato e risputato montato
+    VREP = {'gunner_crude_rifle': (V.crude_rifle, {}), 'zhelvar_rifle': (V.old_rifle, {}), 'raider_burst_rifle': (V.burst_rifle, {}),
+            'gunner_heavy_crude_gun': (V.heavy_gun, {}), 'tusker_heavy_crude_gun': (V.heavy_gun, {'shield': True}),
+            'raider_beam_rifle': (V.jar_rifle, {'kind': 'beam'}), 'raider_discharge_rifle': (V.jar_rifle, {'kind': 'discharge'}),
+            'gunner_rocket_launcher': (V.rocket_tube, {}), 'pighcib_blunderbuss': (V.scrap_blunderbuss, {}),
+            'tusker_crude_pistol': (V.crude_pistol, {'kind': 'tusker'}), 'kragh_pistol': (V.crude_pistol, {'kind': 'kragh'}),
+            'pighcib_pistol': (V.crude_pistol, {'kind': 'pighcib'}),
+            'tusker_cleaver': (V.scrap_cleaver, {'kind': 'plate'}), 'gunner_cleaver': (V.scrap_cleaver, {'kind': 'saw'}),
+            'vrepigh_cleaver_1h': (V.scrap_cleaver, {'kind': 'brute'}), 'zhelvar_cleaver': (V.scrap_cleaver, {'kind': 'spring'}),
+            'tusker_heavy_cleaver': (V.heavy_slab, {}), 'pighcib_knife_small': (V.shiv, {}), 'pighcib_wrench': (V.scrap_wrench, {})}
+    if wid in arch_vrep3.REDO: return arch_vrep3.REDO[wid][0], {}   # le quattro armi di linea rifatte
+    if wid in arch_equip.NEW: return arch_equip.NEW[wid][0], {}       # equipaggiamenti di campo
+    if wid in arch_ordo.NEW: return arch_ordo.NEW[wid][0], {}         # armi dell'Ordo Domus Humilitatis
+    if wid in VREP: return VREP[wid]
+    if wid in arch_vrep2.NEW: return arch_vrep2.NEW[wid][0], {}   # armi nuove dei Vrepigh (non ancora assegnate)
     if has('meatshield_lead_pipe'): return arch3.lead_pipe, {}
     if has('meatshield_scrap_pistol'): return arch3.scrap_pistol, {}
     if has('meatshield_scrap_rifle'): return arch3.scrap_rifle, {}
@@ -124,7 +144,7 @@ PHOTO = {1: ('fine_grained_wood', 1.0, 0.85, 0.25, 0.8),      # calci e impugnat
          5: ('brown_leather', 1.0, 0.7, 0.3, 0.7),            # cuoio, gomma
          6: ('hessian_230', 1.5, 0.7, 0.2, 0.6)}              # tela
 PHOTO_OF = {'parkerized': 2, 'steel': 2, 'blued': 2, 'bare': 2, 'gunmetal': 2, 'brass': 2, 'copper': 2, 'wood': 1, 'wood_dark': 1,
-            'leather': 5, 'rubber': 5, 'paint_k': 3, 'paint_v': 3, 'paint_w': 3, 'hazard': 3, 'scrap': 4, 'scrap_red': 4, 'cloth': 6}
+            'leather': 5, 'rubber': 5, 'paint_k': 3, 'paint_v': 3, 'paint_w': 3, 'hazard': 3, 'scrap': 4, 'scrap_red': 4, 'cloth': 6, 'weld': 2, 'chewed': 4}
 
 
 def g2b(v):
@@ -277,7 +297,7 @@ def build_mesh(B, wid):
         tmp.attributes.new('base', 'FLOAT_COLOR', 'POINT').data.foreach_set('color', np.tile([*col, 1.0], n))
         tmp.attributes.new('rm', 'FLOAT_VECTOR', 'POINT').data.foreach_set('vector', np.tile([rough, metal, bare], n))
         tmp.attributes.new('fx', 'FLOAT_VECTOR', 'POINT').data.foreach_set('vector', np.tile([bump, rust, float(PHOTO_OF.get(mat, 0))], n))
-        tmp.attributes.new('act', 'FLOAT', 'POINT').data.foreach_set('value', np.full(n, 1.0 if act else 0.0))
+        tmp.attributes.new('act', 'FLOAT', 'POINT').data.foreach_set('value', np.full(n, 2.0 if act == 'ammo' else (1.0 if act else 0.0)))
         out.from_mesh(tmp); bpy.data.meshes.remove(tmp)
     # spazio del gioco -> Blender
     kit.transform(out, Matrix(((1, 0, 0, 0), (0, 0, -1, 0), (0, 1, 0, 0), (0, 0, 0, 1))))
@@ -324,10 +344,14 @@ def forge_one(path, size_px, preview_dir):
         for attr, key in (('grip_r', 'grip_right'), ('grip_l', 'grip_left')):   # prese spostate dal modello (es. impugnature dall'alto)
             if getattr(B, attr, None) is not None: j['anchors'][key] = [round(float(v), 4) for v in getattr(B, attr)]
         with open(path, 'w', encoding='utf-8') as f: json.dump(j, f, indent=2, ensure_ascii=False)
-    has_action = any(a_ for _, _, a_ in B.parts)
-    if has_action or 'action' in j:   # parte mobile (pompa): corsa verso il calcio, letta dal gioco
-        if has_action: j['action'] = {'travel': round(float(B.action_travel), 4), 'axis': [0, 0, 1]}
+    has_action = any(a_ is True for _, _, a_ in B.parts)
+    has_ammo = any(a_ == 'ammo' for _, _, a_ in B.parts)
+    if has_action or 'action' in j or has_ammo or 'ammo_part' in j:
+        if has_action: j['action'] = {'travel': round(float(B.action_travel), 4), 'axis': [0, 0, 1]}   # pompa: corsa verso il calcio
         else: j.pop('action', None)
+        if has_ammo:   # munizioni a vista: scendono (o spariscono) col caricatore
+            j['ammo_part'] = {'travel': round(float(B.ammo_travel), 4), 'axis': [round(float(v), 4) for v in B.ammo_axis], 'hide_empty': bool(B.ammo_hide_empty)}
+        else: j.pop('ammo_part', None)
         with open(path, 'w', encoding='utf-8') as f: json.dump(j, f, indent=2, ensure_ascii=False)
     ob = build_mesh(B, wid)
     me = ob.data
@@ -374,11 +398,16 @@ def forge_one(path, size_px, preview_dir):
     me.materials.append(wm)
     for nmn in ('base', 'rm', 'fx'):
         if nmn in me.attributes: me.attributes.remove(me.attributes[nmn])
-    act_ob = None
-    if has_action:   # separa la parte mobile: stessa texture, oggetto a parte
-        act_ob = ob.copy(); act_ob.data = me.copy(); act_ob.name = wid + '_action'
-        bpy.context.scene.collection.objects.link(act_ob)
-        for o_, keep in ((ob, 0.0), (act_ob, 1.0)):
+    act_ob = ammo_ob = None
+    if has_action or has_ammo:   # separa la parte mobile e le munizioni: stessa texture, oggetti a parte
+        split = [(ob, 0.0)]
+        if has_action:
+            act_ob = ob.copy(); act_ob.data = me.copy(); act_ob.name = wid + '_action'
+            bpy.context.scene.collection.objects.link(act_ob); split.append((act_ob, 1.0))
+        if has_ammo:
+            ammo_ob = ob.copy(); ammo_ob.data = me.copy(); ammo_ob.name = wid + '_ammo'
+            bpy.context.scene.collection.objects.link(ammo_ob); split.append((ammo_ob, 2.0))
+        for o_, keep in split:
             bmx = bmesh.new(); bmx.from_mesh(o_.data)
             lay_ = bmx.verts.layers.float.get('act')
             bmesh.ops.delete(bmx, geom=[v for v in bmx.verts if abs(v[lay_] - keep) > 0.5], context='VERTS')
@@ -400,6 +429,13 @@ def forge_one(path, size_px, preview_dir):
                                   export_image_format='JPEG', export_jpeg_quality=90, export_tangents=True)
         objs.append(act_ob)
     elif os.path.exists(act_path): os.remove(act_path)
+    ammo_path = os.path.join(OUT, wid + '_ammo.glb')
+    if ammo_ob:
+        for o in bpy.context.view_layer.objects: o.select_set(o is ammo_ob)
+        bpy.ops.export_scene.gltf(filepath=ammo_path, export_format='GLB', use_selection=True, export_yup=True, export_apply=True,
+                                  export_image_format='JPEG', export_jpeg_quality=90, export_tangents=True)
+        objs.append(ammo_ob)
+    elif os.path.exists(ammo_path): os.remove(ammo_path)
     if preview_dir: preview(objs, preview_dir, wid, size)
     return outp, len(me.polygons)
 
@@ -416,10 +452,11 @@ def preview(objs, d, wid, big):
     bb = np.array([o.matrix_world @ Vector(c) for o in objs for c in o.bound_box])
     ext = np.ptp(bb, 0); elong = ext.max() / max(np.sort(ext)[1], 1e-3)
     cam.data.type = 'ORTHO'; cam.data.ortho_scale = big * ((1.15 if big < 1.0 else 1.32) if elong > 2.5 else 1.9)   # armi oltre il metro: un po' di margine
-    ctr = Vector(bb.mean(0))
+    ctr = Vector((bb.min(0) + bb.max(0)) / 2)   # centro del riquadro: un pezzo acceso piccolo in punta non sposta l'inquadratura
     cam.location = ctr + Vector((big * 2, big * 0.35, big * 0.45))
     cam.rotation_euler = (ctr - cam.location).to_track_quat('-Z', 'Y').to_euler()
-    sc.render.resolution_x, sc.render.resolution_y = 900, 520
+    k_ = float(os.environ.get('FORGE_PREVIEW_SCALE', '1'))   # anteprime piu' grandi per guardare i dettagli
+    sc.render.resolution_x, sc.render.resolution_y = int(900 * k_), int(520 * k_)
     sc.view_settings.view_transform = 'AgX' if 'AgX' in [x.identifier for x in sc.view_settings.bl_rna.properties['view_transform'].enum_items] else 'Filmic'
     os.makedirs(d, exist_ok=True)
     sc.render.filepath = os.path.join(d, wid + '.png'); bpy.ops.render.render(write_still=True)

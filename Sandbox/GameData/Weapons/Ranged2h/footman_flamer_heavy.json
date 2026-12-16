@@ -8,6 +8,7 @@
   "manufacturer": "zeughaus",
   "slot_type": "primary",
   "hand_type": "TwoHanded",
+  "cqc": true,
   "weight_kg": 14.0,
   "point_cost": 8,
   "has_scope": false,

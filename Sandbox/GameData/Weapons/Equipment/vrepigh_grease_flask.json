@@ -1,0 +1,34 @@
+{
+  "id": "vrepigh_grease_flask",
+  "look_type": "power_pack",
+  "displayName": "Fiaschetta di Grasso",
+  "comment": "Tanica schiacciata di grasso nero. Click sinistro: il Vrepigh se lo spalma e corre come un dannato, +20% di velocita' per 6 secondi. Si riusa dopo 25 secondi.",
+  "faction": "Vrepighs",
+  "unassigned": true,
+  "equipment_type": "power_pack",
+  "weight_kg": 0.8,
+  "point_cost": 2,
+  "equipment_uses": 0,
+  "effect_duration": 6.0,
+  "equipment_cooldown": 25.0,
+  "move_speed_bonus": 0.2,
+  "primary_color": [
+    0.4,
+    0.12,
+    0.08,
+    1.0
+  ],
+  "slot_type": "equipment",
+  "hand_type": "OneHanded",
+  "is_melee": false,
+  "weapon_scale": [
+    0.1,
+    0.1,
+    0.1
+  ],
+  "hold_offset": [
+    0.0,
+    -0.05,
+    0.1
+  ]
+}

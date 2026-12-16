@@ -140,3 +140,5 @@ Va rilanciata quando cambia un modello a blocchi o se ne aggiunge uno. Le textur
 - **Sfoderare richiede tempo.** Il tempo dipende da dove sta l'arma (fondina 0,32 s, fianco 0,38 s, schiena 0,62 s,
   zaino 0,8 s), dal peso (`weight_kg`, 0,075 s per kg) e dalla forza dell'unità. Finché l'arma non è arrivata in mano
   non si spara. L'arma parte dal suo posto sul corpo e arriva in mano con un arco del braccio; le mani la seguono.
+
+- `arch_ordo.py`: armi dell'Ordo Domus Humilitatis (caste del grado III e Fratelli Serventi). Ogni arma ha il suo modello a blocchi con le prese e la bocca (`NEW`, quarto campo).

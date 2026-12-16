@@ -54,6 +54,7 @@
 #include <miniaudio.h>
 #include <array>
 #include <map>
+#include <cstdio>
 #include <optional>
 #include <set>
 #include <functional>
@@ -83,7 +84,8 @@ namespace SunEngine {
         Servers,    // lobby aperte in rete locale e sul server d'incontro, apertura della propria
         Story,      // PVE-STORY: le storie del mondo da rigiocare, fuori dal sistema delle squadre
         Storehouse, // magazzino: gli esemplari degli oggetti con rarita', condizione e tratti
-        Codex       // tutto quello che c'e' nel gioco: unita', nemici, armi, equipaggiamento, armature, con le statistiche
+        Codex,      // tutto quello che c'e' nel gioco: unita', nemici, armi, equipaggiamento, armature, con le statistiche
+        Home        // ingresso: titolo, GIOCA grande e le sezioni del gioco con la loro spiegazione (GameLayerHome.cpp)
     };
 
     enum class EditorGizmoMode {
@@ -92,11 +94,19 @@ namespace SunEngine {
         Scale
     };
 
+    // Carnagione dei Vrepighs, come in "Primo Incontro": dal grigio sporco al viola scurissimo (prima erano verdi).
+    // I Pighcib sono un grigio piu' chiaro. Indici: 0 grigio sporco ... 5 viola quasi nero.
+    inline const glm::vec3 kVrepighSkin[6] = { { 0.36f, 0.34f, 0.35f }, { 0.31f, 0.28f, 0.32f }, { 0.27f, 0.22f, 0.29f },
+                                               { 0.22f, 0.17f, 0.25f }, { 0.17f, 0.12f, 0.20f }, { 0.12f, 0.08f, 0.15f } };
+    inline const glm::vec3 kPighcibSkin{ 0.40f, 0.37f, 0.39f };
+
     struct TrainedUnit {
         std::string customName;
         std::string blueprintId;
         glm::vec4 armorColor{ 1.0f };
         int facePreset = 0;
+        uint64_t uid = 0;   // identita' stabile (le squadre salvate la usano: gli indici del roster cambiano)
+        uint64_t aggregateOf = 0;   // aggregato di quest'unita' del garage (uid del capo, 0 = nessuno): entra con lui
 
         std::string primaryWeaponId = "auto_rifle_mg";
         std::string secondaryWeaponId = "footman_impulse_pistol";
@@ -209,7 +219,10 @@ namespace SunEngine {
         int CalculateBattlePoints() const {
             auto& bpm = BlueprintManager::Get();
             int points = 0;
-            if (const auto* unitBp = bpm.GetUnit(blueprintId)) points += unitBp->point_cost;
+            if (const auto* unitBp = bpm.GetUnit(blueprintId)) {
+                if (unitBp->debug_unit) return 0;   // personaggio di prova (la Sfera): non costa nulla, armi comprese
+                points += unitBp->point_cost;
+            }
             for (const std::string* wId : { &primaryWeaponId, &secondaryWeaponId, &meleeWeaponId,
                                             &equipmentSlots[0], &equipmentSlots[1], &equipmentSlots[2] }) {
                 const auto* wBp = bpm.GetWeapon(*wId);
@@ -414,6 +427,7 @@ namespace SunEngine {
         int points = 0;                          // punti battaglia (unita' + equipaggiamento)
         VsBotSlotState state = VsBotSlotState::Reserve;
         entt::entity entity = entt::null;        // bot in campo (il giocatore usa m_PlayerEntity)
+        int leader = -1;                         // aggregato: slot del capo nella stessa squadra (-1 = nessuno)
     };
     struct VsBotPlayer {
         std::string name;
@@ -426,6 +440,8 @@ namespace SunEngine {
         int active = -1;                         // slot in campo, -1 = in attesa di rientrare
         float respawnTimer = 0.0f;
         int64_t score = 0;                       // punti fatti in partita (danni e uccisioni): decide il bottino della battaglia
+        bool departed = false;                   // host: giocatore vero uscito, la sua squadra la guida l'IA (risultato a lui)
+        bool seen = false;                       // host: la sua copia e' arrivata almeno una volta (prima non e' "uscito")
         int CountState(VsBotSlotState st) const { int n = 0; for (const auto& s : squad) n += s.state == st ? 1 : 0; return n; }
         int PointsState(VsBotSlotState st) const { int n = 0; for (const auto& s : squad) n += s.state == st ? s.points : 0; return n; }
         int TotalPoints() const { int n = 0; for (const auto& s : squad) n += s.points; return n; }
@@ -445,6 +461,7 @@ namespace SunEngine {
         float wallThickness = 0.4f;
         float doorWidth = 2.5f;
         float doorHeight = 3.0f;
+        std::string behavior;   // blocchi: "" (dedotto), solido, scalabile, cavo, attraversabile (MapBlockRuleComponent)
 
         glm::vec4 color{ 0.5f, 0.5f, 0.5f, 1.0f };
     };
@@ -518,6 +535,20 @@ namespace SunEngine {
         // --- Modalita' Vs Bot: 5 contro 5 contro l'IA, tre code a punteggio ---
         void RenderVsBotQueues();                          // passo 3 dello schieramento: le 3 code con l'idoneita' della squadra
         bool StartVsBotMatch(int tierIdx);
+        // Squadre salvate (GameLayerSquads.cpp)
+        void EnsureUnitUids();                                       // da' un uid a chi non lo ha ancora
+        int RosterIndexOfUid(uint64_t uid) const;
+        std::vector<uint64_t> CurrentSquadUids() const;
+        bool PresetMatchesCurrent(int preset) const;
+        void SaveSquadPreset(int preset);                            // -1 = nuova
+        void LoadSquadPreset(int preset);
+        void ForgetUnitInPresets(uint64_t uid);
+        void RenderSquadPresets(float x, float y, float w, float h);
+        void RenderSquadOrder(float w);                              // ordine d'ingresso con frecce su/giu' e togli
+        int m_RenamePreset = -1;
+        char m_RenameBuf[48] = {};
+        bool m_RenameFocus = false;
+        int m_DeletePreset = -1;                                     // primo clic su ELIMINA: chiede conferma
         std::string SquadTypeCapProblem() const;          // "" se la squadra rispetta il massimo per tipo
         TrainedUnit MakeBotUnit(const std::string& unitId, int number) const;
         void AddBotExtras(TrainedUnit& u, int& budget) const;   // oggetti ricercabili a caso, entro il budget della coda
@@ -542,10 +573,50 @@ namespace SunEngine {
         int VsBotMeIndex() const;                          // la mia riga nel roster (-1 = nessuna)
         void VsBotFinish(int winnerTeam, int why);         // fine partita: vincitore (-1 pari) e motivo (0 eliminazione, 1 punti, 2 parita')
         void VsBotApplySpawnZones();                       // muri invisibili delle basi
+        // Regole contro le partite ferme (GameLayerVsBotRules.cpp): raggi X dopo 60 s senza scontri, 10 s al massimo in base
+        void UpdateVsBotRules(float dt);
+        void UpdatePartyTest(float dt);   // SUN_TEST_PARTY: prova in squadra con due copie del gioco (GameLayerParty.cpp)
+        void UpdateCollisionAudit(float dt);   // SUN_TEST_COLLISION: banco delle collisioni (GameLayerCollisionAudit.cpp)
+        void UpdateWalkTest(float dt);         // SUN_TEST_WALK: banco dei percorsi (GameLayerCollisionAudit.cpp)
+        bool m_WalkTestActive = false;         // i camminatori del banco: bot visibili, senza IA
+        void RenderVsBotRules();
+        void VsBotRulesReset();
+        bool VsBotInOwnBase(entt::entity e, int team) const;
+        float m_VsBotNoFight = 0.0f;
+        bool m_VsBotXray = false;
+        float m_VsBotXrayTick = 0.0f;
+        std::unordered_map<entt::entity, float> m_VsBotBaseTime;
+        std::unordered_map<entt::entity, float> m_VsBotPrevHp;
         void VsBotSwitchTeam(int playerIdx);               // un giocatore vero passa all'altra squadra al posto di un bot
         void VsBotPlaceMe(bool respawn);                   // mi mette al punto di schieramento della mia squadra
         void RenderVsBotZones();                           // bordo delle basi a terra
         void VsBotRespawnHuman(int slot);
+        // il giocatore entra in campo con lo slot: dal punto di schieramento, o (at) dove stava l'aggregato che prende
+        void VsBotEnterHuman(int slot, const glm::vec3* at = nullptr, float yaw = 0.0f, float hpFrac = 1.0f);
+        // Aggregati (GameLayerAggregates.cpp)
+        std::map<std::string, int> AggregateCaps(const TrainedUnit& leader) const;   // tipo -> quanti (blueprint + oggetti)
+        void VsBotAssignAggregates(VsBotPlayer& p, bool fromRoster);
+        std::vector<int> ResolveAggregates(const std::vector<const TrainedUnit*>& units) const;   // posto del capo, -1 = nessuno
+        bool VsBotSlotWaitsLeader(const VsBotPlayer& p, int slot) const;
+        void VsBotSpawnAggregates(VsBotPlayer& p, int leaderSlot, entt::entity leaderEntity);
+        void VsBotReleaseAggregates(VsBotPlayer& p, int leaderSlot);
+        void VsBotTrackField(VsBotPlayer& p);
+        void VsBotClearAggregatesInField(VsBotPlayer& p);
+        void VsBotTakeOver(int slot);
+        // host: aggregati dei compagni in rete (le loro squadre arrivano da loro, i loro aggregati li muove l'IA dell'host)
+        struct VsBotRemoteAggr {
+            int leader = -1;                     // slot del capo per cui sono in campo (-1 = nessuno)
+            int team = -1;
+            std::map<int, std::pair<entt::entity, VsBotSlotState>> held;   // slot -> bot e stato (quelli che tengo io)
+        };
+        std::unordered_map<std::uint64_t, VsBotRemoteAggr> m_VsBotRemoteAggr;
+        void VsBotApplyRemoteAggregates(VsBotPlayer& p);
+        void VsBotUpdateRemoteAggregates(VsBotPlayer& p);
+        void VsBotRemoteAggregateTaken(VsBotPlayer& p, int slot);
+        void NetAggregateTaken(int slot, entt::entity ghost);
+        void RenderSquadAggregates(float w);
+        void RenderAggregateHud();   // in partita: i miei aggregati (vita, distanza, ordine)
+        std::string SquadAggregateLeaderName(int rosterIdx) const;
         glm::vec3 VsBotSpawnPoint(int team, int i, bool jitter) const;
         void UpdateVsBotWorld(float deltaTime);           // il mondo continua mentre sei a terra / osservi
         void UpdateVsBotSpectator();                       // camera sugli alleati mentre sei a terra
@@ -582,6 +653,31 @@ namespace SunEngine {
         std::map<std::string, int64_t> m_MatchPsBefore;   // punti studio prima della partita (per le barre)
         int64_t m_MatchXpTotal = 0;
         int64_t m_MatchEnergy = 0;
+        // Mantenimento della squadra nel Vs Bot (GameLayerUpkeep.cpp): riparazioni, munizioni, dotazione
+        struct UpkeepLife {
+            bool open = false, seen = false;
+            int waitFrames = 0;
+            std::string weapons[2], equip[3];
+            int ammo[2] = { 0, 0 }, shots[2] = { 0, 0 }, uses[3] = { 0, 0, 0 }, used[3] = { 0, 0, 0 };
+        };
+        struct UpkeepLine { std::string name; bool fell = false; int64_t cost = 0; };
+        struct UpkeepState {
+            UpkeepLife life;
+            bool applied = false;
+            int shots = 0, uses = 0;
+            int64_t ammoCost = 0, repairCost = 0, before = 0;
+            std::vector<UpkeepLine> lines;
+        } m_Upkeep;
+        int64_t UnitServiceCost(const TrainedUnit& u, bool fell) const;   // riparazione (caduto) o revisione (sopravvissuto)
+        int64_t SquadServiceMax() const;                                   // squadra scelta: se cadessero tutti
+        void UpkeepReset();
+        void UpkeepBeginLife(const TrainedUnit& u);
+        void UpkeepTick();
+        void UpkeepEndLife();
+        void ApplyVsBotUpkeep();
+        void UpkeepSettleSquad(const std::vector<VsBotSlot>& squad);
+        void SettleSquadItems(const std::vector<VsBotSlot>& squad, bool lost, bool pvp);
+        void RenderUpkeepRecap();
         float m_MatchRevealTimer = 0.0f;
         bool m_MatchPlayerDied = false;          // il giocatore e' morto almeno una volta (5v5: ricompensa ridotta)
         int64_t m_MatchRawXp = 0;                // esperienza prima dei moltiplicatori
@@ -679,9 +775,40 @@ namespace SunEngine {
         std::string KillFeedName(entt::entity e, int* team) const;
         void UpdateKillFeed(float dt);
         void RenderKillFeed();
+        // Banco dei duelli (GameLayerDuel.cpp, SUN_DUEL)
+        struct DuelBenchState {
+            bool active = false, fighting = false, inner = false;
+            int stage = 0, frames = 0, reps = 10, rep = 0, steps = 6, done = 0;
+            size_t pair = 0;
+            float t = 0.0f, timeout = 60.0f, hpA0 = 1.0f, hpB0 = 1.0f, firstHit = -1.0f;
+            entt::entity a = entt::null, b = entt::null;
+            std::vector<std::pair<std::string, std::string>> pairs;
+            std::string out;
+        } m_Duel;
+        bool DuelBenchActive() const;
+        void UpdateDuelBench(float dt);
+        void DuelClearField();
         void UpdateSwarmTest(float dt);   // SUN_TEST_VSBOT: partita di prova con foto
         void CaptureSwarmTestShot();
         bool m_SwarmTestShot = false;
+        // Riprese per i video di presentazione (SUN_CAPTURE=<copione>): GameLayerCapture.cpp
+        struct CaptureState {
+            bool active = false, recording = false;
+            int stage = 0, frames = 0, written = 0;
+            float t = 0.0f, warmup = 3.0f, seconds = 6.0f, slowmo = 1.0f;
+            std::map<std::string, std::string> kv;      // chiave=valore del copione
+            std::vector<entt::entity> team[2];
+            std::FILE* pipe = nullptr;
+            glm::vec3 focus{ 0.0f }; bool focusInit = false;
+            float camYaw = 0.0f; bool camYawInit = false;
+            int w = 0, h = 0;
+        } m_Capture;
+        void UpdateCapture(float dt);
+        void CaptureCamera(float dt);
+        void CaptureFrame();
+        void CaptureStop();
+        std::string CaptureKey(const char* key, const char* def = "") const;
+        float CaptureNum(const char* key, float def) const;
         // Pelle della razza sul modello animato
         static const char* BodyLabelOf(int kind);
         void ApplySkinStyle(SkinnedModelInstanceComponent& sk, int kind);
@@ -698,6 +825,22 @@ namespace SunEngine {
         bool DrawItemOption(TrainedUnit& unit, std::string& slotRef, const std::string& wId, const WeaponBlueprint& wBP);                      // caricatore / riserva in basso a destra, dotazione in mano
         void RenderParryRings(bool deferred);      // anello giallo sotto i piedi durante la parata (Q)   // invecchia marcatori di colpo e flash dei blocchi
         void RenderHitMarkers();                   // cerchi sul punto colpito (HUD)
+        // Aggancio in mischia (ALT) con la lettura del colpo, e ritocchi del mirino: GameLayerLockOn.cpp
+        struct LockOnState {
+            entt::entity target = entt::null, owner = entt::null;
+            float lostTimer = 0.0f, noTargetTimer = 0.0f;
+            bool keyWas = false;
+        };
+        LockOnState m_Lock;
+        bool UpdateLockOn(float dt, TransformComponent& t, const glm::vec2& mouseDelta);   // true = agganciato: la visuale segue il bersaglio
+        entt::entity FindLockTarget(float maxDist, float maxAngleDeg, entt::entity exclude);
+        void ReleaseLock();
+        void RenderHomeUI();                       // ingresso del menu (GameLayerHome.cpp)
+        void RenderWelcome();                      // benvenuto del primo avvio: come si gioca, comandi, colori dei pulsanti (GameLayerWelcome.cpp)
+        void RenderLockOnHUD();                    // tipo del colpo in arrivo dal bersaglio agganciato e risposta che lo batte
+        void RenderShotPreview();                  // colpo bloccato dal riparo, spunta dei colpi a segno
+        void UpdateLockTest(float dt);             // SUN_TEST_LOCK: banco dell'aggancio
+        bool m_LockTestActive = false;
 
         // --- Campo da tiro (Testing Lobby): manichini in T-pose con tutti gli scheletri ---
         void SpawnTrainingDummies();               // dai "training_dummies" della mappa caricata
@@ -1023,6 +1166,29 @@ namespace SunEngine {
         void FlushItemWear();
         uint64_t GrantMissionLoot(const std::string& faction, int minRarity);
         bool DrawSlotChoices(TrainedUnit& unit, std::string& slotRef, const std::string& itemId, const std::string& name, bool isArmor);
+        // Personalizzazione (GameLayerCustomize.cpp): schede degli slot e arsenale con il confronto
+    public:
+        struct SlotChoice {
+            enum Kind { Base, Owned, Create, Locked } kind = Base;
+            std::string itemId;      // oggetto
+            std::string ref;         // da mettere nello slot (id o riferimento all'esemplare)
+            std::string name;
+            int rarity = 0;
+            float condition = 100.0f;
+            bool broken = false;
+            bool inUse = false;
+            int64_t cost = 0;        // Create: energia
+            uint64_t uid = 0;
+        };
+    private:
+        void GatherSlotChoices(const TrainedUnit& unit, const std::string& slotRef, const std::string& itemId, const std::string& name, bool isArmor, std::vector<SlotChoice>& out) const;
+        bool ApplySlotChoice(TrainedUnit& unit, std::string& slotRef, const SlotChoice& c);
+        void DrawCustomizeEquipment(TrainedUnit& unit, float width);
+        void DrawCustomizeArmor(TrainedUnit& unit, float width);
+        void DrawCustomizeAppearance(TrainedUnit& unit, float width);
+        int m_CustomizeSlot = 0;        // slot scelto nella scheda Equipaggiamento (0 primaria .. 5 terzo oggetto)
+        int m_CustomizeArmorSlot = 1;   // posto scelto nella scheda Armatura (ArmorSlot)
+        bool m_CustomizeShowLocked = true;
         // Trasmogrificazione (GameLayerLooks.cpp): aspetti sbloccati, scelta per slot, chi li vede in campo
         enum LookOwner { kLookMine = 0, kLookAlly = 1, kLookEnemy = 2 };
         void CollectLooks();                                                   // dotazioni e oggetti avuti -> aspetti sbloccati
@@ -1044,10 +1210,39 @@ namespace SunEngine {
         // Bottino della battaglia (PvP: Vs Bot con giocatori veri in entrambe le squadre). Chi perde perde gli oggetti
         // addosso alle sue unita' cadute (non quelli assicurati); l'host li divide fra i giocatori veri della squadra
         // vincitrice in proporzione ai punti fatti. Vedi GameLayerItems.cpp.
-        struct BattleLootLine { std::string ref; int kind = 0; std::string other; };   // kind: 0 preso, 1 perso, 2 salvato (assicurato)
+        struct BattleLootLine { std::string ref; int kind = 0; std::string other; };   // kind: 0 preso, 1 perso, 2 salvato (assicurato), 3 rotto (contro l'IA)
         std::vector<BattleLootLine> m_BattleLoot;
         std::set<std::string> m_BattleLootSeen;    // voci del bottino gia' ricevute (l'host le manda a pezzi)
         bool m_BattleLootSettled = false;          // perdite e assicurazioni di questa partita gia' applicate
+        // Partite lasciate in corso (GameLayerVsBotAway.cpp)
+        static constexpr int kVsBotFastForward = 10;   // restano solo bot: x10
+        bool m_VsBotAway = false;                  // sono uscito ma la partita continua qui (ultimo giocatore vero)
+        bool m_VsBotFFInner = false;
+        struct VsBotPending {
+            bool active = false, settled = false, show = false, pvp = false;
+            std::uint32_t matchId = 0;
+            std::uint64_t self = 0;
+            int team = 0;
+            double since = 0.0;
+            std::map<std::string, std::array<MatchXpLine, static_cast<size_t>(XpCategory::Count)>> xp;
+            std::vector<VsBotSlot> squad;
+            int64_t ammoCost = 0; int shots = 0, uses = 0;
+            std::string label;
+            int64_t study = 0, energy = 0, upkeep = 0;
+            std::vector<UpkeepLine> lines;
+            std::vector<BattleLootLine> loot;
+        } m_VsBotPending;                          // risultato atteso dall'host per la partita che ho lasciato
+        bool VsBotOnlyBots() const;
+        bool VsBotOtherHumansIn() const;
+        void VsBotAbandon();
+        void VsBotGoAway();
+        void VsBotDepartedToAi(VsBotPlayer& p);
+        void VsBotStorePending();
+        void VsBotSettlePending(int winner, const std::vector<std::uint8_t>& states, bool timedOut);
+        void UpdateVsBotPending();
+        void RenderVsBotAway();
+        void RenderVsBotPendingResult();
+        void NetSendVsResults();
         bool VsBotIsPvp() const;
         int64_t MatchCombatScore() const;
         void SettleBattleItems(bool lost);         // a fine partita (o abbandono): perdite, assicurazioni consumate
@@ -1136,6 +1331,17 @@ namespace SunEngine {
         std::unordered_map<size_t, BoneHitboxTemplate> m_HitboxTemplates;
         RifleAnimationController& AnimatedBodyController(AnimatedBodyKind kind);
         RifleAnimationController& ActiveAnimController();   // controller del modello animato in uso
+        // La Sfera (GameLayerSphere.cpp): niente mani ne' ossa; l'arma fluttua davanti a lei con le stesse leggi
+        // dell'impugnatura (WeaponHold.h), su un corpo finto fatto di due "spalle" ai lati della sfera
+        static bool IsSphereUnit(const std::string& unitId);
+        bool PlayerIsSphere();
+        bool PlaceWeaponOnSphere(bool leftHand, TransformComponent& weaponTransform, const BlockModel* model, const WeaponBlueprint* bp, bool otherHandBusy);
+        void GiveSphereOnce();                       // la Sfera arriva nel garage una volta, gratis
+        void UpdateDebugUnits();                     // la Sfera: invulnerabile e senza consumi
+        bool SphereHold(entt::entity e, bool leftHand, TransformComponent& weaponTransform, const BlockModel* model, const WeaponBlueprint* bp,
+                        bool otherHandBusy, WeaponHoldState& state, WeaponHoldInput in, float pitchDeg);
+        bool PlaceBotWeaponOnSphere(entt::entity bot, TransformComponent& weaponTransform, const BlockModel* model, const WeaponBlueprint* bp);
+        std::unordered_map<entt::entity, WeaponHoldState> m_SphereHolds;   // leggi dell'impugnatura dei bot Sfera
         bool PlaceWeaponOnAnimatedHand(bool leftHand, TransformComponent& weaponTransform, const BlockModel* model = nullptr,
             const WeaponBlueprint* bp = nullptr, bool otherHandBusy = false);
 
@@ -1145,6 +1351,7 @@ namespace SunEngine {
         // e spargono filo spinato, cavalli di frisia e croci. GameLayerProps.cpp
         void LoadProps();
         void DressMap(const std::string& mapId);
+        void BuildGroundGrid();   // quote del terreno dalle mesh di crateri, argini e passerelle (GameLayerProps.cpp)
         bool m_PropsLoaded = false;
         std::unordered_map<std::string, std::unique_ptr<SkinnedModel>> m_PropMeshes;
         std::unordered_map<std::string, std::unique_ptr<BlockModel>> m_PropModels;
@@ -1171,6 +1378,7 @@ namespace SunEngine {
         EquipmentSystem m_EquipmentSystem;   // scatola di munizioni e altra dotazione tattica
         GrugnSystem m_GrugnSystem;           // compagni grugn dei pighcib
         ExplosiveSystem m_ExplosiveSystem;
+        FieldGearSystem m_FieldGear;   // fumo, fuoco, razzi, filo spinato, rallentamenti (FieldGear.h)
         TurretSystem m_TurretSystem;        // armi pesanti piazzabili e manovrate (impulse_cannon)   // granate, mine, lampi delle esplosioni
         std::optional<SkeletonData> m_GrugnSkeleton;   // scheletro a cubi dello grugn (Skeletons/grugn.json)
         bool m_GrugnSkeletonLoaded = false;
@@ -1242,7 +1450,8 @@ namespace SunEngine {
         GameState m_GameState = GameState::MainMenu;
         GameState m_PrevGameState = GameState::MainMenu;   // per accorgersi di quando si entra o si esce da una partita
         void ResetMatchState(bool leaving);                            // tutto quello che una partita lascia in giro (vedi GameLayer.cpp)
-        MenuTab m_CurrentTab = MenuTab::StasisVault;
+        MenuTab m_CurrentTab = MenuTab::Home;   // si parte dall'ingresso
+        std::string m_PendingNav;               // scheda chiesta da fuori della barra (riquadri dell'ingresso): la apre RenderTopNavBar
 
         float m_GarageCameraAngle = 0.0f;
         float m_GarageCameraDistance = 3.2f;
@@ -1328,6 +1537,7 @@ namespace SunEngine {
         float m_ProfileSaveTimer = 0.0f;
 
         bool m_ShowOptionsMenu = false;
+        bool m_ShowWelcome = false;     // guida rapida riaperta da Opzioni (al primo avvio si apre da sola)
         bool m_IsFullscreen = false;
         int m_SelectedResolutionIdx = 0;
         // Dimensioni correnti della finestra (in pixel framebuffer).
@@ -1365,7 +1575,7 @@ namespace SunEngine {
         bool m_VsBotTWasDown = false;
         int m_VsBotTier = 0;
         float m_VsBotTime = 0.0f;
-        const float m_VsBotTimeLimit = 600.0f;     // 10 minuti
+        float m_VsBotTimeLimit = 600.0f;           // 10 minuti (le prove automatiche lo accorciano)
         int m_VsBotResult = 0;                     // 0 in corso, 1 vittoria, 2 sconfitta, 3 pareggio
         std::string m_VsBotEndReason;
         int m_VsBotReward = 0;

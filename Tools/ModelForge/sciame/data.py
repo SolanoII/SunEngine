@@ -11,11 +11,15 @@ claws = json.load(open(os.path.join(GD, 'Weapons', 'Melee1h', 'feral_claws.json'
 def moveset(speed=1.0, heavy=1.85):
     m = copy.deepcopy(claws['moveset'])
     for n in m['nodes'].values():
-        for k in n['timings']: n['timings'][k] = round(n['timings'][k] * speed, 3)
-        for k in n['combo_window']: n['combo_window'][k] = round(n['combo_window'][k] * speed, 3)
         n['stamina_cost'] = round(n['stamina_cost'] * speed, 1)
     m['nodes']['heavy_1']['damage_multiplier'] = heavy
     return m
+
+# Tempi dei colpi in fotogrammi a 30 al secondo (alla For Honor): (partenza, partenza concatenata, attivi, recupero)
+FRAMES_LIGHT = {'fast': (10, 10, 3, 18), 'medium': (14, 12, 3, 18), 'heavy': (24, 21, 4, 27)}   # artigli leggeri
+FRAMES_HEAVY = {'fast': (14, 14, 3, 24), 'medium': (21, 18, 4, 24), 'heavy': (30, 27, 6, 33)}   # grandi falci
+def frames(fs, name):
+    return {k: {'startup': v[0], 'chained': v[1], 'active': v[2], 'recovery': v[3]} for k, v in fs.items()}
 
 def melee(wid, name, units, dmg, reach, types, speed=1.0, comment='', heavy=1.85, backstab=1.0, lunge=0.0):
     d = {'id': wid, 'look_type': 'claws', 'damage_types': types, 'displayName': name,
@@ -23,6 +27,8 @@ def melee(wid, name, units, dmg, reach, types, speed=1.0, comment='', heavy=1.85
          'is_melee': True, 'hand_type': 'OneHanded', 'slot_type': 'Melee', 'weight_kg': 0.0, 'point_cost': 0,
          'base_damage': dmg, 'melee_reach': reach, 'backstab_multiplier': backstab, 'default_melee_type': 'Light',
          'weapon_scale': [0.0, 0.0, 0.0], 'hold_offset': [0.0, 0.0, 0.0], 'primary_color': [0.42, 0.12, 0.6, 1.0],
+         'melee_frames_comment': "Tempi in fotogrammi a 30 al secondo (alla For Honor): %s. fast = basso, medium = normale, heavy = pesante; chained = partenza nei colpi concatenati. L'abilita' in mischia li accelera o rallenta del 20%%." % ('arma pesante' if speed > 1.0 else 'artigli leggeri'),
+         'melee_frames': frames(FRAMES_HEAVY if speed > 1.0 else FRAMES_LIGHT, name),
          'moveset': moveset(speed, heavy)}
     if lunge: d['heavy_lunge_distance'] = lunge
     dump(os.path.join(GD, 'Weapons', 'Melee1h', wid + '.json'), d)
@@ -34,6 +40,7 @@ def ranged(wid, name, units, slot, extra, comment=''):
          'is_melee': False, 'spare_magazines': 0, 'reload_time_sec': 0.5, 'heat_capacity': 100000.0,
          'weapon_scale': [0.0, 0.0, 0.0], 'hold_offset': [0.0, 0.0, 0.0], 'barrel_offset': [0.0, 0.0, 0.0],
          'primary_color': [0.55, 0.12, 0.85, 0.95], 'core_color': [0.9, 0.6, 1.0, 1.0]}
+    if slot != 'secondary': d['cqc'] = True   # armi vive del corpo: niente impaccio in mischia
     d.update(extra)
     sub = 'Ranged1h' if slot == 'secondary' else 'Ranged2h'
     dump(os.path.join(GD, 'Weapons', sub, wid + '.json'), d)

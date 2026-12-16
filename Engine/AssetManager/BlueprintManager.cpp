@@ -103,6 +103,8 @@ namespace SunEngine {
                 if (j.contains("model_parts") && j["model_parts"].is_object())
                     for (auto it = j["model_parts"].begin(); it != j["model_parts"].end(); ++it)
                         if (it.value().is_string()) bp.modelParts.emplace_back(it.key(), it.value().get<std::string>());
+                if (j.contains("aggregate_bonus") && j["aggregate_bonus"].is_object())
+                    for (auto it = j["aggregate_bonus"].begin(); it != j["aggregate_bonus"].end(); ++it) if (it.value().is_number_integer()) bp.aggregateBonus[it.key()] = it.value().get<int>();
                 bp.armorRating = j.value("armor_rating", 0);
                 bp.coverage = j.value("coverage", 0.85f);
                 bp.maxDurability = j.value("max_durability", 100.0f);
@@ -185,6 +187,25 @@ namespace SunEngine {
                 bp.living_ammo_per_sec = std::max(0.0f, j.value("living_ammo_per_sec", 0.0f));
                 bp.backstab_multiplier = j.value("backstab_multiplier", 1.0f);
                 bp.wielder_speed_bonus = j.value("wielder_speed_bonus", 0.0f);
+                bp.cqc = j.value("cqc", false);
+                bp.harpoon = j.value("harpoon", false);
+                bp.harpoon_reel_speed = std::max(0.5f, j.value("harpoon_reel_speed", 4.5f));
+                bp.harpoon_max_length = std::max(2.0f, j.value("harpoon_max_length", 26.0f));
+                bp.shield_front = j.value("shield_front", false);
+                bp.unassigned = j.value("unassigned", false);
+                if (j.contains("melee_frames") && j["melee_frames"].is_object()) {
+                    auto readFd = [&](const char* key, MeleeFrameData& fd) {
+                        if (!j["melee_frames"].contains(key) || !j["melee_frames"][key].is_object()) return;
+                        const auto& fj = j["melee_frames"][key];
+                        fd.startup = fj.value("startup", fd.startup);
+                        fd.chained = fj.value("chained", fd.startup);
+                        fd.active = fj.value("active", fd.active);
+                        fd.recovery = fj.value("recovery", fd.recovery);
+                    };
+                    readFd("fast", bp.meleeFrames.fast);
+                    readFd("medium", bp.meleeFrames.medium);
+                    readFd("heavy", bp.meleeFrames.heavy);
+                }
                 bp.equipment_type = j.value("equipment_type", std::string());
                 bp.equipment_uses = j.value("equipment_uses", 0);
                 bp.equipment_range = j.value("equipment_range", 5.0f);
@@ -222,6 +243,14 @@ namespace SunEngine {
                 bp.morale_cap_bonus = j.value("morale_cap_bonus", 0.0f);
                 bp.morale_start_bonus = j.value("morale_start_bonus", 0.0f);
                 bp.explode_on_impact = j.value("explode_on_impact", false);
+                bp.grenade_effect = j.value("grenade_effect", std::string());
+                bp.effect_radius = j.value("effect_radius", 0.0f);
+                bp.effect_dps = j.value("effect_dps", 0.0f);
+                bp.roll = j.value("roll", false);
+                bp.immobilize_time = j.value("immobilize_time", 0.0f);
+                bp.slow_mult = j.value("slow_mult", 1.0f);
+                if (j.contains("aggregate_bonus") && j["aggregate_bonus"].is_object())
+                    for (auto it = j["aggregate_bonus"].begin(); it != j["aggregate_bonus"].end(); ++it) if (it.value().is_number_integer()) bp.aggregate_bonus[it.key()] = it.value().get<int>();
                 bp.structure_damage_multiplier = j.value("structure_damage_multiplier", 1.0f);
                 bp.structure_health = j.value("structure_health", 250.0f);
                 bp.ammo_capacity_bonus = j.value("ammo_capacity_bonus", 0.0f);
@@ -343,11 +372,26 @@ namespace SunEngine {
                                 node.swing = sw == "thrust" ? 0 : sw == "right_to_left" ? 1 : sw == "overhead" ? 2 : sw == "left_to_right" ? 3 : sw == "low_sweep" ? 4 : -1;
                             }
 
-                            if (nodeJson.contains("timings") && nodeJson["timings"].is_object()) {
-                                const auto& tj = nodeJson["timings"];
-                                node.timings.windup = tj.value("windup", 0.10f);
-                                node.timings.active = tj.value("active", 0.15f);
-                                node.timings.recovery = tj.value("recovery", 0.20f);
+                            // Tempi del colpo in fotogrammi (30 al secondo): dalla classe del colpo nell'arma (melee_frames),
+                            // o dal nodo ("frames": {"startup", "active", "recovery"}). I vecchi "timings" in secondi non
+                            // contano piu'.
+                            {
+                                const bool low = nodeKey.find("low") != std::string::npos, heavy = nodeKey.find("heavy") != std::string::npos;
+                                const bool chained = nodeKey.find("_2") != std::string::npos || nodeKey.find("_3") != std::string::npos;
+                                const MeleeFrameData& fd = low ? bp.meleeFrames.fast : (heavy ? bp.meleeFrames.heavy : bp.meleeFrames.medium);
+                                node.fStartup = chained ? fd.chained : fd.startup;
+                                node.fActive = fd.active;
+                                node.fRecovery = fd.recovery;
+                                if (nodeJson.contains("frames") && nodeJson["frames"].is_object()) {
+                                    const auto& fj = nodeJson["frames"];
+                                    node.fStartup = fj.value("startup", node.fStartup);
+                                    node.fActive = fj.value("active", node.fActive);
+                                    node.fRecovery = fj.value("recovery", node.fRecovery);
+                                }
+                                node.timings.windup = node.fStartup / 30.0f;
+                                node.timings.active = node.fActive / 30.0f;
+                                node.timings.recovery = node.fRecovery / 30.0f;
+                                node.framesSet = true;
                             }
 
                             if (nodeJson.contains("combo_window") && nodeJson["combo_window"].is_object()) {
@@ -485,6 +529,10 @@ namespace SunEngine {
                 bp.no_melee = j.value("no_melee", false);
                 bp.melee_fallback = j.value("melee_fallback", std::string());
                 bp.strict_loadout = j.value("strict_loadout", false);
+                bp.equip_all = j.value("equip_all", false);
+                bp.debug_unit = j.value("debug", false);
+                if (j.contains("aggregates") && j["aggregates"].is_object())
+                    for (auto it = j["aggregates"].begin(); it != j["aggregates"].end(); ++it) if (it.value().is_number_integer()) bp.aggregates[it.key()] = it.value().get<int>();
                 bp.race = j.value("race", std::string());
                 if (const RaceInfo* r = GetRace(bp.race)) bp.resist = r->resist;
                 if (j.contains("resistances")) {

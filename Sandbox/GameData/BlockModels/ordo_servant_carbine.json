@@ -1,0 +1,44 @@
+{
+  "id": "ordo_servant_carbine",
+  "comment": "Carabina del Servente (Halbbruder, Ordo Domus Humilitatis): modello vero dalla forgia (Tools/WeaponForge/arch_ordo.py); i blocchi danno solo l'ingombro, le prese e la bocca. Punta/canna verso -Z, metri.",
+  "anchors": {
+    "grip_right": [
+      0,
+      -0.085,
+      0.105
+    ],
+    "grip_left": [
+      0,
+      -0.045,
+      -0.23
+    ],
+    "muzzle": [
+      0,
+      0.012,
+      -0.5
+    ]
+  },
+  "parts": [
+    {
+      "name": "ingombro",
+      "offset": [
+        0,
+        0,
+        -0.05
+      ],
+      "size": [
+        0.05,
+        0.2,
+        0.9
+      ],
+      "color": [
+        0.4,
+        0.38,
+        0.34,
+        1
+      ],
+      "roughness": 0.7,
+      "metallic": 0.3
+    }
+  ]
+}

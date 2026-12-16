@@ -1,0 +1,27 @@
+{
+  "id": "head_akoleth",
+  "resistances": {
+    "pierce": 12,
+    "slash": 12,
+    "blunt": 12,
+    "energy": 10,
+    "fire": 5,
+    "holy": 25,
+    "dark": 25,
+    "rad": -15,
+    "arcane": -15
+  },
+  "displayName": "Elmo dell'Accolito",
+  "comment": "Armatura del Vanguardio dell'Akoleth (Sacerdoti): pietra bianca, elmo a mitria con la feritoia a croce, tonaca viola. Disegnata nel modello d'autore (Tools/ModelForge/vanguard --variant akoleth).",
+  "location": "Head",
+  "faction": "Vanguard",
+  "allowed_units": [
+    "ordo_akoleth"
+  ],
+  "armor_rating": 19,
+  "coverage": 0.8,
+  "max_durability": 174.6,
+  "weight": 0.0,
+  "point_cost": 3,
+  "blocks_headshot_bonus": true
+}

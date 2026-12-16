@@ -4,9 +4,12 @@
 #include "../Core/Logger/Log.h"
 #include "../Navigation/NavMeshBuilder.h"
 #include "../Renderer/SurfaceMaterials.h"
+#include "TerrainShape.h"
 #include <algorithm>
+#include <cctype>
 #include <cmath>
 #include <cstdint>
+#include <filesystem>
 #include <fstream>
 #include <nlohmann/json.hpp>
 #include <glm/gtc/quaternion.hpp>
@@ -38,6 +41,61 @@ namespace SunEngine {
         return entity;
     }
 
+    // "behavior" del JSON (anche in italiano) -> regola del blocco; senza: nascosti e alti oltre 1,3 m solidi, gli altri scalabili
+    MapBlockKind MapLoader::BlockKindOf(const std::string& name, bool hidden, float height) {
+        std::string n = name;
+        for (auto& ch : n) ch = static_cast<char>(std::tolower(static_cast<unsigned char>(ch)));
+        if (n == "solid" || n == "solido") return MapBlockKind::Solid;
+        if (n == "climbable" || n == "scalabile" || n == "scavalcabile") return MapBlockKind::Climbable;
+        if (n == "hollow" || n == "cavo") return MapBlockKind::Hollow;
+        if (n == "passable" || n == "attraversabile") return MapBlockKind::Passable;
+        return (hidden || height > 1.3f) ? MapBlockKind::Solid : MapBlockKind::Climbable;
+    }
+
+    // Edificio cavo: dal blocco pieno escono quattro muri (spessore hs.wall) con le porte e, se serve, il tetto. Porte:
+    // "doors": ["x+", "x-", "z+", "z-"]; senza, una porta al centro di ciascuno dei due lati lunghi. Ogni pezzo e' un
+    // blocco solido con la sua navmesh: dentro si cammina, si spara dalle porte, ci si ripara.
+    void MapLoader::CreateHollowBlock(Scene& scene, const glm::vec3& base, const glm::vec3& size, const glm::vec4& color, int material,
+                                      const HollowSpec& hs, NavMeshBuilder& nav, std::vector<DecorSource>& decor) {
+        auto& reg = scene.GetRegistry();
+        const float t = std::clamp(hs.wall, 0.12f, std::min(size.x, size.z) * 0.3f);
+        const float roofT = hs.roof ? std::min(0.3f, size.y * 0.15f) : 0.0f;
+        const float wallH = size.y - roofT;
+        const float doorH = std::min(hs.doorH, wallH - 0.1f), doorW = hs.doorW;
+        std::vector<std::string> doors = hs.doors;
+        if (doors.empty()) {
+            if (size.x >= size.z) { doors.push_back("z+"); doors.push_back("z-"); }   // lati lunghi lungo x: muri a z costante
+            else { doors.push_back("x+"); doors.push_back("x-"); }
+        }
+        auto has = [&](const char* d) { return std::find(doors.begin(), doors.end(), std::string(d)) != doors.end(); };
+        int pieces = 0;
+        auto piece = [&](const glm::vec3& c, const glm::vec3& sz) {
+            if (sz.x < 0.05f || sz.y < 0.05f || sz.z < 0.05f) return;
+            const entt::entity e = CreateBlock(scene, c, sz, color);
+            if (material >= 0) reg.get<SurfaceMaterialComponent>(e).id = material;
+            reg.emplace_or_replace<MapBlockRuleComponent>(e, MapBlockRuleComponent{ MapBlockKind::Solid });
+            nav.AddBox(c, sz * 0.5f);
+            decor.push_back({ c, sz, reg.get<SurfaceMaterialComponent>(e).id });
+            ++pieces;
+        };
+        // un muro lungo l'asse 'along' (0 = x, 2 = z), al centro c, lungo len; con la porta in mezzo se richiesta
+        auto wall = [&](glm::vec3 c, float len, int along, bool door) {
+            const glm::vec3 axis = along == 0 ? glm::vec3(1, 0, 0) : glm::vec3(0, 0, 1);
+            auto dims = [&](float l, float h) { return along == 0 ? glm::vec3(l, h, t) : glm::vec3(t, h, l); };
+            if (!door || len < doorW + 0.6f) { piece(c + glm::vec3(0, wallH * 0.5f, 0), dims(len, wallH)); return; }
+            const float side = (len - doorW) * 0.5f;
+            piece(c + axis * (-(doorW + side) * 0.5f) + glm::vec3(0, wallH * 0.5f, 0), dims(side, wallH));
+            piece(c + axis * ((doorW + side) * 0.5f) + glm::vec3(0, wallH * 0.5f, 0), dims(side, wallH));
+            if (wallH - doorH > 0.05f) piece(c + glm::vec3(0, doorH + (wallH - doorH) * 0.5f, 0), dims(doorW, wallH - doorH));   // architrave
+        };
+        wall(base + glm::vec3(0, 0, size.z * 0.5f - t * 0.5f), size.x, 0, has("z+"));
+        wall(base + glm::vec3(0, 0, -size.z * 0.5f + t * 0.5f), size.x, 0, has("z-"));
+        wall(base + glm::vec3(size.x * 0.5f - t * 0.5f, 0, 0), size.z - 2.0f * t, 2, has("x+"));
+        wall(base + glm::vec3(-size.x * 0.5f + t * 0.5f, 0, 0), size.z - 2.0f * t, 2, has("x-"));
+        if (roofT > 0.0f) piece(base + glm::vec3(0, wallH + roofT * 0.5f, 0), glm::vec3(size.x, roofT, size.z));
+        SUN_CORE_INFO("Edificio cavo {0}x{1}x{2}: {3} pezzi, porte {4}", size.x, size.y, size.z, pieces, doors.size());
+    }
+
     // Detriti sparsi: macerie e assi ai piedi di muri, bunker e trincee, sassi, lamiere e casse sul terreno.
     // Solo da vedere: niente collisioni, niente navmesh. Sempre gli stessi per la stessa mappa (seme dal nome).
     void MapLoader::ScatterDecor(Scene& scene, const std::string& mapId, const glm::vec3& terrainSize, const std::vector<DecorSource>& blocks) {
@@ -53,9 +111,11 @@ namespace SunEngine {
         };
         int count = 0;
         const int maxDecor = 260;
-        auto spawn = [&](const glm::vec3& footPos, const glm::vec3& size, const glm::vec3& rot, const glm::vec4& color, int material) {
+        const TerrainShape* terrain = scene.GetRegistry().ctx().find<TerrainShape>();
+        auto spawn = [&](glm::vec3 footPos, const glm::vec3& size, const glm::vec3& rot, const glm::vec4& color, int material) {
             if (count >= maxDecor) return;
             ++count;
+            if (terrain && footPos.y < 0.05f && terrain->Contains(footPos.x, footPos.z)) footPos.y = terrain->HeightAt(footPos.x, footPos.z);   // sull'orlo, non dentro
             auto e = scene.CreateEntity();
             auto& t = scene.GetRegistry().emplace<TransformComponent>(e);
             t.Position = footPos + glm::vec3(0.0f, size.y * 0.5f - 0.015f, 0.0f);
@@ -140,7 +200,9 @@ namespace SunEngine {
         for (char c : data.id + "#props") { seed ^= static_cast<uint8_t>(c); seed *= 16777619u; }
         auto rnd = [&]() { seed ^= seed << 13; seed ^= seed >> 17; seed ^= seed << 5; return (seed & 0xFFFFFF) / 16777215.0f; };
         std::vector<std::pair<glm::vec2, float>> placed;
+        const TerrainShape* terrain = scene.GetRegistry().ctx().find<TerrainShape>();
         auto freeAt = [&](const glm::vec3& p, float r) {
+            if (terrain && terrain->NearCrater(p.x, p.z, r)) return false;   // ne' nella buca ne' sull'orlo
             for (const auto& b : blocks) {
                 const glm::vec2 d = glm::abs(glm::vec2(p.x - b.center.x, p.z - b.center.z)) - glm::vec2(b.scale.x, b.scale.z) * 0.5f;
                 if (d.x < r && d.y < r) return false;
@@ -179,6 +241,116 @@ namespace SunEngine {
         SUN_CORE_INFO("Mappa {0}: {1} reticolati, cavalli di frisia e croci sparsi (con collisione)", data.id, n);
     }
 
+    void MapLoader::ScatterAssets(Scene& scene, MapData& data, const std::string& mapPath, const glm::vec3& terrainSize, const std::vector<DecorSource>& blocks, NavMeshBuilder& nav) {
+        namespace fs = std::filesystem;
+        const fs::path catPath = fs::path(mapPath).parent_path().parent_path() / "Models" / "Props" / "scatter.json";
+        std::ifstream f(catPath);
+        if (!f.is_open()) return;
+        nlohmann::json cat;
+        try { f >> cat; } catch (...) { SUN_CORE_WARN("scatter.json non valido: {0}", catPath.string()); return; }
+        if (!cat.contains("assets") || !cat["assets"].is_object()) return;
+
+        uint32_t seed = 2166136261u;
+        for (char c : data.id + "#assets") { seed ^= static_cast<uint8_t>(c); seed *= 16777619u; }
+        auto rnd = [&]() { seed ^= seed << 13; seed ^= seed >> 17; seed ^= seed << 5; return (seed & 0xFFFFFF) / 16777215.0f; };
+        const TerrainShape* terrain = scene.GetRegistry().ctx().find<TerrainShape>();
+        std::vector<std::pair<glm::vec2, float>> placed;
+        for (const auto& ps : data.props) placed.push_back({ glm::vec2(ps.position.x, ps.position.z), 0.8f * ps.scale.x });   // reticolati, passerelle...
+        auto freeAt = [&](const glm::vec3& p, float r) {
+            if (std::abs(p.x) > terrainSize.x * 0.5f - 3.0f || std::abs(p.z) > terrainSize.z * 0.5f - 3.0f) return false;
+            if (terrain && terrain->NearCrater(p.x, p.z, r)) return false;
+            for (const auto& b : blocks) {
+                const glm::vec2 d = glm::abs(glm::vec2(p.x - b.center.x, p.z - b.center.z)) - glm::vec2(b.scale.x, b.scale.z) * 0.5f;
+                if (d.x < r && d.y < r) return false;
+            }
+            for (const auto& [q, qr] : placed) if (glm::length(glm::vec2(p.x, p.z) - q) < r + qr) return false;
+            for (const auto& sp : data.playerSpawnPoints) if (glm::length(glm::vec2(p.x - sp.x, p.z - sp.z)) < 5.0f) return false;
+            for (const auto& sp : data.enemySpawnPoints) if (glm::length(glm::vec2(p.x - sp.x, p.z - sp.z)) < 5.0f) return false;
+            return true;
+        };
+        // muri e strutture a terra a cui appoggiare casse, taniche, lanterne (il loro piede e' al livello del terreno)
+        std::vector<const DecorSource*> walls;
+        for (const auto& b : blocks) {
+            const float bottom = b.center.y - b.scale.y * 0.5f;
+            if (b.material == Surface_Mud || std::abs(bottom) > 0.35f || b.scale.y < 0.6f || std::max(b.scale.x, b.scale.z) < 0.9f) continue;
+            walls.push_back(&b);
+        }
+        const float area = terrainSize.x * terrainSize.z / 1000.0f;
+        int nSolid = 0, nDecor = 0;
+        for (auto it = cat["assets"].begin(); it != cat["assets"].end(); ++it) {
+            const auto& a = it.value();
+            if (!a.contains("density") || !a["density"].is_object() || !a["density"].contains(data.id)) continue;
+            const float dens = a["density"][data.id].get<float>();
+            const std::string place = a.value("place", std::string("free"));
+            if (dens <= 0.0f || place == "none") continue;
+            const bool solid = a.value("solid", false);
+            const float baseScale = a.value("scale", 1.0f);
+            glm::vec3 size(1.0f);
+            if (a.contains("size") && a["size"].is_array() && a["size"].size() == 3) size = { a["size"][0].get<float>(), a["size"][1].get<float>(), a["size"][2].get<float>() };
+            const bool round = a.value("round", false);   // sassi, ceppi: girati a caso (la collisione e' un quadrato piu' stretto)
+            const int count = std::max(0, static_cast<int>(std::lround(dens * area)));
+            for (int i = 0, tries = 0; i < count && tries < count * 30; ++tries) {
+                const float s = baseScale * (0.85f + rnd() * 0.3f);
+                const glm::vec3 sz = size * s;
+                const float r = 0.5f * std::max(sz.x, sz.z) * (round ? 0.8f : 1.0f) + 0.15f;
+                glm::vec3 p(0.0f);
+                float yaw = 0.0f;
+                if (place == "walls") {
+                    if (walls.empty()) break;
+                    const DecorSource& w = *walls[static_cast<size_t>(rnd() * walls.size()) % walls.size()];
+                    const bool alongX = w.scale.x >= w.scale.z;
+                    const float side = rnd() < 0.5f ? -1.0f : 1.0f;
+                    const float halfLen = 0.5f * (alongX ? w.scale.x : w.scale.z), halfDep = 0.5f * (alongX ? w.scale.z : w.scale.x);
+                    const float along = (rnd() * 2.0f - 1.0f) * std::max(0.0f, halfLen - r);
+                    const float out = halfDep + 0.5f * std::min(sz.x, sz.z) + 0.08f;
+                    p = alongX ? glm::vec3(w.center.x + along, 0.0f, w.center.z + side * out) : glm::vec3(w.center.x + side * out, 0.0f, w.center.z + along);
+                    yaw = (alongX ? 0.0f : 90.0f) + (rnd() < 0.5f ? 0.0f : 180.0f) + (rnd() - 0.5f) * 14.0f;   // di lato al muro
+                    // la casa stessa non conta: si controllano gli altri blocchi con un raggio ridotto
+                    const glm::vec2 d = glm::abs(glm::vec2(p.x - w.center.x, p.z - w.center.z)) - glm::vec2(w.scale.x, w.scale.z) * 0.5f;
+                    if (std::max(d.x, d.y) < 0.02f) continue;
+                    bool ok = true;
+                    for (const auto& b : blocks) {
+                        if (&b == &w) continue;
+                        const glm::vec2 e = glm::abs(glm::vec2(p.x - b.center.x, p.z - b.center.z)) - glm::vec2(b.scale.x, b.scale.z) * 0.5f;
+                        if (e.x < r * 0.6f && e.y < r * 0.6f) { ok = false; break; }
+                    }
+                    if (!ok) continue;
+                    if (terrain && terrain->NearCrater(p.x, p.z, r)) continue;
+                    bool clash = false;
+                    for (const auto& [q, qr] : placed) if (glm::length(glm::vec2(p.x, p.z) - q) < r + qr) { clash = true; break; }
+                    if (clash) continue;
+                }
+                else {
+                    p = glm::vec3((rnd() - 0.5f) * terrainSize.x, 0.0f, (rnd() - 0.5f) * terrainSize.z);
+                    if (!freeAt(p, r)) continue;
+                    yaw = round ? rnd() * 360.0f : (rnd() < 0.5f ? 0.0f : 90.0f) + (rnd() < 0.5f ? 0.0f : 180.0f) + (rnd() - 0.5f) * 10.0f;
+                }
+                MapPropSpawn ps;
+                ps.id = it.key(); ps.position = p - glm::vec3(0.0f, 0.02f, 0.0f); ps.yawDegrees = yaw; ps.scale = glm::vec3(s); ps.decor = !solid;
+                data.props.push_back(ps);
+                placed.push_back({ glm::vec2(p.x, p.z), r });
+                if (solid) {
+                    // ingombro allineato agli assi (i solidi "squadrati" sono girati di 0/90/180/270 gradi, piu' un filo)
+                    glm::vec3 box = sz;
+                    const float q = std::fmod(std::abs(yaw) + 45.0f, 180.0f);
+                    if (q >= 90.0f) std::swap(box.x, box.z);
+                    if (round) { const float m = std::max(box.x, box.z) * 0.72f; box.x = box.z = m; }
+                    box.y = std::max(0.2f, box.y * 0.95f);
+                    const glm::vec3 center = p + glm::vec3(0.0f, box.y * 0.5f, 0.0f);
+                    const entt::entity blk = CreateBlock(scene, center, box, glm::vec4(0.3f, 0.3f, 0.3f, 1.0f));
+                    scene.GetRegistry().get<SurfaceMaterialComponent>(blk).id = a.value("material", static_cast<int>(Surface_Wood));
+                    scene.GetRegistry().emplace_or_replace<HideProceduralVisualTag>(blk);
+                    scene.GetRegistry().emplace_or_replace<MapCollisionOnlyTag>(blk);
+                    nav.AddBox(center, box * 0.5f);
+                    ++nSolid;
+                }
+                else ++nDecor;
+                ++i;
+            }
+        }
+        SUN_CORE_INFO("Mappa {0}: {1} oggetti scansionati solidi e {2} detriti sparsi", data.id, nSolid, nDecor);
+    }
+
     MapData MapLoader::LoadFromFile(Scene& scene, const std::string& filepath) {
         MapData data;
         std::ifstream file(filepath);
@@ -196,6 +368,11 @@ namespace SunEngine {
         NavMeshBuilder navBuilder;
         glm::vec3 terrainSize(0.0f);
         std::vector<DecorSource> decorBlocks;
+        auto& reg = scene.GetRegistry();
+        reg.ctx().erase<TerrainShape>();   // la forma del terreno e' della mappa: si rifa' qui sotto
+        TerrainShape shape;
+        std::vector<glm::vec4> holeList;   // per abbinare le buche ai prop dei crateri
+        auto tagTerrain = [&](entt::entity e) { reg.emplace_or_replace<TerrainPieceTag>(e); if (shape.groundEntity == entt::null) shape.groundEntity = e; };
 
         // Terreno Principale
         if (j.contains("terrain")) {
@@ -210,9 +387,13 @@ namespace SunEngine {
             if (t.contains("holes") && t["holes"].is_array())
                 for (const auto& h : t["holes"])
                     if (h.is_array() && h.size() >= 4) holes.push_back({ h[0].get<float>(), h[1].get<float>(), h[2].get<float>(), h[3].get<float>() });
+            holeList = holes;
+            shape.top = -0.5f + size.y * 0.5f;
+            shape.halfSize = glm::vec2(size.x * 0.5f, size.z * 0.5f);
             if (holes.empty()) {
                 const entt::entity terrain = CreateBlock(scene, glm::vec3(0.0f, -0.5f, 0.0f), size, color);
                 scene.GetRegistry().get<SurfaceMaterialComponent>(terrain).id = Surface_Mud;   // fango, crateri, pozzanghere
+                tagTerrain(terrain);
             }
             else {
                 const float x0 = -size.x * 0.5f, x1 = size.x * 0.5f, z0 = -size.z * 0.5f, z1 = size.z * 0.5f;
@@ -227,6 +408,7 @@ namespace SunEngine {
                     const glm::vec3 c((xa + xb) * 0.5f, -0.5f * size.y, (za + zb) * 0.5f), sz(xb - xa, size.y, zb - za);
                     const entt::entity e = CreateBlock(scene, c, sz, color);
                     scene.GetRegistry().get<SurfaceMaterialComponent>(e).id = Surface_Mud;
+                    tagTerrain(e);
                     navBuilder.AddBox(c, sz * 0.5f);   // il terreno vero, con le buche: i bot scendono nei crateri invece di camminarci sopra
                     ++tiles;
                 };
@@ -273,6 +455,7 @@ namespace SunEngine {
                             scene.GetRegistry().get<SurfaceMaterialComponent>(e).id = Surface_Mud;
                             scene.GetRegistry().emplace_or_replace<HideProceduralVisualTag>(e);
                             scene.GetRegistry().emplace_or_replace<MapCollisionOnlyTag>(e);
+                            tagTerrain(e);
                             ++steps;
                         };
                         if (k == n - 1) { add(0.0f, 0.0f, 2.0f * ro, 2.0f * ro); continue; }
@@ -284,6 +467,23 @@ namespace SunEngine {
                     }
                     // niente detriti sparsi dentro la buca
                     decorBlocks.push_back({ glm::vec3(h.x, -0.2f, h.y), glm::vec3(2.0f * a, 0.5f, 2.0f * a), Surface_Mud });
+                    // fondo e pareti del taglio, solo da vedere e sotto la mesh del cratere: dove la conca lascia uno
+                    // spiraglio si vede terra scura, non il cielo sotto la mappa
+                    const glm::vec4 dark(color.r * 0.45f, color.g * 0.42f, color.b * 0.4f, 1.0f);
+                    auto plate = [&](const glm::vec3& c, const glm::vec3& sz) {
+                        const entt::entity v = scene.CreateEntity();
+                        auto& vt = reg.emplace<TransformComponent>(v); vt.Position = c; vt.Scale = sz;
+                        reg.emplace<MeshComponent>(v, 0u);
+                        auto& vc = reg.emplace<ColorComponent>(v); vc.Color = dark; vc.BaseColor = dark;
+                        reg.emplace<SurfaceMaterialComponent>(v, SurfaceMaterialComponent{ Surface_Mud });
+                        reg.emplace<MapDecorTag>(v);
+                    };
+                    const float wallTop = -0.06f, wallBot = -d - 0.1f, wh = wallTop - wallBot;
+                    plate(glm::vec3(h.x, -d - 0.08f, h.y), glm::vec3(2.0f * a, 0.06f, 2.0f * a));
+                    plate(glm::vec3(h.x, wallBot + wh * 0.5f, h.y + a), glm::vec3(2.0f * a, wh, 0.05f));
+                    plate(glm::vec3(h.x, wallBot + wh * 0.5f, h.y - a), glm::vec3(2.0f * a, wh, 0.05f));
+                    plate(glm::vec3(h.x + a, wallBot + wh * 0.5f, h.y), glm::vec3(0.05f, wh, 2.0f * a));
+                    plate(glm::vec3(h.x - a, wallBot + wh * 0.5f, h.y), glm::vec3(0.05f, wh, 2.0f * a));
                 }
                 SUN_CORE_INFO("Terreno: {0} buche di crateri, {1} pezzi di terreno, {2} gradini", holes.size(), tiles, steps);
             }
@@ -293,6 +493,7 @@ namespace SunEngine {
             // si vede terra che continua fino alla nebbia, non il vuoto. Quattro strisce, ognuna piu' piccola del terreno
             // vero (il gioco riconosce il terreno come il blocco di fango piu' grande).
             const float skirt = t.value("skirt", 0.0f);
+            shape.skirt = std::max(0.0f, skirt);
             if (skirt > 0.0f) {
                 const float W = size.x + 2.0f * skirt;
                 const glm::vec3 strips[4][2] = {
@@ -303,6 +504,7 @@ namespace SunEngine {
                 for (const auto& s : strips) {
                     const entt::entity e = CreateBlock(scene, s[0], s[1], color);
                     scene.GetRegistry().get<SurfaceMaterialComponent>(e).id = Surface_Mud;
+                    tagTerrain(e);
                 }
             }
         }
@@ -386,6 +588,31 @@ namespace SunEngine {
                 else if (type == "block") {
                     glm::vec3 pos = { s["position"][0], s["position"][1], s["position"][2] };
                     glm::vec3 scale = { s["scale"][0], s["scale"][1], s["scale"][2] };
+                    const bool hidden = s.value("hidden", false);
+                    const MapBlockKind kind = BlockKindOf(s.value("behavior", std::string()), hidden, scale.y);
+                    if (kind == MapBlockKind::Passable) {   // solo da vedere: nessuna collisione, nessuna navmesh
+                        const entt::entity v = scene.CreateEntity();
+                        auto& vt = reg.emplace<TransformComponent>(v);
+                        vt.Position = pos + glm::vec3(0.0f, scale.y * 0.5f, 0.0f);
+                        vt.Scale = scale;
+                        reg.emplace<MeshComponent>(v, 0u);
+                        auto& vc = reg.emplace<ColorComponent>(v); vc.Color = color; vc.BaseColor = color;
+                        reg.emplace<SurfaceMaterialComponent>(v, SurfaceMaterialComponent{ forcedMaterial >= 0 ? forcedMaterial : GuessSurfaceMaterial(color, scale, false) });
+                        reg.emplace<MapDecorTag>(v);   // via al prossimo cambio di mappa, come i detriti
+                        reg.emplace<MapBlockRuleComponent>(v, MapBlockRuleComponent{ kind });
+                        continue;
+                    }
+                    if (kind == MapBlockKind::Hollow) {
+                        HollowSpec hs;
+                        hs.wall = s.value("wall", 0.3f);
+                        hs.doorW = s.value("door_width", 1.4f);
+                        hs.doorH = s.value("door_height", 2.2f);
+                        hs.roof = s.value("roof", scale.y >= 2.4f);
+                        if (s.contains("doors") && s["doors"].is_array())
+                            for (const auto& d : s["doors"]) if (d.is_string()) hs.doors.push_back(d.get<std::string>());
+                        CreateHollowBlock(scene, pos, scale, color, forcedMaterial, hs, navBuilder, decorBlocks);
+                        continue;
+                    }
                     // FIX #1: nei JSON "block" position.y e' la BASE del blocco (barricata y=0, h=0.4
                     // poggia sul terreno). Le entity (mesh centrata, AABB, navmesh, Jolt) usano invece
                     // Position = CENTRO: l'editor lo fa gia' con localPos.y = scale.y*0.5. Qui mancava la
@@ -396,8 +623,10 @@ namespace SunEngine {
                     const entt::entity blk = CreateBlock(scene, center, scale, color);
                     auto& surf = scene.GetRegistry().get<SurfaceMaterialComponent>(blk);
                     if (forcedMaterial >= 0) surf.id = forcedMaterial;
+                    reg.emplace_or_replace<MapBlockRuleComponent>(blk, MapBlockRuleComponent{ kind });
+                    if (s.value("terrain", false)) tagTerrain(blk);   // gradini sotto un argine: l'appoggio vero e' la mesh (griglia)
                     navBuilder.AddBox(center, scale * 0.5f);
-                    if (s.value("hidden", false)) {   // collisione senza figura (bordi, pendii di terra, reticolati: la figura e' di un prop)
+                    if (hidden) {   // collisione senza figura (bordi, pendii di terra, reticolati: la figura e' di un prop)
                         scene.GetRegistry().emplace_or_replace<HideProceduralVisualTag>(blk);
                         scene.GetRegistry().emplace_or_replace<MapCollisionOnlyTag>(blk);
                     }
@@ -406,8 +635,25 @@ namespace SunEngine {
             }
         }
 
+        // crateri: i prop "crater" con la loro buca (stessa posizione) o solo disegnati sul terreno pieno; le buche senza prop
+        if (terrainSize.x > 0.0f) {
+            std::vector<bool> used(holeList.size(), false);
+            for (const auto& ps : data.props) {
+                if (ps.id != "crater") continue;
+                TerrainCrater c; c.c = glm::vec2(ps.position.x, ps.position.z); c.s = ps.scale.x; c.sy = ps.scale.y; c.hole = false;
+                for (size_t i = 0; i < holeList.size(); ++i)
+                    if (!used[i] && std::abs(holeList[i].x - c.c.x) < 0.05f && std::abs(holeList[i].y - c.c.y) < 0.05f) { used[i] = true; c.hole = true; break; }
+                shape.craters.push_back(c);
+            }
+            for (size_t i = 0; i < holeList.size(); ++i)
+                if (!used[i]) shape.craters.push_back({ glm::vec2(holeList[i].x, holeList[i].y), holeList[i].z / TerrainShape::kR0, holeList[i].w / TerrainShape::kDepth, true });
+            reg.ctx().insert_or_assign(shape);
+        }
+
+        data.terrainSize = terrainSize;
         data.scatterProps = j.value("scatter_props", true);
         if (data.scatterProps && terrainSize.x > 10.0f && terrainSize.z > 10.0f) ScatterSolidProps(scene, data, terrainSize, decorBlocks, navBuilder);
+        if (terrainSize.x > 10.0f && terrainSize.z > 10.0f && j.value("scatter_assets", true)) ScatterAssets(scene, data, filepath, terrainSize, decorBlocks, navBuilder);
         if (terrainSize.x > 0.0f && j.value("decor", true)) ScatterDecor(scene, data.id, terrainSize, decorBlocks);   // "decor": false per spegnerli
 
         data.navMesh = navBuilder.Build();

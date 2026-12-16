@@ -1,0 +1,58 @@
+{
+  "id": "ordo_purifier_flamer",
+  "look_type": "flamer",
+  "damage_types": {
+    "fire": 100
+  },
+  "damage_pure": true,
+  "displayName": "Lanciafiamme Purificatore",
+  "faction": "Vanguard",
+  "manufacturer": "ordo",
+  "slot_type": "primary",
+  "hand_type": "TwoHanded",
+  "cqc": true,
+  "weight_kg": 11.0,
+  "point_cost": 7,
+  "has_scope": false,
+  "has_underbarrel": false,
+  "is_melee": false,
+  "magazine_size": 60,
+  "suppression_value": 12,
+  "suppression_slow": 0.5,
+  "reload_time_sec": 3.0,
+  "fire_modes": [
+    "auto"
+  ],
+  "rate_of_fire": 600.0,
+  "base_damage": 55.0,
+  "armor_penetration": 10,
+  "range_effective": 10.0,
+  "flamer_cone_angle": 35.0,
+  "spread_base": 0.2,
+  "recoil_force": 0.05,
+  "heat_capacity": 100000.0,
+  "projectile_type": "flamer",
+  "is_beam": true,
+  "primary_color": [
+    1.0,
+    0.3,
+    0.0,
+    0.8
+  ],
+  "projectile_width": 0.8,
+  "weapon_scale": [
+    0.18,
+    0.2,
+    0.85
+  ],
+  "hold_offset": [
+    0.38,
+    -0.1,
+    -0.2
+  ],
+  "spare_magazines": 1,
+  "comment": "Lanciafiamme dei Preti Guerrieri: brucia olio consacrato da un serbatoio a botte d'ottone con la croce. Fiamma piu' corta e piu' calda di quella del Regno.",
+  "allowed_units": [
+    "ordo_novize"
+  ]
+}

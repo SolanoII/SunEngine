@@ -54,3 +54,18 @@ disegna solo se la sua parte e' accesa:
 
 Gli aspetti si scelgono nel garage ("Aspetto" sotto ogni posto) e si vedono secondo l'opzione ASPETTI
 (`Sandbox/GameLayerLooks.cpp`).
+
+## Caste dell'Ordo Domus Humilitatis (grado III)
+
+Stesso corpo, pietra bianca e croci nere come Konrad; ogni casta cambia elmo, stoffa e accessori (`STYLES` in `build.py`).
+Escono in `Models/Characters/vanguard/variants/<id unita'>.glb`.
+
+- `--variant schildknappe` (Cavalieri): elmo a cappello di ferro con la tesa, la feritoia e il cimiero, sopravveste
+  bianca. Sbloccabile: mantelletta con la croce (`ok_mantlet`, `back_schildknappe_mantlet`).
+- `--variant novize` (Preti Guerrieri): cappuccio ocra sull'elmo a secchio, finiture d'oro brunito, cappa bruna con la
+  croce. Sbloccabile: cordone e catena del penitente (`ok_chains`, `waist_novize_chains`).
+- `--variant akoleth` (Sacerdoti): elmo a mitria con la feritoia a croce e la luce viola, fascia viola dalla fronte alla
+  punta, camaglio, tonaca viola fino al polpaccio. Sbloccabile: astucci delle pergamene e libro incatenato
+  (`ok_scrolls`, `back_akoleth_scrolls`).
+
+I Fratelli Serventi non hanno passato la Trascrizione: sono umani, vedi `../serventi`.

@@ -1,0 +1,23 @@
+{
+  "id": "head_knecht_hood",
+  "resistances": {
+    "pierce": 5,
+    "slash": 6,
+    "poison": 20
+  },
+  "displayName": "Cappuccio del Servente",
+  "comment": "Cappuccio di lana grigia con gli occhialoni e il respiratore (parte kn_hood): il primo grigio che un Knecht si guadagna.",
+  "location": "Head",
+  "model_parts": {
+    "head": "kn_hood"
+  },
+  "faction": "Vanguard",
+  "allowed_units": [
+    "ordo_knecht"
+  ],
+  "armor_rating": 6,
+  "coverage": 0.5,
+  "max_durability": 80.0,
+  "weight": 1.0,
+  "point_cost": 1
+}

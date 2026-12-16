@@ -1,0 +1,77 @@
+{
+  "id": "vrepigh_rivet_cannon",
+  "look_type": "machinegun",
+  "damage_types": {
+    "pierce": 70,
+    "blunt": 20,
+    "fire": 10
+  },
+  "displayName": "Cannone a Rivetti",
+  "comment": "Rivettatrice pneumatica da cantiere navale rifatta arma: spara rivetti d'acciaio arroventati, grossi come un pollice. Lenta, colpo per colpo, ma passa le armature e il colpo si sente. Tamburo da 12 rivetti, la bombola sotto da' l'aria. Arma nuova, non ancora data a nessuna unita'.",
+  "faction": "Vrepighs",
+  "manufacturer": "vrepighs",
+  "slot_type": "primary",
+  "hand_type": "TwoHanded",
+  "weight_kg": 14.0,
+  "point_cost": 9,
+  "has_scope": false,
+  "has_underbarrel": false,
+  "is_melee": false,
+  "magazine_size": 12,
+  "spare_magazines": 4,
+  "reload_time_sec": 4.0,
+  "fire_modes": [
+    "semi"
+  ],
+  "rate_of_fire": 110.0,
+  "base_damage": 55.0,
+  "armor_penetration": 9,
+  "impact_force": 55.0,
+  "toughness_bypass": 0.0,
+  "range_effective": 45.0,
+  "damage_falloff_start": 25.0,
+  "damage_falloff_end": 50.0,
+  "heat_capacity": 100.0,
+  "recoil_force": 2.6,
+  "shake_intensity": 0.25,
+  "fov_kick": 2.0,
+  "spread_base": 0.18,
+  "spread_auto_multiplier": 1.4,
+  "suppression_value": 9,
+  "suppression_slow": 0.3,
+  "projectile_type": "ballistic",
+  "is_beam": false,
+  "projectile_speed": 110.0,
+  "projectile_length": 0.45,
+  "projectile_width": 0.09,
+  "primary_color": [
+    1.0,
+    0.45,
+    0.12,
+    1.0
+  ],
+  "core_color": [
+    1.0,
+    0.75,
+    0.4,
+    1.0
+  ],
+  "weapon_scale": [
+    0.14,
+    0.18,
+    0.9
+  ],
+  "hold_offset": [
+    0.35,
+    -0.12,
+    -0.25
+  ],
+  "barrel_offset": [
+    0.0,
+    0.0,
+    -0.5
+  ],
+  "heat_recoil_multiplier": 1.0,
+  "allowed_units": [],
+  "unassigned": true
+}

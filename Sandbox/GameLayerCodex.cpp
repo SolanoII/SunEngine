@@ -309,10 +309,11 @@ namespace SunEngine {
         }
 
         const std::set<std::string> kSkip = { "id", "displayName", "comment", "faction", "allowed_units", "unit_restriction", "is_melee",
-            "moveset", "primary_color", "core_color", "weapon_scale", "hold_offset", "barrel_offset", "skin_parts", "skin_blocks", "garments",
+            "moveset", "melee_frames", "melee_frames_comment", "cqc", "primary_color", "core_color", "weapon_scale", "hold_offset", "barrel_offset", "skin_parts", "skin_blocks", "garments",
             "default_loadout", "base_skin", "skeleton", "loadout_version", "point_cost", "weight_kg", "slot_type", "hand_type", "_folder",
             "projectile_length", "projectile_width", "repair_tags", "weightCapacity",
-            "damage_types", "damage_pure", "damage_fx", "resistances", "resist_pure", "race" };
+            "damage_types", "damage_pure", "damage_fx", "resistances", "resist_pure", "race",
+            "unassigned", "harpoon", "harpoon_reel_speed", "harpoon_max_length", "shield_front" };
     }
 
     void GameLayer::RenderCodexUI() {
@@ -376,7 +377,7 @@ namespace SunEngine {
                     if (!e.hasModel && e.id.find("claws") == std::string::npos) noModel.push_back(e.name);   // gli artigli sono il corpo
                     const auto* w = bpm.GetWeapon(e.id);
                     bool any = false;
-                    if (w) for (const auto& u : bpm.GetUnits()) if (bpm.CanEquip(*w, u.first)) { any = true; break; }
+                    if (w) for (const auto& u : bpm.GetUnits()) if (!u.second.equip_all && bpm.CanEquip(*w, u.first)) { any = true; break; }   // la Sfera non conta: impugna tutto
                     if (!any) nobodyW.push_back(e.name);
                 }
                 else if (e.kind == "armor") {
@@ -590,6 +591,25 @@ namespace SunEngine {
                 Row("Attacchi nella combo", std::to_string(n));
                 Row("Colpo piu' forte", "x" + Trim(mx) + " (" + Trim(std::round(j.value("base_damage", 0.0) * mx)) + ")", Ui::Col::Gold);
             }
+            // tempi dei colpi (fotogrammi a 30 al secondo: partenza / attivi / recupero)
+            if (e.kind == "weapon" && j.contains("melee_frames") && j["melee_frames"].is_object()) {
+                const std::pair<const char*, const char*> kinds[] = { { "fast", "Tempi del basso" }, { "medium", "Tempi del normale" }, { "heavy", "Tempi del pesante" } };
+                for (const auto& [k, lab] : kinds) {
+                    if (!j["melee_frames"].contains(k)) continue;
+                    const auto& f = j["melee_frames"][k];
+                    const int s = f.value("startup", 0);
+                    Row(lab, std::to_string(s) + " / " + std::to_string(f.value("active", 0)) + " / " + std::to_string(f.value("recovery", 0)) +
+                        " fotogrammi (partenza " + std::to_string(static_cast<int>(std::round(s * 1000.0 / 30.0))) + " ms)");
+                }
+                Row("Velocita' dei colpi", "da -20% (abilita' in mischia 0) a +20% (100)");
+            }
+            if (e.kind == "weapon" && !j.value("is_melee", false) && j.value("hand_type", std::string()) == "TwoHanded" && !j.value("is_equipment", false))
+                Row("In mischia", j.value("cqc", false) ? "adatta al corpo a corpo: niente impaccio" : "impacciata con un nemico addosso: mira e colpi dimezzati",
+                    j.value("cqc", false) ? Ui::Col::Gold : Ui::Col::Ember);
+            if (j.value("harpoon", false))
+                Row("Arpione", "resta infilzato: tieni premuto per trascinare il bersaglio (" + Trim(j.value("harpoon_reel_speed", 4.5)) + " m/s, cima " + Trim(j.value("harpoon_max_length", 26.0)) + " m)", Ui::Col::Gold);
+            if (j.value("shield_front", false)) Row("Scudo", "in mano ferma i colpi da davanti, tranne alla testa", Ui::Col::Gold);
+            if (j.value("unassigned", false)) Row("Chi la usa", "nessuno, per ora: arma nuova non ancora assegnata", Ui::Col::Ember);
             // ricerca
             const ResearchNode* n = e.kind == "unit" ? m_ResearchTree.FindNodeByUnit(e.id) : m_ResearchTree.FindNodeByItem(e.id);
             if (n) {
@@ -673,6 +693,7 @@ namespace SunEngine {
                     if (const auto* a = bpm.GetArmorPiece(e.id)) can = bpm.CanEquip(*a, u.id);
                     for (const auto& d : u.default_armor) if (d == e.id) isBase = true;
                 }
+                if (u.equip_all) continue;   // la Sfera impugna tutto: non dice chi usa davvero l'arma
                 if (isBase) base.push_back(u.displayName);
                 else if (can) other.push_back(u.displayName);
             }

@@ -1,0 +1,39 @@
+{
+  "id": "ordo_site_wrench",
+  "comment": "Chiave da Cantiere (Halbbruder, Ordo Domus Humilitatis): modello vero dalla forgia (Tools/WeaponForge/arch_ordo.py); i blocchi danno solo l'ingombro, le prese e la bocca. Punta/canna verso -Z, metri.",
+  "anchors": {
+    "grip_right": [
+      0,
+      0,
+      0.18
+    ],
+    "muzzle": [
+      0,
+      0,
+      -0.32
+    ]
+  },
+  "parts": [
+    {
+      "name": "ingombro",
+      "offset": [
+        0,
+        0,
+        -0.02
+      ],
+      "size": [
+        0.04,
+        0.14,
+        0.6
+      ],
+      "color": [
+        0.4,
+        0.38,
+        0.34,
+        1
+      ],
+      "roughness": 0.7,
+      "metallic": 0.3
+    }
+  ]
+}

@@ -1,0 +1,27 @@
+{
+  "id": "torso_halbbruder",
+  "resistances": {
+    "pierce": 12,
+    "slash": 15,
+    "blunt": 12,
+    "blast": 5,
+    "energy": 5,
+    "rad": 5,
+    "shock": -15,
+    "fire": 5,
+    "poison": 5,
+    "frost": 5
+  },
+  "displayName": "Giubba dell'Halbbruder",
+  "comment": "Dotazione dell'Halbbruder (Fratelli Serventi): tuta da lavoro, giubba di tela grigia, cappuccio di lana con gli occhialoni e il respiratore, mantelletta grigia col tau. Non ha passato la Trascrizione: armatura da umano. Disegnata nel modello d'autore (Tools/ModelForge/serventi --variant halbbruder).",
+  "location": "Torso",
+  "faction": "Vanguard",
+  "allowed_units": [
+    "ordo_halbbruder"
+  ],
+  "armor_rating": 10,
+  "coverage": 0.9,
+  "max_durability": 154.0,
+  "weight": 6.0,
+  "point_cost": 2
+}

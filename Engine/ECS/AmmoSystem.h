@@ -34,6 +34,7 @@
 // Radio caster ("field_radio"): click sinistro e equipment_use_time secondi di chiamata (ci si puo' muovere), poi
 //   dopo summon_delay secondi arriva un rinforzo summon_unit che segue chi l'ha chiamato (lo crea GameLayer).
 #include "Components.h"
+#include "FieldGear.h"
 #include "../Scene/Scene.h"
 #include "../Core/Input.h"
 #include "../Core/Logger/Log.h"
@@ -314,6 +315,18 @@ namespace SunEngine {
                     UpdateRadioCaster(scene, e, a, *held, inv.currentSlot, wantSelf, dt);
                     continue;
                 }
+                if (held->equipment_type == "barbed_wire") {   // filo spinato: steso un metro e mezzo davanti
+                    if (wantSelf) PlaceWire(scene, e, a, *held, slotIdx, models);
+                    continue;
+                }
+                if (held->equipment_type == "war_horn") {      // corno da guerra: spinta a chi lo sente
+                    if (wantSelf) BlowHorn(scene, e, a, *held, slotIdx);
+                    continue;
+                }
+                if (held->equipment_type == "repair_kit") {    // cassetta del genio: tieni premuto davanti a cio' che ripari
+                    if (holdUse) RepairWithKit(scene, e, a, *held, dt);
+                    continue;
+                }
 
                 // Rifornimento in corso
                 if (a.useTimer > 0.0f) {
@@ -508,6 +521,83 @@ namespace SunEngine {
         // Zaino di cibo: posato ai piedi, cura chi e' nel cerchio
         // Medikit: click e 'equipment_use_time' secondi col medikit in mano (ci si puo' muovere), poi +heal_amount
         // salute. Cambiare oggetto lo annulla (vedi 'holding' in Update).
+        // Filo spinato: posato davanti ai piedi, dura effect_duration secondi (FieldGear.h)
+        void PlaceWire(Scene& scene, entt::entity e, AmmoComponent& a, const WeaponBlueprint& bp, int slotIdx, const BlockModelLibrary* models) {
+            auto& reg = scene.GetRegistry();
+            if (a.equipmentUses[slotIdx] <= 0) { Feedback(a, bp.displayName + ": finito"); return; }
+            const auto& t = reg.get<TransformComponent>(e);
+            const float yr = glm::radians(t.AimYaw);
+            glm::vec3 pos = glm::vec3(t.Position.x, FootY(reg, e), t.Position.z) + glm::vec3(-std::sin(yr), 0.0f, -std::cos(yr)) * 1.6f;
+            if (const auto g = GetGroundHeightAt(scene, pos, pos.y + 0.3f, 0.05f)) pos.y = *g;
+            const auto* team = reg.try_get<TeamComponent>(e);
+            const entt::entity w = FieldGear::PlaceWire(scene, e, team ? team->team : -1, bp, pos);
+            {   // il rotolo si vede a terra, di traverso alla mira
+                reg.get<TransformComponent>(w).Rotation = glm::vec3(0.0f, t.AimYaw + 90.0f, 0.0f);
+                reg.emplace<MeshComponent>(w, 0u);
+                auto& c = reg.emplace<ColorComponent>(w); c.Color = c.BaseColor = glm::vec4(0.5f, 0.5f, 0.5f, 1.0f);
+                if (const BlockModel* m = models ? models->Find(bp.id) : nullptr) {
+                    reg.emplace<BlockModelComponent>(w, BlockModelComponent{ m });
+                    reg.get<TransformComponent>(w).Scale = glm::vec3(1.4f, 1.0f, 3.5f);   // la matassa stesa copre tutta la larghezza del filo
+                }
+                else reg.get<TransformComponent>(w).Scale = glm::vec3(1.4f, 0.4f, 0.4f);
+            }
+            a.equipmentUses[slotIdx] -= 1;
+            Feedback(a, bp.displayName + " steso (" + std::to_string(a.equipmentUses[slotIdx]) + " rimasti)");
+        }
+
+        // Corno da guerra: chi e' della tua squadra entro equipment_range corre piu' veloce per effect_duration secondi
+        void BlowHorn(Scene& scene, entt::entity e, AmmoComponent& a, const WeaponBlueprint& bp, int slotIdx) {
+            auto& reg = scene.GetRegistry();
+            if (a.equipmentCooldown[slotIdx] > 0.0f) { Feedback(a, bp.displayName + " di nuovo tra " + std::to_string(static_cast<int>(std::ceil(a.equipmentCooldown[slotIdx]))) + " s"); return; }
+            const glm::vec3 c = reg.get<TransformComponent>(e).Position;
+            const auto* myTeam = reg.try_get<TeamComponent>(e);
+            int heard = 0;
+            for (auto u : reg.view<UnitStatsComponent, TransformComponent, HealthComponent>(entt::exclude<CorpseComponent>)) {
+                if (u != e) {
+                    const auto* t = reg.try_get<TeamComponent>(u);
+                    if (!myTeam || !t || t->team != myTeam->team) continue;
+                    if (glm::distance(reg.get<TransformComponent>(u).Position, c) > bp.equipment_range) continue;
+                    ++heard;
+                }
+                auto& w = reg.get_or_emplace<WarCryComponent>(u);
+                w.mult = std::max(w.mult, 1.0f + bp.move_speed_bonus);
+                w.timeLeft = std::max(w.timeLeft, bp.effect_duration);
+            }
+            a.equipmentCooldown[slotIdx] = bp.equipment_cooldown;
+            VfxEvent v; v.kind = VfxKind::GroundRing; v.pos = c; v.scale = bp.equipment_range; v.color = glm::vec4(0.75f, 0.55f, 1.0f, 0.8f); EmitVfx(v);
+            Feedback(a, bp.displayName + ": +" + std::to_string(static_cast<int>(std::lround(bp.move_speed_bonus * 100.0f))) + "% velocita' a te" +
+                        (heard ? " e a " + std::to_string(heard) + (heard == 1 ? " alleato" : " alleati") : std::string()));
+        }
+
+        // Cassetta del genio: ripara la struttura (barricata, muro, torretta) piu' vicina davanti, repair_rate al secondo
+        void RepairWithKit(Scene& scene, entt::entity e, AmmoComponent& a, const WeaponBlueprint& bp, float dt) {
+            auto& reg = scene.GetRegistry();
+            const auto& pt = reg.get<TransformComponent>(e);
+            const float yaw = glm::radians(pt.AimYaw);
+            const glm::vec3 fwd(-std::sin(yaw), 0.0f, -std::cos(yaw));
+            entt::entity best = entt::null; float bestD = std::max(1.0f, bp.equipment_range);
+            auto edgeDist = [&](entt::entity s) {
+                const auto& tr = reg.get<TransformComponent>(s);
+                glm::vec3 c = tr.Position, h(0.0f);
+                if (const auto* col = reg.try_get<ColliderComponent>(s)) { c = GetColliderWorldCenter(tr, *col); h = col->halfExtents * tr.Scale; }
+                const glm::vec2 q(std::max(std::abs(pt.Position.x - c.x) - h.x, 0.0f), std::max(std::abs(pt.Position.z - c.z) - h.z, 0.0f));
+                const glm::vec3 to(c.x - pt.Position.x, 0.0f, c.z - pt.Position.z);
+                const float len = glm::length(to);
+                return (len > 0.3f && glm::length(q) > 0.3f && glm::dot(fwd, to / len) < 0.3f) ? 1e9f : glm::length(q);
+            };
+            for (auto s : reg.view<StructureHealthComponent, TransformComponent>()) {
+                const auto& h = reg.get<StructureHealthComponent>(s);
+                if (h.hp <= 0.0f || h.hp >= h.maxHp) continue;
+                const float d = edgeDist(s);
+                if (d < bestD) { bestD = d; best = s; }
+            }
+            if (best == entt::null) { Feedback(a, "Niente da riparare davanti a te"); a.feedbackTimer = 0.3f; return; }
+            auto& sh = reg.get<StructureHealthComponent>(best);
+            sh.hp = std::min(sh.maxHp, sh.hp + std::max(1.0f, bp.repair_rate) * dt);
+            Feedback(a, "Riparazione: " + std::to_string(static_cast<int>(sh.hp)) + " / " + std::to_string(static_cast<int>(sh.maxHp)));
+            a.feedbackTimer = 0.4f;
+        }
+
         void UpdateMedkit(Scene& scene, entt::entity e, AmmoComponent& a, const WeaponBlueprint& bp, int slot, bool pressed, float dt) {
             auto& reg = scene.GetRegistry();
             const int slotIdx = slot - 4;
@@ -517,7 +607,7 @@ namespace SunEngine {
                 a.useTimer -= dt;
                 if (a.useTimer > 0.0f) return;
                 a.useTimer = 0.0f; a.useSlot = -1;
-                const float before = hp->currentHealth;
+                const float before = hp->currentHealth;   // (vale per medikit, laccio e bende, razione)
                 hp->currentHealth = std::min(hp->maxHealth, hp->currentHealth + bp.heal_amount);
                 a.equipmentUses[slotIdx] = std::max(0, a.equipmentUses[slotIdx] - 1);
                 EmitXp(e, XpCategory::Heal, XpValues::HealTick);
@@ -525,7 +615,7 @@ namespace SunEngine {
                 return;
             }
             if (!pressed) return;
-            if (a.equipmentUses[slotIdx] <= 0) { Feedback(a, "Medikit gia' usato"); return; }
+            if (a.equipmentUses[slotIdx] <= 0) { Feedback(a, bp.displayName + ": finito"); return; }
             if (hp->currentHealth >= hp->maxHealth) { Feedback(a, "Salute gia' piena"); return; }
             a.useDuration = std::max(0.1f, bp.equipment_use_time);
             a.useTimer = a.useDuration;

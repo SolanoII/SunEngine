@@ -155,6 +155,7 @@ namespace SunEngine {
     void GameLayer::TrackItemWear() {
         auto& reg = m_Scene.GetRegistry();
         if (m_Story.active || m_Inc.active || !reg.valid(m_PlayerEntity)) return;   // storia e incursione: personaggi loro
+        if (PlayerIsSphere()) return;   // la Sfera non consuma nulla
         if (const auto* wid = reg.try_get<WeaponBlueprintId>(m_PlayerEntity)) {
             const auto* ws = reg.try_get<WeaponStateComponent>(m_PlayerEntity);
             const uint64_t uid = InstanceUidOf(wid->id);
@@ -235,6 +236,7 @@ namespace SunEngine {
             isBase = ubp->default_primary == itemId || ubp->default_secondary == itemId || ubp->default_melee == itemId;
             for (const auto& e : ubp->default_equipment) isBase = isBase || e == itemId;
             for (const auto& a : ubp->default_armor) isBase = isBase || a == itemId;
+            if (ubp->equip_all && !isArmor) isBase = true;   // la Sfera: ogni arma come dotazione base, sempre
         }
         if (isBase) {
             ImGui::PushStyleColor(ImGuiCol_Text, Rarity(0).color);
@@ -284,7 +286,6 @@ namespace SunEngine {
             }
             ImGui::PopStyleColor();
         }
-        (void)isArmor;
         ImGui::PopID();
         return changed;
     }
@@ -350,7 +351,7 @@ namespace SunEngine {
             ImGui::TextColored(c > 0.6f ? Ui::Col::Verdigris : (c > 0.25f ? Ui::Col::Rust : Ui::Col::Ember), it.Broken() ? "Durabilita': 0%% (ROTTO)" : "Durabilita': %d%%",
                                static_cast<int>(std::lround(it.condition)));
             if (holder >= 0) ImGui::TextColored(Ui::Col::Ash, "Addosso a %s", m_PlayerRoster[holder].customName.c_str());
-            if (it.insured > 0) ImGui::TextColored(Ui::Col::Gold, "Assicurato: %d %s PvP", it.insured, it.insured == 1 ? "partita" : "partite");
+            if (it.insured > 0) ImGui::TextColored(Ui::Col::Gold, "Assicurato: %d %s", it.insured, it.insured == 1 ? "partita" : "partite");
             ImGui::EndTooltip();
         }
         ImGui::PopID();
@@ -374,8 +375,12 @@ namespace SunEngine {
         // --- elenco
         ImGui::BeginChild("##store_list", ImVec2(420.0f, 0.0f), true);
         Ui::Heading("MAGAZZINO");
-        for (int f = 0; f < 5; ++f) {
-            if (f) ImGui::SameLine();
+        for (int f = 0; f < 5; ++f) {   // vanno a capo se non ci stanno (caratteri grandi)
+            const float need = ImGui::GetFrameHeight() + ImGui::GetStyle().ItemInnerSpacing.x + ImGui::CalcTextSize(kStoreFilters[f]).x;
+            if (f) {
+                ImGui::SameLine();
+                if (ImGui::GetContentRegionAvail().x < need) ImGui::NewLine();
+            }
             if (ImGui::RadioButton(kStoreFilters[f], m_StoreFilter == f)) m_StoreFilter = f;
         }
         ImGui::Spacing();
@@ -543,11 +548,11 @@ namespace SunEngine {
                 say(name + " riparato");
             }
         }
-        // assicurazione (PvP): non si perde nel bottino della battaglia per le prossime N partite PvP in cui e' in squadra
+        // assicurazione: per le prossime N partite del Vs Bot in cui e' in squadra non si perde (PvP) e non si rompe (IA)
         ImGui::Spacing();
-        if (sel->insured > 0) ImGui::TextColored(Ui::Col::Gold, "Assicurato per %d %s PvP: se l'unita' che lo porta cade e la tua squadra perde, resta tuo.",
+        if (sel->insured > 0) ImGui::TextColored(Ui::Col::Gold, "Assicurato per %d %s del Vs Bot: se l'unita' che lo porta cade e la tua squadra perde, resta tuo e intero.",
                                                  sel->insured, sel->insured == 1 ? "partita" : "partite");
-        else ImGui::TextColored(Ui::Col::Ash, "Non assicurato: in PvP, se l'unita' che lo porta cade e la tua squadra perde, va ai vincitori.");
+        else ImGui::TextColored(Ui::Col::Ash, "Non assicurato: se l'unita' che lo porta cade e la tua squadra perde, contro l'IA si rompe, in PvP va ai vincitori.");
         for (int k = 0; k < 4; ++k) {
             const int n = kInsurePacks[k];
             const int64_t c = InsureCost(value, sel->rarity, n);
@@ -592,15 +597,23 @@ namespace SunEngine {
         return s;
     }
 
-    // Fine partita (o abbandono) per me: se ho perso, gli oggetti addosso alle mie unita' cadute sono persi, tranne
-    // quelli assicurati; a ogni partita PvP l'assicurazione degli oggetti in squadra scende di uno.
+    // Fine partita (o abbandono) per me: se ho perso, gli oggetti addosso alle mie unita' cadute sono persi (PvP: vanno
+    // ai vincitori) o, contro l'IA, rotti (da riparare in magazzino), tranne quelli assicurati; a ogni partita del Vs
+    // Bot l'assicurazione degli oggetti in squadra scende di uno.
     void GameLayer::SettleBattleItems(bool lost) {
-        if (m_BattleLootSettled || !VsBotIsPvp()) return;
+        if (m_BattleLootSettled || !m_VsBotActive) return;
+        const bool pvp = VsBotIsPvp();
         m_BattleLootSettled = true;
         const int me = VsBotMeIndex();
         if (me < 0) return;
+        SettleSquadItems(m_VsBotPlayers[me].squad, lost, pvp);
+    }
+
+    // Esemplari addosso a una squadra a fine partita (anche quella di una partita lasciata in corso, quando arriva il
+    // risultato): sconfitta e unita' caduta = rotto (IA) o perso (PvP), tranne gli assicurati; l'assicurazione scende
+    void GameLayer::SettleSquadItems(const std::vector<VsBotSlot>& squad, bool lost, bool pvp) {
         std::set<uint64_t> done;
-        for (const auto& slot : m_VsBotPlayers[me].squad) {
+        for (const auto& slot : squad) {
             TrainedUnit u = slot.unit;
             for (auto* ref : u.Slots()) {
                 const uint64_t uid = InstanceUidOf(*ref);
@@ -608,6 +621,13 @@ namespace SunEngine {
                 ItemInstance* it = FindItem(uid);
                 if (!it) continue;
                 if (lost && slot.state == VsBotSlotState::Fallen) {
+                    if (it->insured <= 0 && !pvp) {   // contro l'IA: rotto, si ripara in magazzino
+                        it->condition = 0.0f;
+                        m_BattleLoot.push_back({ it->Ref(), 3, u.customName });
+                        SUN_CORE_INFO("Sconfitta contro l'IA: rotto {0}", it->itemId);
+                        RefreshItemRefs(uid);
+                        continue;
+                    }
                     if (it->insured <= 0) {
                         m_BattleLoot.push_back({ it->Ref(), 1, u.customName });
                         SUN_CORE_INFO("Bottino della battaglia: perso {0}", it->itemId);
@@ -709,6 +729,7 @@ namespace SunEngine {
             ImGui::SameLine(330.0f);
             if (l.kind == 0) ImGui::TextColored(Ui::Col::Verdigris, "PRESO a %s", l.other.c_str());
             else if (l.kind == 1) ImGui::TextColored(Ui::Col::Ember, "PERSO (era addosso a %s)", l.other.c_str());
+            else if (l.kind == 3) ImGui::TextColored(Ui::Col::Rust, "ROTTO (era addosso a %s): da riparare in magazzino", l.other.c_str());
             else ImGui::TextColored(Ui::Col::Gold, "SALVATO dall'assicurazione");
         }
     }

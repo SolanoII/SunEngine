@@ -1,0 +1,27 @@
+{
+  "id": "head_knecht",
+  "resistances": {
+    "pierce": 12,
+    "slash": 15,
+    "blunt": 12,
+    "blast": 5,
+    "energy": 5,
+    "rad": 5,
+    "shock": -15,
+    "fire": 5,
+    "poison": 5,
+    "frost": 5
+  },
+  "displayName": "Berretto e Passamontagna del Knecht",
+  "comment": "Dotazione del Knecht, il servo dei Fratelli Serventi: tela grezza, passamontagna e berretto di lana, niente mantello (il grigio si guadagna). Umano, senza Trascrizione. Disegnata nel modello d'autore (Tools/ModelForge/serventi --variant knecht).",
+  "location": "Head",
+  "faction": "Vanguard",
+  "allowed_units": [
+    "ordo_knecht"
+  ],
+  "armor_rating": 5,
+  "coverage": 0.75,
+  "max_durability": 46.2,
+  "weight": 1.8,
+  "point_cost": 0
+}

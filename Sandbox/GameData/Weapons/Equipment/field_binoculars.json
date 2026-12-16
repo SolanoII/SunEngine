@@ -1,0 +1,34 @@
+{
+  "id": "field_binoculars",
+  "look_type": "scanner",
+  "displayName": "Binocolo da Campo",
+  "comment": "Binocolo con gli oculari di gomma e il rivestimento di cuoio. Tenuto in mano: segna sul quadrante i nemici entro 40 metri. Non si consuma.",
+  "faction": "Generico",
+  "allowed_units": [
+    "vanguard_candidate"
+  ],
+  "equipment_type": "scanner",
+  "weight_kg": 0.9,
+  "point_cost": 2,
+  "equipment_uses": 0,
+  "equipment_range": 40.0,
+  "primary_color": [
+    0.15,
+    0.15,
+    0.16,
+    1.0
+  ],
+  "slot_type": "equipment",
+  "hand_type": "OneHanded",
+  "is_melee": false,
+  "weapon_scale": [
+    0.1,
+    0.1,
+    0.1
+  ],
+  "hold_offset": [
+    0.0,
+    -0.05,
+    0.1
+  ]
+}
