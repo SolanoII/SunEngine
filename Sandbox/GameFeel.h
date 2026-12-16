@@ -59,6 +59,7 @@ namespace SunEngine {
         CameraKick GetCameraKick() const { return m_Kick; }
 
         void SubmitLights(DeferredRenderer& renderer) const;   // dopo ClearLights
+        void SubmitShotLights(Scene& scene, DeferredRenderer& renderer) const;   // luce che viaggia coi colpi lenti e luminosi (plasma, razzi, dardi)
         void Draw(DeferredRenderer& renderer) const;           // bossoli e segni, nel passaggio G-Buffer
         void ApplyFlinch(entt::entity e, ProceduralPose& pose) const;
 

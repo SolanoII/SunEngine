@@ -11,6 +11,7 @@
 //            spacing=1.8
 //            look=chiave:valore,...  prova della resa (anteprime): key (esposizione automatica, 0.15), fog (densita'),
 //                         fogr/fogg/fogb (colore nebbia), sat, con (contrasto), black (neri), hdri (luce del cielo), vig
+//            shottest=x,z colpi lenti in volo verso +x (plasma, razzo, gravita', laser a turno): la luce che portano
 //            vfxtest=x,z  prova degli effetti dei colpi: ogni 0,3 s un lampo alla bocca (fucile, pompa, cecchino a turno)
 //                         in x,z, cinque impatti in fila davanti (terra, pietra, lamiera, legno, sacchi) e due colpi su un
 //                         corpo (carne, corazza)
@@ -352,6 +353,22 @@ namespace SunEngine {
                     EmitVfx(u);
                 }
                 ++s_N;
+            }
+        }
+        if (C.kv.count("shottest")) {   // colpi lenti in volo (plasma, razzo, gravita', laser) da x,z verso +x: la loro luce
+            static float s_NextShot = 0.0f; static int s_Shot = 0;
+            if (C.t >= s_NextShot) {
+                s_NextShot = C.t + 0.5f;
+                const std::string at = CaptureKey("shottest");
+                const size_t c = at.find(',');
+                const glm::vec3 o(std::strtof(at.c_str(), nullptr), 1.5f, c == std::string::npos ? 0.0f : std::strtof(at.c_str() + c + 1, nullptr));
+                static const WeaponFx fxs[4] = { WeaponFx::Plasma, WeaponFx::Explosive, WeaponFx::Gravity, WeaponFx::Laser };
+                static const glm::vec4 cols[4] = { { 0.3f, 0.7f, 1.0f, 1.0f }, { 1.0f, 0.45f, 0.1f, 1.0f }, { 0.6f, 0.3f, 1.0f, 1.0f }, { 1.0f, 0.1f, 0.1f, 1.0f } };
+                const int i = s_Shot++ % 4;
+                const entt::entity te = m_Scene.GetRegistry().create();
+                auto& tr = m_Scene.GetRegistry().emplace<TrailRequestComponent>(te);
+                tr.start = o; tr.end = o + glm::vec3(14.0f, 0.0f, 0.0f); tr.color = cols[i]; tr.fx = static_cast<int>(fxs[i]);
+                tr.isBeam = fxs[i] == WeaponFx::Laser; tr.travelTime = fxs[i] == WeaponFx::Laser ? 0.25f : 0.6f; tr.totalLife = tr.travelTime + 0.05f;
             }
         }
         C.t += dt;

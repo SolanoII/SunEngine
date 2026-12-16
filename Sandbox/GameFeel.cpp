@@ -631,6 +631,45 @@ namespace SunEngine {
         }
     }
 
+    void GameFeel::SubmitShotLights(Scene& scene, DeferredRenderer& renderer) const {
+        // I colpi che si vedono volare (dardi laser, globi di plasma e di gravita', razzi, cartucce a razzo) illuminano
+        // quello che sfiorano: una luce corta del loro colore che viaggia col colpo. Solo i piu' vicini alla telecamera,
+        // per non mangiarsi il tetto di luci del motore (gli spari ne usano gia' fino a 20).
+        struct Cand { glm::vec3 pos, col; float range, intensity, d2; };
+        std::vector<Cand> cands;
+        auto view = scene.GetRegistry().view<TrailRequestComponent>();
+        for (auto ent : view) {
+            const auto& t = view.get<TrailRequestComponent>(ent);
+            if (t.fx < 0 || t.travelTime < 0.02f || t.currentAge >= t.travelTime) continue;   // raggi istantanei o colpo gia' arrivato
+            const WeaponFx fx = static_cast<WeaponFx>(t.fx);
+            glm::vec3 col(t.color);
+            const float m = (std::max)(col.r, (std::max)(col.g, col.b));
+            col = m > 0.05f ? col / m : glm::vec3(1.0f);
+            float range = 0.0f, inten = 0.0f;
+            switch (fx) {
+            case WeaponFx::Laser:      range = 3.5f; inten = 2.2f; break;
+            case WeaponFx::HighPower:  range = 4.5f; inten = 3.2f; break;
+            case WeaponFx::Plasma:     range = 6.5f; inten = 4.5f; col = glm::mix(glm::vec3(0.45f, 0.75f, 1.0f), col, 0.35f); break;
+            case WeaponFx::Gravity:    range = 6.0f; inten = 4.0f; col = glm::mix(glm::vec3(0.65f, 0.4f, 1.0f), col, 0.3f); break;
+            case WeaponFx::Explosive:  range = 5.5f; inten = 3.5f; col = glm::vec3(1.0f, 0.58f, 0.24f); break;   // fiamma del razzo
+            case WeaponFx::HeavyRound: range = 3.5f; inten = 2.5f; col = glm::vec3(1.0f, 0.62f, 0.28f); break;
+            default: continue;                                                                                // traccianti: troppi e troppo veloci
+            }
+            const float k = std::clamp(t.currentAge / t.travelTime, 0.0f, 1.0f);
+            const glm::vec3 pos = glm::mix(t.start, t.end, k);
+            const float d2 = glm::dot(pos - m_CamPos, pos - m_CamPos);
+            if (d2 > 70.0f * 70.0f) continue;
+            if (fx == WeaponFx::Explosive || fx == WeaponFx::HeavyRound) inten *= Random::Range(0.75f, 1.15f);   // la fiamma tremola
+            cands.push_back({ pos, col, range, inten * (k < 0.08f ? k / 0.08f : 1.0f), d2 });                    // si accende appena fuori dalla canna
+        }
+        constexpr size_t kMax = 12;
+        if (cands.size() > kMax) {
+            std::partial_sort(cands.begin(), cands.begin() + kMax, cands.end(), [](const Cand& a, const Cand& b) { return a.d2 < b.d2; });
+            cands.resize(kMax);
+        }
+        for (const auto& c : cands) renderer.AddLight(Light::Point(c.pos, c.range, c.col, c.intensity));
+    }
+
     void GameFeel::Draw(DeferredRenderer& renderer) const {
         // bossoli d'ottone
         for (const auto& c : m_Casings) {

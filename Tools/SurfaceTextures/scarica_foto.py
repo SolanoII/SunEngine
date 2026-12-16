@@ -31,6 +31,7 @@ LAYERS = {
     'corrugated': ('ph', 'corrugated_iron_02', 'lamiera ondulata dei capannoni'),
     'brick':    ('ph', 'dark_brick_wall', 'mattoni scuri di fabbrica'),
     'stone':    ('ph', 'castle_brick_01', 'muratura di pietra (cappella, muretti dei campi, acquedotto)'),
+    'planks':   ('ph', 'weathered_brown_planks', 'assi vecchie e sporche (rivestimento delle trincee, ricoveri)'),
 }
 UA = {'User-Agent': 'SunEngine-SurfaceTextures/1.0'}
 

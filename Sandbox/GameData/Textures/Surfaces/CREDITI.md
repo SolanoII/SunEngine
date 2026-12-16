@@ -14,3 +14,4 @@ Tutte CC0 (pubblico dominio), scaricate e convertite da `Tools/SurfaceTextures/s
 - `corrugated`: corrugated_iron_02 (lamiera ondulata dei capannoni) - Poly Haven, https://polyhaven.com/a/corrugated_iron_02
 - `brick`: dark_brick_wall (mattoni scuri di fabbrica) - Poly Haven, https://polyhaven.com/a/dark_brick_wall
 - `stone`: castle_brick_01 (muratura di pietra (cappella, muretti dei campi, acquedotto)) - Poly Haven, https://polyhaven.com/a/castle_brick_01
+- `planks`: weathered_brown_planks (assi vecchie e sporche (rivestimento delle trincee, ricoveri)) - Poly Haven, https://polyhaven.com/a/weathered_brown_planks

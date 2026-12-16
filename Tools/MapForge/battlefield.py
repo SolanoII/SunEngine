@@ -24,6 +24,8 @@ SAND = [0.55, 0.5, 0.38, 1]
 CONC = [0.36, 0.36, 0.38, 1]
 RUBBLE = [0.42, 0.4, 0.37, 1]
 TRUNK = [0.3, 0.2, 0.12, 1]
+STONE = [0.44, 0.42, 0.38, 1]
+IRON = [0.2, 0.19, 0.19, 1]
 HALF_X, HALF_Z = 48.0, 68.0
 
 S = []        # strutture della meta' 0 (si ruotano per la squadra 1)
@@ -234,7 +236,7 @@ for (cx, cz, cy) in ((-3.5, 9.0, 12), (7.5, 6.5, -20), (-18.0, 18.0, 4)):
 # rovina della fattoria al centro (gia' simmetrica: si scrive una volta)
 for (x, z, sx, sy, sz) in ((0, -4.5, 9.0, 2.4, 0.6), (4.2, -1.5, 0.6, 1.7, 6.0), (-4.2, 1.0, 0.6, 1.2, 4.0), (-2.0, 4.5, 4.5, 0.9, 0.6)):
     for sgn in (1, -1):
-        block(x * sgn, 0, z * sgn, sx, sy, sz, RUBBLE, 'rubble', out=SHARED)
+        block(x * sgn, 0, z * sgn, sx, sy, sz, STONE, 'stone', out=SHARED)
 block(0, 0, 0, 2.2, 0.5, 2.2, RUBBLE, 'rubble', out=SHARED)
 
 # crateri: buche vere. Il terreno si taglia sotto (quadrato di mezzo lato CRATER_R0 * s, "holes" del terreno) e la
@@ -266,6 +268,55 @@ for _ in range(600):
 # crateri anche dietro le linee (artiglieria sulle retrovie), lontano dai camminamenti
 for (x, z, s) in ((-36, 46, 0.9), (38.5, 49, 0.8), (-22, 59.5, 0.7), (40, 60, 0.6), (9, 47, 0.6)):
     crater(x, z, rng.uniform(0, 360), s, s)
+
+# ------------------------------------------------------------------ vestizione con modelli veri
+# Un generatore a parte: crateri, alberi e cavalli di frisia restano dove erano. Le cose grandi hanno la loro
+# collisione nascosta; la minutaglia bassa (elmi, pale, proiettili d'artiglieria) e' solo da vedere.
+drng = random.Random(97)
+
+
+def deco(model, x, z, yaw, size, color, material, scale=1.0, y=0.0, out=None):
+    prop(model, x, z, yaw, scale, y=y, out=out)
+    block(x, y, z, size[0], size[1], size[2], color, material, out, hidden=True)
+
+
+# fondo delle trincee: quello che resta dopo un assalto, contro il paradorso (fuori dal passaggio delle passerelle)
+LITTER = ['sf_elmo_piatto', 'sf_pala_trincea', 'sf_granata_artiglieria', 'sf_attrezzo_1', 'sf_attrezzo_3', 'sf_elmo_piatto', 'sf_attrezzo_5']
+for (ax, az), (ex, ez) in zip(line, line[1:]):
+    if abs(ez - az) > 1e-6: continue
+    lo, hi = min(ax, ex) + 1.0, max(ax, ex) - 1.0
+    x = lo + drng.uniform(0.5, 2.5)
+    while x < hi:
+        if all(abs(x - g) > 1.6 for g in SORTIES + COMMS):
+            m = drng.choice(LITTER)
+            prop(m, x, az + HALF_W - 0.3 - drng.uniform(0.0, 0.25), drng.uniform(0, 360))
+        x += drng.uniform(3.0, 6.0)
+# casamatta: casse di munizioni e d'armi dentro, contro i fianchi; il rialzo resta di terra con le assi (texture vere)
+deco('sf_cassa_munizioni', bx - 1.9, bz + 0.6, 90.0, (0.36, 0.35, 0.92), TRUNK, 'wood', y=1.0)
+deco('sf_cassa_armi', bx + 1.85, bz - 1.4, 90.0, (0.55, 0.32, 0.92), TRUNK, 'wood', y=1.0)
+prop('sf_elmo_piatto', bx + 0.8, bz - 2.4, 40.0, y=1.0)
+# base: il treno da trincea fermo su un binario morto e un cingolo strappato, casse accatastate dietro i sacchi
+deco('sf_locomotiva_trincea', -20.0, 58.5, 4.0, (1.3, 1.63, 4.5), IRON, 'metal')
+deco('sf_carrello_miniera', -20.2, 63.6, 2.0, (0.8, 0.67, 1.6), IRON, 'metal')
+deco('sf_cingoli', 21.0, 60.5, 28.0, (3.4, 1.1, 3.4), IRON, 'metal', scale=0.85)
+for (x, z, yaw) in ((11.5, 57.3, 0.0), (12.4, 58.1, 85.0), (-11.6, 57.3, 10.0)):
+    deco('sf_cassa_guerra', x, z, yaw, (0.8, 0.32, 0.8), TRUNK, 'wood')
+deco('sf_pilastro_cemento', 18.5, 55.1, 12.0, (1.0, 3.0, 0.9), CONC, 'concrete')
+deco('sf_pilastro_cemento', -18.4, 59.8, -20.0, (1.0, 3.0, 0.9), CONC, 'concrete', scale=[1.0, 0.7, 1.0])
+# la fattoria al centro: pietre crollate dentro i muri, travi del tetto cadute (simmetrica: si scrive due volte)
+for sgn in (1, -1):
+    deco('sf_mattoni_mucchio', 2.4 * sgn, -2.8 * sgn, 30.0 if sgn > 0 else 210.0, (1.7, 0.57, 1.6), RUBBLE, 'rubble', scale=0.7, out=SHARED)
+    prop('sf_trave_1', -1.6 * sgn, -1.8 * sgn, 63.0 if sgn > 0 else 243.0, out=SHARED)
+    prop('sf_trave_5', 0.6 * sgn, 2.2 * sgn, 112.0 if sgn > 0 else 292.0, out=SHARED)
+# terra di nessuno: i caduti dell'ultimo assalto, elmi e proiettili inesplosi fra i crateri
+def nml_free(x, z, r): return all(math.hypot(x - tx, z - tz) > tr + r for tx, tz, tr in taken) and abs(z - 23.5) > 2.0
+for model, n in (('sf_caduto', 4), ('sf_elmo_piatto', 5), ('sf_granata_artiglieria', 4)):
+    for _ in range(n):
+        for _ in range(100):
+            x, z = drng.uniform(-40, 40), drng.uniform(3.0, 27.0)
+            if nml_free(x, z, 1.2): break
+        prop(model, x, z, drng.uniform(0, 360))
+        taken.append((x, z, 1.2))
 
 # ------------------------------------------------------------------ bordi: muri invisibili coperti da terrapieni
 # i muri cominciano a meta' dei terrapieni: chi va verso il bordo si ferma sul pendio, non ci affonda dentro

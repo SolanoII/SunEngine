@@ -175,7 +175,7 @@ R"(                // sporco negli incavi fra un pezzo e l'altro (facce piane, l
                 vec3 p = v_WorldPos;
                 bool top = N.y > 0.6;
                 bool sideX = abs(N.x) > abs(N.z);
-                vec2 uv = top ? p.xz : (sideX ? p.zy : p.xy);          // coordinate sulla faccia (metri)
+                vec2 uv = abs(N.y) > 0.6 ? p.xz : (sideX ? p.zy : p.xy);   // coordinate sulla faccia (metri); anche i soffitti in piano, non stirati
                 vec3 tint = mix(vec3(Lum(col)), col, 0.45);             // il colore della mappa conta poco e spento
                 float h = 0.0;                                          // rilievo (metri)
                 float big = Fbm(p * 0.35), mid = N3(p * 3.1), fine = N3(p * 17.0);
@@ -308,15 +308,16 @@ R"(                    col *= 1.0 - seam * 0.5;
                     vec3 dirt = mix(vec3(0.21, 0.17, 0.13), vec3(0.11, 0.09, 0.07), smoothstep(0.4, 0.7, big)) * (0.85 + 0.25 * mid);
                     if (top) { col = dirt; h = big * 0.05 + mid * 0.01; sLayer = 0.0; sTile = 1.6; }
                     else {
-                        float plankY = fract(uv.y / 0.26);
-                        float gap = 1.0 - smoothstep(0.02, 0.07, min(plankY, 1.0 - plankY));
+                        // assi vere (foto): le tavole, i giunti e i chiodi vengono dalla foto; qui i pali ogni 1.6 m,
+                        // la terra che filtra fra le tavole in basso e l'umido che sale
                         float post = 1.0 - smoothstep(0.06, 0.09, abs(fract(uv.x / 1.6) - 0.5) * 1.6);
-                        float pid = H21(vec2(floor(uv.y / 0.26), floor(uv.x / 1.6)));
-                        vec3 wood = mix(vec3(0.17, 0.12, 0.08), vec3(0.10, 0.075, 0.05), pid) * (0.8 + 0.3 * N3(vec3(uv.x * 0.8, uv.y * 12.0, 2.0)));
-                        col = mix(wood, dirt * 0.6, gap);
+                        float pid = H21(vec2(floor(uv.x / 1.6), 3.0));
+                        vec3 wood = mix(vec3(0.19, 0.14, 0.10), vec3(0.12, 0.09, 0.065), pid) * (0.85 + 0.25 * big);
+                        float wet = (1.0 - smoothstep(0.0, 0.9, p.y)) * smoothstep(0.3, 0.7, N3(p * 1.7));
+                        col = mix(wood, dirt * 0.7, wet * 0.6);
                         col = mix(col, vec3(0.08, 0.06, 0.045), post * 0.8);
-                        h = (1.0 - gap) * 0.015 + post * 0.02 + mid * 0.003;
-                        sLayer = 4.0; sTile = 1.2; sUV = uv.yx; sNrm = 0.7;   // assi orizzontali: venatura lungo X
+                        h = post * 0.02 + mid * 0.003;
+                        sLayer = 12.0; sTile = 2.6; sAmt = 1.0; sNrm = 1.1;   // nella foto le tavole sono orizzontali
                     }
                     rough = 0.92;
                 }
@@ -1865,7 +1866,7 @@ R"(                aoTex *= mix(1.0, sd.a, k * 0.7);
 
     bool DeferredRenderer::LoadSurfaceDetail(const std::string& dir) {
         static const char* k_Layers[] = { "soil", "concrete", "metal", "burlap", "wood", "foliage", "gravel", "fabric", "armour",
-                                          "corrugated", "brick", "stone" };   // 9, 10, 11: lamiera ondulata, mattoni, pietra
+                                          "corrugated", "brick", "stone", "planks" };   // 9, 10, 11, 12: lamiera ondulata, mattoni, pietra, assi
         const int count = (int)(sizeof(k_Layers) / sizeof(k_Layers[0]));
         int size = 0;
         std::vector<unsigned char> albedo, data;   // tutti gli strati, RGBA

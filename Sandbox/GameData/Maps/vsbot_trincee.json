@@ -8627,6 +8627,682 @@
    ]
   },
   {
+   "type": "prop",
+   "model": "sf_attrezzo_5",
+   "position": [
+    -43.111,
+    0.0,
+    31.651
+   ],
+   "yaw": 330.1,
+   "scale": 1.0
+  },
+  {
+   "type": "prop",
+   "model": "sf_elmo_piatto",
+   "position": [
+    -34.508,
+    0.0,
+    31.761
+   ],
+   "yaw": 15.0,
+   "scale": 1.0
+  },
+  {
+   "type": "prop",
+   "model": "sf_granata_artiglieria",
+   "position": [
+    -29.87,
+    0.0,
+    35.894
+   ],
+   "yaw": 229.2,
+   "scale": 1.0
+  },
+  {
+   "type": "prop",
+   "model": "sf_elmo_piatto",
+   "position": [
+    -25.456,
+    0.0,
+    35.695
+   ],
+   "yaw": 87.2,
+   "scale": 1.0
+  },
+  {
+   "type": "prop",
+   "model": "sf_attrezzo_1",
+   "position": [
+    -19.995,
+    0.0,
+    31.766
+   ],
+   "yaw": 63.5,
+   "scale": 1.0
+  },
+  {
+   "type": "prop",
+   "model": "sf_attrezzo_5",
+   "position": [
+    -9.243,
+    0.0,
+    35.713
+   ],
+   "yaw": 39.4,
+   "scale": 1.0
+  },
+  {
+   "type": "prop",
+   "model": "sf_attrezzo_3",
+   "position": [
+    -6.05,
+    0.0,
+    35.831
+   ],
+   "yaw": 288.3,
+   "scale": 1.0
+  },
+  {
+   "type": "prop",
+   "model": "sf_elmo_piatto",
+   "position": [
+    -2.806,
+    0.0,
+    35.787
+   ],
+   "yaw": 352.0,
+   "scale": 1.0
+  },
+  {
+   "type": "prop",
+   "model": "sf_attrezzo_3",
+   "position": [
+    1.542,
+    0.0,
+    31.862
+   ],
+   "yaw": 336.6,
+   "scale": 1.0
+  },
+  {
+   "type": "prop",
+   "model": "sf_elmo_piatto",
+   "position": [
+    5.633,
+    0.0,
+    31.752
+   ],
+   "yaw": 87.8,
+   "scale": 1.0
+  },
+  {
+   "type": "prop",
+   "model": "sf_elmo_piatto",
+   "position": [
+    9.056,
+    0.0,
+    31.656
+   ],
+   "yaw": 56.1,
+   "scale": 1.0
+  },
+  {
+   "type": "prop",
+   "model": "sf_attrezzo_1",
+   "position": [
+    13.975,
+    0.0,
+    35.894
+   ],
+   "yaw": 261.2,
+   "scale": 1.0
+  },
+  {
+   "type": "prop",
+   "model": "sf_attrezzo_1",
+   "position": [
+    18.641,
+    0.0,
+    35.716
+   ],
+   "yaw": 319.0,
+   "scale": 1.0
+  },
+  {
+   "type": "prop",
+   "model": "sf_attrezzo_5",
+   "position": [
+    24.562,
+    0.0,
+    31.684
+   ],
+   "yaw": 192.1,
+   "scale": 1.0
+  },
+  {
+   "type": "prop",
+   "model": "sf_attrezzo_3",
+   "position": [
+    29.395,
+    0.0,
+    31.759
+   ],
+   "yaw": 197.3,
+   "scale": 1.0
+  },
+  {
+   "type": "prop",
+   "model": "sf_attrezzo_1",
+   "position": [
+    36.055,
+    0.0,
+    35.869
+   ],
+   "yaw": 262.8,
+   "scale": 1.0
+  },
+  {
+   "type": "prop",
+   "model": "sf_granata_artiglieria",
+   "position": [
+    40.126,
+    0.0,
+    35.815
+   ],
+   "yaw": 16.9,
+   "scale": 1.0
+  },
+  {
+   "type": "prop",
+   "model": "sf_attrezzo_5",
+   "position": [
+    43.75,
+    0.0,
+    35.853
+   ],
+   "yaw": 106.3,
+   "scale": 1.0
+  },
+  {
+   "type": "prop",
+   "model": "sf_cassa_munizioni",
+   "position": [
+    -7.4,
+    1.0,
+    41.6
+   ],
+   "yaw": 90.0,
+   "scale": 1.0
+  },
+  {
+   "type": "block",
+   "position": [
+    -7.4,
+    1.0,
+    41.6
+   ],
+   "scale": [
+    0.36,
+    0.35,
+    0.92
+   ],
+   "color": [
+    0.3,
+    0.2,
+    0.12,
+    1
+   ],
+   "material": "wood",
+   "hidden": true
+  },
+  {
+   "type": "prop",
+   "model": "sf_cassa_armi",
+   "position": [
+    -3.65,
+    1.0,
+    39.6
+   ],
+   "yaw": 90.0,
+   "scale": 1.0
+  },
+  {
+   "type": "block",
+   "position": [
+    -3.65,
+    1.0,
+    39.6
+   ],
+   "scale": [
+    0.55,
+    0.32,
+    0.92
+   ],
+   "color": [
+    0.3,
+    0.2,
+    0.12,
+    1
+   ],
+   "material": "wood",
+   "hidden": true
+  },
+  {
+   "type": "prop",
+   "model": "sf_elmo_piatto",
+   "position": [
+    -4.7,
+    1.0,
+    38.6
+   ],
+   "yaw": 40.0,
+   "scale": 1.0
+  },
+  {
+   "type": "prop",
+   "model": "sf_locomotiva_trincea",
+   "position": [
+    -20.0,
+    0.0,
+    58.5
+   ],
+   "yaw": 4.0,
+   "scale": 1.0
+  },
+  {
+   "type": "block",
+   "position": [
+    -20.0,
+    0.0,
+    58.5
+   ],
+   "scale": [
+    1.3,
+    1.63,
+    4.5
+   ],
+   "color": [
+    0.2,
+    0.19,
+    0.19,
+    1
+   ],
+   "material": "metal",
+   "hidden": true
+  },
+  {
+   "type": "prop",
+   "model": "sf_carrello_miniera",
+   "position": [
+    -20.2,
+    0.0,
+    63.6
+   ],
+   "yaw": 2.0,
+   "scale": 1.0
+  },
+  {
+   "type": "block",
+   "position": [
+    -20.2,
+    0.0,
+    63.6
+   ],
+   "scale": [
+    0.8,
+    0.67,
+    1.6
+   ],
+   "color": [
+    0.2,
+    0.19,
+    0.19,
+    1
+   ],
+   "material": "metal",
+   "hidden": true
+  },
+  {
+   "type": "prop",
+   "model": "sf_cingoli",
+   "position": [
+    21.0,
+    0.0,
+    60.5
+   ],
+   "yaw": 28.0,
+   "scale": 0.85
+  },
+  {
+   "type": "block",
+   "position": [
+    21.0,
+    0.0,
+    60.5
+   ],
+   "scale": [
+    3.4,
+    1.1,
+    3.4
+   ],
+   "color": [
+    0.2,
+    0.19,
+    0.19,
+    1
+   ],
+   "material": "metal",
+   "hidden": true
+  },
+  {
+   "type": "prop",
+   "model": "sf_cassa_guerra",
+   "position": [
+    11.5,
+    0.0,
+    57.3
+   ],
+   "yaw": 0.0,
+   "scale": 1.0
+  },
+  {
+   "type": "block",
+   "position": [
+    11.5,
+    0.0,
+    57.3
+   ],
+   "scale": [
+    0.8,
+    0.32,
+    0.8
+   ],
+   "color": [
+    0.3,
+    0.2,
+    0.12,
+    1
+   ],
+   "material": "wood",
+   "hidden": true
+  },
+  {
+   "type": "prop",
+   "model": "sf_cassa_guerra",
+   "position": [
+    12.4,
+    0.0,
+    58.1
+   ],
+   "yaw": 85.0,
+   "scale": 1.0
+  },
+  {
+   "type": "block",
+   "position": [
+    12.4,
+    0.0,
+    58.1
+   ],
+   "scale": [
+    0.8,
+    0.32,
+    0.8
+   ],
+   "color": [
+    0.3,
+    0.2,
+    0.12,
+    1
+   ],
+   "material": "wood",
+   "hidden": true
+  },
+  {
+   "type": "prop",
+   "model": "sf_cassa_guerra",
+   "position": [
+    -11.6,
+    0.0,
+    57.3
+   ],
+   "yaw": 10.0,
+   "scale": 1.0
+  },
+  {
+   "type": "block",
+   "position": [
+    -11.6,
+    0.0,
+    57.3
+   ],
+   "scale": [
+    0.8,
+    0.32,
+    0.8
+   ],
+   "color": [
+    0.3,
+    0.2,
+    0.12,
+    1
+   ],
+   "material": "wood",
+   "hidden": true
+  },
+  {
+   "type": "prop",
+   "model": "sf_pilastro_cemento",
+   "position": [
+    18.5,
+    0.0,
+    55.1
+   ],
+   "yaw": 12.0,
+   "scale": 1.0
+  },
+  {
+   "type": "block",
+   "position": [
+    18.5,
+    0.0,
+    55.1
+   ],
+   "scale": [
+    1.0,
+    3.0,
+    0.9
+   ],
+   "color": [
+    0.36,
+    0.36,
+    0.38,
+    1
+   ],
+   "material": "concrete",
+   "hidden": true
+  },
+  {
+   "type": "prop",
+   "model": "sf_pilastro_cemento",
+   "position": [
+    -18.4,
+    0.0,
+    59.8
+   ],
+   "yaw": -20.0,
+   "scale": [
+    1.0,
+    0.7,
+    1.0
+   ]
+  },
+  {
+   "type": "block",
+   "position": [
+    -18.4,
+    0.0,
+    59.8
+   ],
+   "scale": [
+    1.0,
+    3.0,
+    0.9
+   ],
+   "color": [
+    0.36,
+    0.36,
+    0.38,
+    1
+   ],
+   "material": "concrete",
+   "hidden": true
+  },
+  {
+   "type": "prop",
+   "model": "sf_caduto",
+   "position": [
+    0.399,
+    0.0,
+    26.852
+   ],
+   "yaw": 250.9,
+   "scale": 1.0
+  },
+  {
+   "type": "prop",
+   "model": "sf_caduto",
+   "position": [
+    -27.145,
+    0.0,
+    15.08
+   ],
+   "yaw": 312.2,
+   "scale": 1.0
+  },
+  {
+   "type": "prop",
+   "model": "sf_caduto",
+   "position": [
+    -5.19,
+    0.0,
+    25.6
+   ],
+   "yaw": 68.8,
+   "scale": 1.0
+  },
+  {
+   "type": "prop",
+   "model": "sf_caduto",
+   "position": [
+    27.755,
+    0.0,
+    6.813
+   ],
+   "yaw": 80.2,
+   "scale": 1.0
+  },
+  {
+   "type": "prop",
+   "model": "sf_elmo_piatto",
+   "position": [
+    -8.849,
+    0.0,
+    16.461
+   ],
+   "yaw": 187.4,
+   "scale": 1.0
+  },
+  {
+   "type": "prop",
+   "model": "sf_elmo_piatto",
+   "position": [
+    36.462,
+    0.0,
+    20.223
+   ],
+   "yaw": 333.6,
+   "scale": 1.0
+  },
+  {
+   "type": "prop",
+   "model": "sf_elmo_piatto",
+   "position": [
+    19.44,
+    0.0,
+    26.118
+   ],
+   "yaw": 309.7,
+   "scale": 1.0
+  },
+  {
+   "type": "prop",
+   "model": "sf_elmo_piatto",
+   "position": [
+    32.442,
+    0.0,
+    9.829
+   ],
+   "yaw": 138.4,
+   "scale": 1.0
+  },
+  {
+   "type": "prop",
+   "model": "sf_elmo_piatto",
+   "position": [
+    35.358,
+    0.0,
+    26.571
+   ],
+   "yaw": 312.3,
+   "scale": 1.0
+  },
+  {
+   "type": "prop",
+   "model": "sf_granata_artiglieria",
+   "position": [
+    -21.887,
+    0.0,
+    8.099
+   ],
+   "yaw": 225.8,
+   "scale": 1.0
+  },
+  {
+   "type": "prop",
+   "model": "sf_granata_artiglieria",
+   "position": [
+    14.123,
+    0.0,
+    4.808
+   ],
+   "yaw": 288.4,
+   "scale": 1.0
+  },
+  {
+   "type": "prop",
+   "model": "sf_granata_artiglieria",
+   "position": [
+    10.802,
+    0.0,
+    26.998
+   ],
+   "yaw": 61.6,
+   "scale": 1.0
+  },
+  {
+   "type": "prop",
+   "model": "sf_granata_artiglieria",
+   "position": [
+    37.88,
+    0.0,
+    26.237
+   ],
+   "yaw": 162.5,
+   "scale": 1.0
+  },
+  {
    "type": "block",
    "position": [
     42.3,
@@ -16867,6 +17543,682 @@
    ]
   },
   {
+   "type": "prop",
+   "model": "sf_attrezzo_5",
+   "position": [
+    43.111,
+    0.0,
+    -31.651
+   ],
+   "yaw": 150.1,
+   "scale": 1.0
+  },
+  {
+   "type": "prop",
+   "model": "sf_elmo_piatto",
+   "position": [
+    34.508,
+    0.0,
+    -31.761
+   ],
+   "yaw": 195.0,
+   "scale": 1.0
+  },
+  {
+   "type": "prop",
+   "model": "sf_granata_artiglieria",
+   "position": [
+    29.87,
+    0.0,
+    -35.894
+   ],
+   "yaw": 49.2,
+   "scale": 1.0
+  },
+  {
+   "type": "prop",
+   "model": "sf_elmo_piatto",
+   "position": [
+    25.456,
+    0.0,
+    -35.695
+   ],
+   "yaw": 267.2,
+   "scale": 1.0
+  },
+  {
+   "type": "prop",
+   "model": "sf_attrezzo_1",
+   "position": [
+    19.995,
+    0.0,
+    -31.766
+   ],
+   "yaw": 243.5,
+   "scale": 1.0
+  },
+  {
+   "type": "prop",
+   "model": "sf_attrezzo_5",
+   "position": [
+    9.243,
+    0.0,
+    -35.713
+   ],
+   "yaw": 219.4,
+   "scale": 1.0
+  },
+  {
+   "type": "prop",
+   "model": "sf_attrezzo_3",
+   "position": [
+    6.05,
+    0.0,
+    -35.831
+   ],
+   "yaw": 108.3,
+   "scale": 1.0
+  },
+  {
+   "type": "prop",
+   "model": "sf_elmo_piatto",
+   "position": [
+    2.806,
+    0.0,
+    -35.787
+   ],
+   "yaw": 172.0,
+   "scale": 1.0
+  },
+  {
+   "type": "prop",
+   "model": "sf_attrezzo_3",
+   "position": [
+    -1.542,
+    0.0,
+    -31.862
+   ],
+   "yaw": 156.6,
+   "scale": 1.0
+  },
+  {
+   "type": "prop",
+   "model": "sf_elmo_piatto",
+   "position": [
+    -5.633,
+    0.0,
+    -31.752
+   ],
+   "yaw": 267.8,
+   "scale": 1.0
+  },
+  {
+   "type": "prop",
+   "model": "sf_elmo_piatto",
+   "position": [
+    -9.056,
+    0.0,
+    -31.656
+   ],
+   "yaw": 236.1,
+   "scale": 1.0
+  },
+  {
+   "type": "prop",
+   "model": "sf_attrezzo_1",
+   "position": [
+    -13.975,
+    0.0,
+    -35.894
+   ],
+   "yaw": 81.2,
+   "scale": 1.0
+  },
+  {
+   "type": "prop",
+   "model": "sf_attrezzo_1",
+   "position": [
+    -18.641,
+    0.0,
+    -35.716
+   ],
+   "yaw": 139.0,
+   "scale": 1.0
+  },
+  {
+   "type": "prop",
+   "model": "sf_attrezzo_5",
+   "position": [
+    -24.562,
+    0.0,
+    -31.684
+   ],
+   "yaw": 12.1,
+   "scale": 1.0
+  },
+  {
+   "type": "prop",
+   "model": "sf_attrezzo_3",
+   "position": [
+    -29.395,
+    0.0,
+    -31.759
+   ],
+   "yaw": 17.3,
+   "scale": 1.0
+  },
+  {
+   "type": "prop",
+   "model": "sf_attrezzo_1",
+   "position": [
+    -36.055,
+    0.0,
+    -35.869
+   ],
+   "yaw": 82.8,
+   "scale": 1.0
+  },
+  {
+   "type": "prop",
+   "model": "sf_granata_artiglieria",
+   "position": [
+    -40.126,
+    0.0,
+    -35.815
+   ],
+   "yaw": 196.9,
+   "scale": 1.0
+  },
+  {
+   "type": "prop",
+   "model": "sf_attrezzo_5",
+   "position": [
+    -43.75,
+    0.0,
+    -35.853
+   ],
+   "yaw": 286.3,
+   "scale": 1.0
+  },
+  {
+   "type": "prop",
+   "model": "sf_cassa_munizioni",
+   "position": [
+    7.4,
+    1.0,
+    -41.6
+   ],
+   "yaw": 270.0,
+   "scale": 1.0
+  },
+  {
+   "type": "block",
+   "position": [
+    7.4,
+    1.0,
+    -41.6
+   ],
+   "scale": [
+    0.36,
+    0.35,
+    0.92
+   ],
+   "color": [
+    0.3,
+    0.2,
+    0.12,
+    1
+   ],
+   "material": "wood",
+   "hidden": true
+  },
+  {
+   "type": "prop",
+   "model": "sf_cassa_armi",
+   "position": [
+    3.65,
+    1.0,
+    -39.6
+   ],
+   "yaw": 270.0,
+   "scale": 1.0
+  },
+  {
+   "type": "block",
+   "position": [
+    3.65,
+    1.0,
+    -39.6
+   ],
+   "scale": [
+    0.55,
+    0.32,
+    0.92
+   ],
+   "color": [
+    0.3,
+    0.2,
+    0.12,
+    1
+   ],
+   "material": "wood",
+   "hidden": true
+  },
+  {
+   "type": "prop",
+   "model": "sf_elmo_piatto",
+   "position": [
+    4.7,
+    1.0,
+    -38.6
+   ],
+   "yaw": 220.0,
+   "scale": 1.0
+  },
+  {
+   "type": "prop",
+   "model": "sf_locomotiva_trincea",
+   "position": [
+    20.0,
+    0.0,
+    -58.5
+   ],
+   "yaw": 184.0,
+   "scale": 1.0
+  },
+  {
+   "type": "block",
+   "position": [
+    20.0,
+    0.0,
+    -58.5
+   ],
+   "scale": [
+    1.3,
+    1.63,
+    4.5
+   ],
+   "color": [
+    0.2,
+    0.19,
+    0.19,
+    1
+   ],
+   "material": "metal",
+   "hidden": true
+  },
+  {
+   "type": "prop",
+   "model": "sf_carrello_miniera",
+   "position": [
+    20.2,
+    0.0,
+    -63.6
+   ],
+   "yaw": 182.0,
+   "scale": 1.0
+  },
+  {
+   "type": "block",
+   "position": [
+    20.2,
+    0.0,
+    -63.6
+   ],
+   "scale": [
+    0.8,
+    0.67,
+    1.6
+   ],
+   "color": [
+    0.2,
+    0.19,
+    0.19,
+    1
+   ],
+   "material": "metal",
+   "hidden": true
+  },
+  {
+   "type": "prop",
+   "model": "sf_cingoli",
+   "position": [
+    -21.0,
+    0.0,
+    -60.5
+   ],
+   "yaw": 208.0,
+   "scale": 0.85
+  },
+  {
+   "type": "block",
+   "position": [
+    -21.0,
+    0.0,
+    -60.5
+   ],
+   "scale": [
+    3.4,
+    1.1,
+    3.4
+   ],
+   "color": [
+    0.2,
+    0.19,
+    0.19,
+    1
+   ],
+   "material": "metal",
+   "hidden": true
+  },
+  {
+   "type": "prop",
+   "model": "sf_cassa_guerra",
+   "position": [
+    -11.5,
+    0.0,
+    -57.3
+   ],
+   "yaw": 180.0,
+   "scale": 1.0
+  },
+  {
+   "type": "block",
+   "position": [
+    -11.5,
+    0.0,
+    -57.3
+   ],
+   "scale": [
+    0.8,
+    0.32,
+    0.8
+   ],
+   "color": [
+    0.3,
+    0.2,
+    0.12,
+    1
+   ],
+   "material": "wood",
+   "hidden": true
+  },
+  {
+   "type": "prop",
+   "model": "sf_cassa_guerra",
+   "position": [
+    -12.4,
+    0.0,
+    -58.1
+   ],
+   "yaw": 265.0,
+   "scale": 1.0
+  },
+  {
+   "type": "block",
+   "position": [
+    -12.4,
+    0.0,
+    -58.1
+   ],
+   "scale": [
+    0.8,
+    0.32,
+    0.8
+   ],
+   "color": [
+    0.3,
+    0.2,
+    0.12,
+    1
+   ],
+   "material": "wood",
+   "hidden": true
+  },
+  {
+   "type": "prop",
+   "model": "sf_cassa_guerra",
+   "position": [
+    11.6,
+    0.0,
+    -57.3
+   ],
+   "yaw": 190.0,
+   "scale": 1.0
+  },
+  {
+   "type": "block",
+   "position": [
+    11.6,
+    0.0,
+    -57.3
+   ],
+   "scale": [
+    0.8,
+    0.32,
+    0.8
+   ],
+   "color": [
+    0.3,
+    0.2,
+    0.12,
+    1
+   ],
+   "material": "wood",
+   "hidden": true
+  },
+  {
+   "type": "prop",
+   "model": "sf_pilastro_cemento",
+   "position": [
+    -18.5,
+    0.0,
+    -55.1
+   ],
+   "yaw": 192.0,
+   "scale": 1.0
+  },
+  {
+   "type": "block",
+   "position": [
+    -18.5,
+    0.0,
+    -55.1
+   ],
+   "scale": [
+    1.0,
+    3.0,
+    0.9
+   ],
+   "color": [
+    0.36,
+    0.36,
+    0.38,
+    1
+   ],
+   "material": "concrete",
+   "hidden": true
+  },
+  {
+   "type": "prop",
+   "model": "sf_pilastro_cemento",
+   "position": [
+    18.4,
+    0.0,
+    -59.8
+   ],
+   "yaw": 160.0,
+   "scale": [
+    1.0,
+    0.7,
+    1.0
+   ]
+  },
+  {
+   "type": "block",
+   "position": [
+    18.4,
+    0.0,
+    -59.8
+   ],
+   "scale": [
+    1.0,
+    3.0,
+    0.9
+   ],
+   "color": [
+    0.36,
+    0.36,
+    0.38,
+    1
+   ],
+   "material": "concrete",
+   "hidden": true
+  },
+  {
+   "type": "prop",
+   "model": "sf_caduto",
+   "position": [
+    -0.399,
+    0.0,
+    -26.852
+   ],
+   "yaw": 70.9,
+   "scale": 1.0
+  },
+  {
+   "type": "prop",
+   "model": "sf_caduto",
+   "position": [
+    27.145,
+    0.0,
+    -15.08
+   ],
+   "yaw": 132.2,
+   "scale": 1.0
+  },
+  {
+   "type": "prop",
+   "model": "sf_caduto",
+   "position": [
+    5.19,
+    0.0,
+    -25.6
+   ],
+   "yaw": 248.8,
+   "scale": 1.0
+  },
+  {
+   "type": "prop",
+   "model": "sf_caduto",
+   "position": [
+    -27.755,
+    0.0,
+    -6.813
+   ],
+   "yaw": 260.2,
+   "scale": 1.0
+  },
+  {
+   "type": "prop",
+   "model": "sf_elmo_piatto",
+   "position": [
+    8.849,
+    0.0,
+    -16.461
+   ],
+   "yaw": 7.4,
+   "scale": 1.0
+  },
+  {
+   "type": "prop",
+   "model": "sf_elmo_piatto",
+   "position": [
+    -36.462,
+    0.0,
+    -20.223
+   ],
+   "yaw": 153.6,
+   "scale": 1.0
+  },
+  {
+   "type": "prop",
+   "model": "sf_elmo_piatto",
+   "position": [
+    -19.44,
+    0.0,
+    -26.118
+   ],
+   "yaw": 129.7,
+   "scale": 1.0
+  },
+  {
+   "type": "prop",
+   "model": "sf_elmo_piatto",
+   "position": [
+    -32.442,
+    0.0,
+    -9.829
+   ],
+   "yaw": 318.4,
+   "scale": 1.0
+  },
+  {
+   "type": "prop",
+   "model": "sf_elmo_piatto",
+   "position": [
+    -35.358,
+    0.0,
+    -26.571
+   ],
+   "yaw": 132.3,
+   "scale": 1.0
+  },
+  {
+   "type": "prop",
+   "model": "sf_granata_artiglieria",
+   "position": [
+    21.887,
+    0.0,
+    -8.099
+   ],
+   "yaw": 45.8,
+   "scale": 1.0
+  },
+  {
+   "type": "prop",
+   "model": "sf_granata_artiglieria",
+   "position": [
+    -14.123,
+    0.0,
+    -4.808
+   ],
+   "yaw": 108.4,
+   "scale": 1.0
+  },
+  {
+   "type": "prop",
+   "model": "sf_granata_artiglieria",
+   "position": [
+    -10.802,
+    0.0,
+    -26.998
+   ],
+   "yaw": 241.6,
+   "scale": 1.0
+  },
+  {
+   "type": "prop",
+   "model": "sf_granata_artiglieria",
+   "position": [
+    -37.88,
+    0.0,
+    -26.237
+   ],
+   "yaw": 342.5,
+   "scale": 1.0
+  },
+  {
    "type": "block",
    "position": [
     0,
@@ -16879,12 +18231,12 @@
     0.6
    ],
    "color": [
+    0.44,
     0.42,
-    0.4,
-    0.37,
+    0.38,
     1
    ],
-   "material": "rubble"
+   "material": "stone"
   },
   {
    "type": "block",
@@ -16899,12 +18251,12 @@
     0.6
    ],
    "color": [
+    0.44,
     0.42,
-    0.4,
-    0.37,
+    0.38,
     1
    ],
-   "material": "rubble"
+   "material": "stone"
   },
   {
    "type": "block",
@@ -16919,12 +18271,12 @@
     6.0
    ],
    "color": [
+    0.44,
     0.42,
-    0.4,
-    0.37,
+    0.38,
     1
    ],
-   "material": "rubble"
+   "material": "stone"
   },
   {
    "type": "block",
@@ -16939,12 +18291,12 @@
     6.0
    ],
    "color": [
+    0.44,
     0.42,
-    0.4,
-    0.37,
+    0.38,
     1
    ],
-   "material": "rubble"
+   "material": "stone"
   },
   {
    "type": "block",
@@ -16959,12 +18311,12 @@
     4.0
    ],
    "color": [
+    0.44,
     0.42,
-    0.4,
-    0.37,
+    0.38,
     1
    ],
-   "material": "rubble"
+   "material": "stone"
   },
   {
    "type": "block",
@@ -16979,12 +18331,12 @@
     4.0
    ],
    "color": [
+    0.44,
     0.42,
-    0.4,
-    0.37,
+    0.38,
     1
    ],
-   "material": "rubble"
+   "material": "stone"
   },
   {
    "type": "block",
@@ -16999,12 +18351,12 @@
     0.6
    ],
    "color": [
+    0.44,
     0.42,
-    0.4,
-    0.37,
+    0.38,
     1
    ],
-   "material": "rubble"
+   "material": "stone"
   },
   {
    "type": "block",
@@ -17019,12 +18371,12 @@
     0.6
    ],
    "color": [
+    0.44,
     0.42,
-    0.4,
-    0.37,
+    0.38,
     1
    ],
-   "material": "rubble"
+   "material": "stone"
   },
   {
    "type": "block",
@@ -17045,6 +18397,114 @@
     1
    ],
    "material": "rubble"
+  },
+  {
+   "type": "prop",
+   "model": "sf_mattoni_mucchio",
+   "position": [
+    2.4,
+    0.0,
+    -2.8
+   ],
+   "yaw": 30.0,
+   "scale": 0.7
+  },
+  {
+   "type": "block",
+   "position": [
+    2.4,
+    0.0,
+    -2.8
+   ],
+   "scale": [
+    1.7,
+    0.57,
+    1.6
+   ],
+   "color": [
+    0.42,
+    0.4,
+    0.37,
+    1
+   ],
+   "material": "rubble",
+   "hidden": true
+  },
+  {
+   "type": "prop",
+   "model": "sf_trave_1",
+   "position": [
+    -1.6,
+    0.0,
+    -1.8
+   ],
+   "yaw": 63.0,
+   "scale": 1.0
+  },
+  {
+   "type": "prop",
+   "model": "sf_trave_5",
+   "position": [
+    0.6,
+    0.0,
+    2.2
+   ],
+   "yaw": 112.0,
+   "scale": 1.0
+  },
+  {
+   "type": "prop",
+   "model": "sf_mattoni_mucchio",
+   "position": [
+    -2.4,
+    0.0,
+    2.8
+   ],
+   "yaw": 210.0,
+   "scale": 0.7
+  },
+  {
+   "type": "block",
+   "position": [
+    -2.4,
+    0.0,
+    2.8
+   ],
+   "scale": [
+    1.7,
+    0.57,
+    1.6
+   ],
+   "color": [
+    0.42,
+    0.4,
+    0.37,
+    1
+   ],
+   "material": "rubble",
+   "hidden": true
+  },
+  {
+   "type": "prop",
+   "model": "sf_trave_1",
+   "position": [
+    1.6,
+    0.0,
+    1.8
+   ],
+   "yaw": 243.0,
+   "scale": 1.0
+  },
+  {
+   "type": "prop",
+   "model": "sf_trave_5",
+   "position": [
+    -0.6,
+    0.0,
+    -2.2
+   ],
+   "yaw": 292.0,
+   "scale": 1.0
   },
   {
    "type": "block",

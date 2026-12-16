@@ -6926,6 +6926,7 @@ namespace SunEngine {
                         0.45f));
             }
             m_Feel.SubmitLights(m_DeferredRenderer);   // lampi di spari ed esplosioni
+            m_Feel.SubmitShotLights(m_Scene, m_DeferredRenderer);   // luce dei colpi in volo
             m_DeferredRenderer.SetSunDirection(kSunDir);
             // ===== SHADOW PASS =====
             const glm::vec3 sunDir = kSunDir;
