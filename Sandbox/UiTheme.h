@@ -51,6 +51,7 @@ namespace SunEngine::Ui {
     ImFont* FontHeading();   // intestazioni (capitali romane)
     ImFont* FontTitle();     // titoli grandi
     ImFont* FontBig();       // numeri grandi dell'HUD
+    ImFont* FontName();      // nome dell'unita' nel garage (capitali romane grandi)
 
     // --- disegno ---
     // Pannello con due angoli smussati (alto-destra e basso-sinistra)

@@ -10,7 +10,7 @@ namespace SunEngine::Ui {
 
     namespace {
         ImFont* s_Body = nullptr; ImFont* s_Small = nullptr; ImFont* s_Strong = nullptr; ImFont* s_Heading = nullptr; ImFont* s_Title = nullptr;
-    ImFont* s_Read = nullptr; ImFont* s_Big = nullptr;
+    ImFont* s_Read = nullptr; ImFont* s_Big = nullptr; ImFont* s_Name = nullptr;
         const float kPi = 3.14159265f;
         ImVec4 Mix(const ImVec4& a, const ImVec4& b, float t) { return ImVec4(a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t, a.z + (b.z - a.z) * t, a.w + (b.w - a.w) * t); }
         ImVec4 Dim(const ImVec4& c, float k) { return ImVec4(c.x * k, c.y * k, c.z * k, c.w); }
@@ -32,6 +32,7 @@ namespace SunEngine::Ui {
     ImFont* FontHeading() { return s_Heading ? s_Heading : FontBody(); }
     ImFont* FontTitle() { return s_Title ? s_Title : FontHeading(); }
     ImFont* FontBig() { return s_Big ? s_Big : FontStrong(); }
+    ImFont* FontName() { return s_Name ? s_Name : FontTitle(); }
 
     const char* Roman(int n) {
         static const char* k[] = { "0", "I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X", "XI", "XII" };
@@ -57,7 +58,7 @@ namespace SunEngine::Ui {
     void LoadFonts(float density) {
         ImGuiIO& io = ImGui::GetIO();
         io.Fonts->Clear();
-        s_Body = s_Small = s_Read = s_Strong = s_Heading = s_Title = s_Big = nullptr;
+        s_Body = s_Small = s_Read = s_Strong = s_Heading = s_Title = s_Big = s_Name = nullptr;
         // --- caratteri (se mancano i file resta quello di ImGui: l'interfaccia funziona lo stesso) ---
         std::string dir = s_FontDir.empty() ? std::string("GameData/Fonts/") : s_FontDir;
         if (dir.back() != '/' && dir.back() != '\\') dir += "/";
@@ -77,6 +78,7 @@ namespace SunEngine::Ui {
         s_Heading = load("Cinzel.ttf", 20.0f);
         s_Title = load("CinzelDecorative-Bold.ttf", 30.0f);
         s_Big = load("Rajdhani-Bold.ttf", 46.0f);        // numeri grandi dell'HUD (munizioni, salute)
+        s_Name = load("Cinzel.ttf", 46.0f);              // nome dell'unita' nel garage
         s_FontDensity = density;
     }
 
