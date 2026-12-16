@@ -10,7 +10,8 @@
 //   battle:  map=<id>  team0=<unita'>*<n>,...  team1=...  at0=x,z  at1=x,z (centri; senza: punti di partenza della mappa)
 //            spacing=1.8
 //            vfxtest=x,z  prova degli effetti dei colpi: ogni 0,3 s un lampo alla bocca (fucile, pompa, cecchino a turno)
-//                         in x,z e cinque impatti in fila davanti (terra, pietra, lamiera, legno, sacchi)
+//                         in x,z, cinque impatti in fila davanti (terra, pietra, lamiera, legno, sacchi) e due colpi su un
+//                         corpo (carne, corazza)
 //   menu:    tab=garage|deploy|research|shop|showcase|servers|story|store|codex  faction=<scheda ricerca>  codex=<n>
 //            customize=<scheda> options=1  deploystep=0..2  aggr=2:0,3:1 (aggregati: posto:capo)  event=<modalita'>  presets=Nome:0,1,2;Altro:1,3 (squadre salvate, posti nel roster)
 //   camera:  cam=orbit|shoulder|path   focus=team0|team1|all|fight|unit:<squadra>:<n>|x,y,z   lift=1.2 smooth=2
@@ -323,6 +324,11 @@ namespace SunEngine {
                     h.pos = o + glm::vec3(-3.0f + 1.5f * k, ground ? 0.02f : 1.0f, 4.0f);
                     h.dir = ground ? glm::vec3(0.0f, 1.0f, 0.0f) : glm::vec3(0.0f, 0.0f, -1.0f);
                     EmitVfx(h);
+                }
+                for (int k = 0; k < 2; ++k) {   // e due colpi su un corpo: carne e corazza
+                    VfxEvent u; u.kind = VfxKind::UnitHit; u.variant = k; u.fx = guns[s_N % 3]; u.flag = s_N % 4 == 3;
+                    u.scale = 1.0f; u.pos = o + glm::vec3(-1.0f + 2.0f * k, 1.3f, 2.5f); u.dir = glm::vec3(0.0f, 0.0f, 1.0f);
+                    EmitVfx(u);
                 }
                 ++s_N;
             }

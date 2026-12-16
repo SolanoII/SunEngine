@@ -253,6 +253,37 @@ namespace SunEngine {
             }
         }
 
+        // Proiettile su un corpo. Carne: spruzzo che esce dall'altra parte del colpo (nella sua direzione), nebbia rossa
+        // e gocce che cadono; all'uccisione di piu'. Corazza: ventaglio di scintille che rimbalzano indietro, lampo,
+        // un filo di fumo. Sciame: come la carne, nero-viola.
+        void SpawnUnitHit(const VfxEvent& e) {
+            const glm::vec3 d = glm::length(e.dir) > 1e-5f ? glm::normalize(e.dir) : glm::vec3(0, 0, -1);
+            const float k = std::clamp(e.scale, 0.3f, 2.0f) * (e.flag ? 1.5f : 1.0f);
+            if (e.variant == 1) {
+                Sparks(e.pos, -d + glm::vec3(0, 0.25f, 0), static_cast<int>(8 * k) + 3, 1.0f, 3.0f, 9.0f, glm::vec4(1.2f, 0.85f, 0.45f, 1.0f), 0.35f, 9.0f, 0.035f, 0.02f);
+                Glow(e.pos, 0.14f * k, 0.24f * k, glm::vec4(1.3f, 1.0f, 0.65f, 1.0f), 0.05f);
+                Smoke(e.pos, 1, 0.04f, 0.25f * k, glm::vec4(0.45f, 0.43f, 0.4f, 0.3f), 0.6f, -d * 0.4f + glm::vec3(0, 0.3f, 0), 0.12f);
+                if (e.flag) Blood(e.pos, d, 5, 0.8f);   // la corazza ha ceduto
+                return;
+            }
+            const bool swarm = e.variant == 2;
+            // rosso scuro, quasi bruno (niente rosso da cartone animato)
+            const glm::vec4 mist = swarm ? glm::vec4(0.09f, 0.025f, 0.11f, 0.5f) : glm::vec4(0.2f, 0.03f, 0.025f, 0.5f);
+            const glm::vec4 drop = swarm ? glm::vec4(0.06f, 0.015f, 0.08f, 0.95f) : glm::vec4(0.22f, 0.015f, 0.012f, 0.95f);
+            // spruzzo in uscita: cono stretto nella direzione del colpo
+            for (int i = 0; i < static_cast<int>(10 * k) + 4; ++i) {
+                Particle& p = Add();
+                p.pos = e.pos; p.vel = RandCone(d, 0.45f) * R(2.5f, 6.5f) * std::sqrt(k);
+                p.life = R(0.35f, 0.7f); p.gravity = 9.8f; p.drag = 0.8f;
+                p.size0 = R(0.025f, 0.055f) * std::sqrt(k); p.size1 = p.size0 * 0.6f;
+                p.col0 = drop; p.col1 = glm::vec4(glm::vec3(drop) * 0.7f, 0.0f);
+                p.shape = VR::Disc; p.additive = false;
+            }
+            // nebbia: piccola nuvola che si apre e resta un attimo (si legge "colpito" anche da lontano)
+            Smoke(e.pos + d * 0.1f, static_cast<int>(2 * k) + 1, 0.1f * k, 0.55f * k, mist, 0.35f, d * 0.9f, 0.25f);
+            Smoke(e.pos, 1, 0.07f * k, 0.3f * k, mist, 0.25f, -d * 0.4f, 0.15f);   // un po' torna indietro, verso chi spara
+        }
+
         void SpawnFlamerJet(const VfxEvent& e) {
             const glm::vec3 d = glm::normalize(e.dir);
             const float range = std::max(3.0f, e.scale);
@@ -315,7 +346,7 @@ namespace SunEngine {
             }
             case WeaponFx::Ballistic: case WeaponFx::Shotgun: case WeaponFx::Sniper: {
                 const float k = fx == WeaponFx::Sniper ? 1.8f : (fx == WeaponFx::Shotgun ? 0.6f : 1.0f);
-                if (unit) { Blood(pos, back, static_cast<int>(5 * k), k); Sparks(pos, back, 2, 0.8f, 2.0f, 4.0f, spark, 0.2f); }
+                if (unit) Glow(pos, 0.06f * k, 0.09f * k, spark, 0.03f);   // il resto (sangue o scintille sulla corazza) lo fa UnitHit
                 else Glow(pos, 0.1f * k, 0.13f * k, spark, 0.04f);   // il resto (polvere, schegge, scintille) lo fa SurfaceHit secondo il materiale
                 break;
             }
@@ -387,6 +418,7 @@ namespace SunEngine {
                     break;
                 }
                 case VfxKind::SurfaceHit: SpawnSurfaceHit(e); break;
+                case VfxKind::UnitHit: SpawnUnitHit(e); break;
                 case VfxKind::FlareLight: {   // razzo: punto rosso accecante che pulsa e fumo rosa che sale
                     Glow(e.pos + glm::vec3(0, 0.15f, 0), 0.6f, 1.4f, glm::vec4(1.0f, 0.35f, 0.25f, 1.0f), 0.25f);
                     Smoke(e.pos + glm::vec3(0, 0.3f, 0), 1, 0.2f, 0.9f, glm::vec4(0.75f, 0.35f, 0.32f, 0.35f), 2.0f, glm::vec3(0, 0.8f, 0), 0.2f);

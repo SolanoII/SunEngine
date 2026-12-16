@@ -1541,6 +1541,7 @@ namespace SunEngine {
             );
             // Suoni per tipo di arma, impatti, esplosioni, passi per corpo (GameData/Audio/Feel)
             m_Feel.Init(&m_AudioEngine, m_SFXGroupInitialized ? &m_SFXGroup : nullptr, audioDir);
+            m_Ambience.Init(&m_AudioEngine, m_SFXGroupInitialized ? &m_SFXGroup : nullptr, audioDir);   // GameData/Audio/Ambient
         }
         m_Scene.GetRegistry().emplace<ParticleEmitterComponent>(m_PlayerEntity);
 
@@ -2131,6 +2132,7 @@ namespace SunEngine {
             m_MusicLoaded = false;
         }
         m_Feel.Shutdown();   // prima del gruppo SFX a cui sono agganciati i suoi suoni
+        m_Ambience.Shutdown();
         if (m_SFXGroupInitialized) {
             ma_sound_group_uninit(&m_SFXGroup);
             m_SFXGroupInitialized = false;
@@ -5802,6 +5804,7 @@ namespace SunEngine {
                     const auto* uid = m_Scene.GetRegistry().try_get<UnitBlueprintId>(e);
                     return static_cast<int>(BodyKindForUnit(uid ? uid->id : std::string()));
                 });
+            m_Ambience.Update(deltaTime, inMatch && !m_IsPaused, m_SelectedMapId, camPos, m_Feel.Combat());
             UpdateParty(deltaTime);   // squadra e lobby: col tempo vero, anche nei menu
             UpdateVsBotPending();     // risultato di una partita lasciata in corso
             UpdatePartyTest(deltaTime);   // SUN_TEST_PARTY: prova in squadra

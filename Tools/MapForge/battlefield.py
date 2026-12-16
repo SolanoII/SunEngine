@@ -30,11 +30,26 @@ S = []        # strutture della meta' 0 (si ruotano per la squadra 1)
 SHARED = []   # strutture gia' simmetriche (al centro) o uniche (bordi)
 
 
+SANDBAG_MODEL, SANDBAG_LEN, SANDBAG_H, SANDBAG_D = 'sf_sacchi_barriera', 3.994, 0.894, 0.642   # sacchi veri (Sketchfab, CC-BY)
+
+
 def block(x, y, z, sx, sy, sz, color, material=None, out=None, **kw):
     b = {'type': 'block', 'position': [round(x, 3), round(y, 3), round(z, 3)], 'scale': [round(sx, 3), round(sy, 3), round(sz, 3)], 'color': color}
     if material: b['material'] = material
     b.update(kw)
     (S if out is None else out).append(b)
+    # muretti di sacchi: si vedono i sacchi veri, il blocco resta la collisione ("stand_in": se il modello manca si
+    # rivede il blocco). Una fila di modelli lungo il lato lungo, stirata a misura del muretto.
+    if material == 'sandbags' and not kw.get('hidden') and max(sx, sz) >= 0.8:
+        b['stand_in'] = SANDBAG_MODEL
+        along_x = sx >= sz
+        length, depth = (sx, sz) if along_x else (sz, sx)
+        n = max(1, round(length / SANDBAG_LEN))
+        seg = length / n
+        for i in range(n):
+            c = -length / 2 + seg * (i + 0.5)
+            px, pz = (x + c, z) if along_x else (x, z + c)
+            prop(SANDBAG_MODEL, px, pz, 0.0 if along_x else 90.0, [seg / SANDBAG_LEN, sy / SANDBAG_H, depth / SANDBAG_D], y=y, out=out)
 
 
 def prop(model, x, z, yaw=0.0, scale=1.0, y=0.0, out=None):

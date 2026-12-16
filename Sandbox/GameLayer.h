@@ -25,6 +25,7 @@
 #include "Engine/ECS/CorpseSystem.h"
 #include "PlayerProfile.h"
 #include "GameFeel.h"
+#include "Ambience.h"
 #include "UiTheme.h"
 #include "Engine/Net/NetParty.h"
 #include "ResearchTree.h"
@@ -1385,6 +1386,7 @@ namespace SunEngine {
         RepairSystem m_RepairSystem;         // chiave inglese: ripara veicoli, strutture, torrette
         ParticleSystem m_ParticleSystem;
         GameFeel m_Feel;   // suoni a strati, scossoni, lampi, bossoli, segni dei colpi (vedi GameFeel.h)
+        Ambience m_Ambience;   // vento, ronzii, artiglieria lontana: il campo fra un colpo e l'altro (vedi Ambience.h)
         RenderSystem m_RenderSystem;
 
         Model m_TestModel;

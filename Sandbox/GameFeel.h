@@ -66,8 +66,10 @@ namespace SunEngine {
         bool hitStopEnabled = true;  // opzione: fermo-immagine
 
         static const FeelProfile& ProfileOf(int body);
+        float Combat() const { return m_Combat; }   // 0..1: quanto si spara vicino (l'ambiente si abbassa)
 
     private:
+        float m_Combat = 0.0f;
         struct Pending { FeelEvent e; float t; };
         struct FlashLight { glm::vec3 pos, color; float range, intensity, life, maxLife; };
         struct Casing { glm::vec3 pos, vel; float groundY, spin, spinVel, yaw, life, size; bool rested, sounded; };

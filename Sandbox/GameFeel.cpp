@@ -145,9 +145,12 @@ namespace SunEngine {
         auto it = m_Flinch.find(e);
         if (it == m_Flinch.end()) return;
         const Flinch& f = it->second;
-        const float a = PoseLib::Bell(f.t / 0.32f, 0.18f, 0.3f) * f.strength;
+        // colpi forti: il corpo incassa di piu' e ci mette un po' di piu' a riprendersi (barcolla)
+        const float dur = 0.3f + 0.12f * std::min(1.0f, f.strength);
+        const float a = PoseLib::Bell(f.t / dur, 0.16f, 0.3f) * f.strength;
         if (a <= 0.001f) return;
-        const float pitch = 13.0f * a * f.local.y, roll = 10.0f * a * f.local.x;
+        const float pitch = 17.0f * a * f.local.y, roll = 13.0f * a * f.local.x;
+        pose.Rotate("Spine", PoseLib::Rx(pitch * 0.35f) * PoseLib::Rz(-roll * 0.35f));   // si piega dalla vita
         pose.Rotate("Spine1", PoseLib::Rx(pitch * 0.6f) * PoseLib::Rz(-roll * 0.6f));
         pose.Rotate("Spine2", PoseLib::Rx(pitch * 0.5f) * PoseLib::Rz(-roll * 0.5f));
         pose.Rotate("Head", PoseLib::Rx(-pitch * 0.7f) * PoseLib::Rz(roll * 0.4f));   // la testa resta indietro
@@ -157,6 +160,7 @@ namespace SunEngine {
         auto& reg = scene.GetRegistry();
         realDt = std::clamp(realDt, 0.0f, 0.1f);
         m_CamPos = camPos;
+        m_Combat = std::max(0.0f, m_Combat - realDt * 0.12f);
         const bool hasPlayer = reg.valid(player) && reg.all_of<TransformComponent>(player);
         if (hasPlayer) { m_PlayerPos = reg.get<TransformComponent>(player).Position; m_PlayerBody = bodyOf ? bodyOf(player) : 0; }
         else m_PlayerPos = camPos;
@@ -331,6 +335,7 @@ namespace SunEngine {
             cd = 0.17f; gain = 0.8f;
         }
         const float dist = glm::distance(e.pos, m_CamPos);
+        m_Combat = std::min(1.0f, m_Combat + (mine || dist < 35.0f ? 0.12f : 0.03f) * (e.flag ? 0.3f : 1.0f));
         const float pitch = Random::Range(0.95f, 1.05f) * who.gunPitch;
         const int snd = m_Bank.Has(m_ShotSnd[fi]) ? m_ShotSnd[fi] : m_ShotSnd[static_cast<int>(WeaponFx::Ballistic)];
         const int tail = sf.tail == 1 ? m_TailLight : (sf.tail == 2 ? m_TailHeavy : (sf.tail == 3 ? m_TailEnergy : -1));
@@ -527,6 +532,15 @@ namespace SunEngine {
         if (e.fx == WeaponFx::HeavyRound) AddLight(e.pos, glm::vec3(1.0f, 0.6f, 0.25f), 5.0f, 6.0f, 0.1f);
         else if (energy && !pellets) { glm::vec3 c(e.color); const float m = (std::max)(c.r, (std::max)(c.g, c.b)); AddLight(e.pos - e.dir * 0.15f, m > 0.05f ? c / m : glm::vec3(1.0f), 3.5f, 3.0f, 0.08f); }
 
+        // colpo su un corpo: sangue che esce dall'altra parte, o scintille sulla corazza (lo Sciame sanguina nero-viola)
+        if (e.hitUnit && dist < 90.0f && !energy && e.fx != WeaponFx::HeavyRound) {
+            VfxEvent v; v.kind = VfxKind::UnitHit; v.pos = e.pos; v.dir = e.dir; v.flag = e.killed; v.fx = e.fx;
+            bool swarm = false;
+            if (reg.valid(tgt)) if (const auto* uid = reg.try_get<UnitBlueprintId>(tgt)) swarm = uid->id.rfind("sciame_", 0) == 0;
+            v.variant = e.armored ? 1 : (swarm ? 2 : 0);
+            v.scale = pellets ? 0.5f : std::clamp(0.6f + e.scale / 50.0f, 0.6f, 2.0f);
+            EmitVfx(v);
+        }
         if (e.hitUnit && !e.killed) AddFlinch(scene, tgt, e.dir, std::clamp(0.4f + e.scale / 60.0f, 0.4f, 1.0f) * ProfileOf(bodyOf && reg.valid(tgt) ? bodyOf(tgt) : 0).flinch);
 
         if (onMe) {   // colpito: botta sorda, scossone, la mira salta dalla parte del colpo

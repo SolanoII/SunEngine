@@ -41,6 +41,8 @@ namespace SunEngine {
         SmokeCloud,     // sbuffo della granata fumogena (pos, scale = raggio della nube)
         FireBurn,       // fiamme dell'olio a terra (pos, scale = raggio)
         FlareLight,     // razzo illuminante (pos, scale = raggio della luce)
+        UnitHit,        // proiettile su un corpo (pos, dir = direzione del colpo, variant = 0 carne / 1 corazza / 2 Sciame,
+                        // scale = forza del colpo 0.5..2, flag = ucciso)
         SurfaceHit      // proiettile su una superficie (pos, dir = normale della faccia, variant = 0 terra / 1 pietra e cemento /
                         // 2 lamiera / 3 legno / 4 sacchi, scale = calibro: 1 fucile, 0.5 pallettone, 2 cecchino e cartuccia pesante)
     };

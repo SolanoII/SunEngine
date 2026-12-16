@@ -4069,7 +4069,23 @@
     0.38,
     1
    ],
-   "material": "sandbags"
+   "material": "sandbags",
+   "stand_in": "sf_sacchi_barriera"
+  },
+  {
+   "type": "prop",
+   "model": "sf_sacchi_barriera",
+   "position": [
+    -42.0,
+    1.5,
+    29.4
+   ],
+   "yaw": 0.0,
+   "scale": [
+    1.202,
+    0.615,
+    1.402
+   ]
   },
   {
    "type": "block",
@@ -4109,7 +4125,23 @@
     0.38,
     1
    ],
-   "material": "sandbags"
+   "material": "sandbags",
+   "stand_in": "sf_sacchi_barriera"
+  },
+  {
+   "type": "prop",
+   "model": "sf_sacchi_barriera",
+   "position": [
+    -35.0,
+    1.5,
+    29.4
+   ],
+   "yaw": 0.0,
+   "scale": [
+    0.701,
+    0.615,
+    1.402
+   ]
   },
   {
    "type": "block",
@@ -4169,7 +4201,23 @@
     0.38,
     1
    ],
-   "material": "sandbags"
+   "material": "sandbags",
+   "stand_in": "sf_sacchi_barriera"
+  },
+  {
+   "type": "prop",
+   "model": "sf_sacchi_barriera",
+   "position": [
+    -19.75,
+    1.5,
+    29.4
+   ],
+   "yaw": 0.0,
+   "scale": [
+    0.826,
+    0.615,
+    1.402
+   ]
   },
   {
    "type": "block",
@@ -4209,7 +4257,23 @@
     0.38,
     1
    ],
-   "material": "sandbags"
+   "material": "sandbags",
+   "stand_in": "sf_sacchi_barriera"
+  },
+  {
+   "type": "prop",
+   "model": "sf_sacchi_barriera",
+   "position": [
+    -13.25,
+    1.5,
+    29.4
+   ],
+   "yaw": 0.0,
+   "scale": [
+    0.826,
+    0.615,
+    1.402
+   ]
   },
   {
    "type": "block",
@@ -4249,7 +4313,38 @@
     0.38,
     1
    ],
-   "material": "sandbags"
+   "material": "sandbags",
+   "stand_in": "sf_sacchi_barriera"
+  },
+  {
+   "type": "prop",
+   "model": "sf_sacchi_barriera",
+   "position": [
+    -7.95,
+    1.5,
+    33.4
+   ],
+   "yaw": 0.0,
+   "scale": [
+    1.227,
+    0.615,
+    1.402
+   ]
+  },
+  {
+   "type": "prop",
+   "model": "sf_sacchi_barriera",
+   "position": [
+    -3.05,
+    1.5,
+    33.4
+   ],
+   "yaw": 0.0,
+   "scale": [
+    1.227,
+    0.615,
+    1.402
+   ]
   },
   {
    "type": "block",
@@ -4289,7 +4384,38 @@
     0.38,
     1
    ],
-   "material": "sandbags"
+   "material": "sandbags",
+   "stand_in": "sf_sacchi_barriera"
+  },
+  {
+   "type": "prop",
+   "model": "sf_sacchi_barriera",
+   "position": [
+    3.05,
+    1.5,
+    29.4
+   ],
+   "yaw": 0.0,
+   "scale": [
+    1.227,
+    0.615,
+    1.402
+   ]
+  },
+  {
+   "type": "prop",
+   "model": "sf_sacchi_barriera",
+   "position": [
+    7.95,
+    1.5,
+    29.4
+   ],
+   "yaw": 0.0,
+   "scale": [
+    1.227,
+    0.615,
+    1.402
+   ]
   },
   {
    "type": "block",
@@ -4329,7 +4455,23 @@
     0.38,
     1
    ],
-   "material": "sandbags"
+   "material": "sandbags",
+   "stand_in": "sf_sacchi_barriera"
+  },
+  {
+   "type": "prop",
+   "model": "sf_sacchi_barriera",
+   "position": [
+    13.25,
+    1.5,
+    33.4
+   ],
+   "yaw": 0.0,
+   "scale": [
+    0.826,
+    0.615,
+    1.402
+   ]
   },
   {
    "type": "block",
@@ -4369,7 +4511,23 @@
     0.38,
     1
    ],
-   "material": "sandbags"
+   "material": "sandbags",
+   "stand_in": "sf_sacchi_barriera"
+  },
+  {
+   "type": "prop",
+   "model": "sf_sacchi_barriera",
+   "position": [
+    19.75,
+    1.5,
+    33.4
+   ],
+   "yaw": 0.0,
+   "scale": [
+    0.826,
+    0.615,
+    1.402
+   ]
   },
   {
    "type": "block",
@@ -4409,7 +4567,38 @@
     0.38,
     1
    ],
-   "material": "sandbags"
+   "material": "sandbags",
+   "stand_in": "sf_sacchi_barriera"
+  },
+  {
+   "type": "prop",
+   "model": "sf_sacchi_barriera",
+   "position": [
+    25.05,
+    1.5,
+    29.4
+   ],
+   "yaw": 0.0,
+   "scale": [
+    1.227,
+    0.615,
+    1.402
+   ]
+  },
+  {
+   "type": "prop",
+   "model": "sf_sacchi_barriera",
+   "position": [
+    29.95,
+    1.5,
+    29.4
+   ],
+   "yaw": 0.0,
+   "scale": [
+    1.227,
+    0.615,
+    1.402
+   ]
   },
   {
    "type": "block",
@@ -4449,7 +4638,23 @@
     0.38,
     1
    ],
-   "material": "sandbags"
+   "material": "sandbags",
+   "stand_in": "sf_sacchi_barriera"
+  },
+  {
+   "type": "prop",
+   "model": "sf_sacchi_barriera",
+   "position": [
+    35.0,
+    1.5,
+    33.4
+   ],
+   "yaw": 0.0,
+   "scale": [
+    0.701,
+    0.615,
+    1.402
+   ]
   },
   {
    "type": "block",
@@ -4489,7 +4694,23 @@
     0.38,
     1
    ],
-   "material": "sandbags"
+   "material": "sandbags",
+   "stand_in": "sf_sacchi_barriera"
+  },
+  {
+   "type": "prop",
+   "model": "sf_sacchi_barriera",
+   "position": [
+    42.0,
+    1.5,
+    33.4
+   ],
+   "yaw": 0.0,
+   "scale": [
+    1.202,
+    0.615,
+    1.402
+   ]
   },
   {
    "type": "block",
@@ -5174,7 +5395,38 @@
     0.38,
     1
    ],
-   "material": "sandbags"
+   "material": "sandbags",
+   "stand_in": "sf_sacchi_barriera"
+  },
+  {
+   "type": "prop",
+   "model": "sf_sacchi_barriera",
+   "position": [
+    -7.15,
+    3.7,
+    38.1
+   ],
+   "yaw": 0.0,
+   "scale": [
+    0.826,
+    0.503,
+    1.402
+   ]
+  },
+  {
+   "type": "prop",
+   "model": "sf_sacchi_barriera",
+   "position": [
+    -3.85,
+    3.7,
+    38.1
+   ],
+   "yaw": 0.0,
+   "scale": [
+    0.826,
+    0.503,
+    1.402
+   ]
   },
   {
    "type": "block",
@@ -5194,7 +5446,23 @@
     0.38,
     1
    ],
-   "material": "sandbags"
+   "material": "sandbags",
+   "stand_in": "sf_sacchi_barriera"
+  },
+  {
+   "type": "prop",
+   "model": "sf_sacchi_barriera",
+   "position": [
+    -9.1,
+    1.0,
+    40.0
+   ],
+   "yaw": 90.0,
+   "scale": [
+    1.002,
+    1.007,
+    1.402
+   ]
   },
   {
    "type": "block",
@@ -5214,7 +5482,23 @@
     0.38,
     1
    ],
-   "material": "sandbags"
+   "material": "sandbags",
+   "stand_in": "sf_sacchi_barriera"
+  },
+  {
+   "type": "prop",
+   "model": "sf_sacchi_barriera",
+   "position": [
+    -1.9,
+    1.0,
+    40.0
+   ],
+   "yaw": 90.0,
+   "scale": [
+    1.002,
+    1.007,
+    1.402
+   ]
   },
   {
    "type": "block",
@@ -5234,7 +5518,23 @@
     0.38,
     1
    ],
-   "material": "sandbags"
+   "material": "sandbags",
+   "stand_in": "sf_sacchi_barriera"
+  },
+  {
+   "type": "prop",
+   "model": "sf_sacchi_barriera",
+   "position": [
+    20.0,
+    0,
+    40.0
+   ],
+   "yaw": 0.0,
+   "scale": [
+    1.002,
+    1.23,
+    1.402
+   ]
   },
   {
    "type": "block",
@@ -5254,7 +5554,23 @@
     0.38,
     1
    ],
-   "material": "sandbags"
+   "material": "sandbags",
+   "stand_in": "sf_sacchi_barriera"
+  },
+  {
+   "type": "prop",
+   "model": "sf_sacchi_barriera",
+   "position": [
+    18.4,
+    0,
+    41.8
+   ],
+   "yaw": 90.0,
+   "scale": [
+    0.751,
+    1.23,
+    1.402
+   ]
   },
   {
    "type": "block",
@@ -5274,7 +5590,23 @@
     0.38,
     1
    ],
-   "material": "sandbags"
+   "material": "sandbags",
+   "stand_in": "sf_sacchi_barriera"
+  },
+  {
+   "type": "prop",
+   "model": "sf_sacchi_barriera",
+   "position": [
+    21.6,
+    0,
+    41.8
+   ],
+   "yaw": 90.0,
+   "scale": [
+    0.751,
+    1.23,
+    1.402
+   ]
   },
   {
    "type": "block",
@@ -5414,7 +5746,23 @@
     0.38,
     1
    ],
-   "material": "sandbags"
+   "material": "sandbags",
+   "stand_in": "sf_sacchi_barriera"
+  },
+  {
+   "type": "prop",
+   "model": "sf_sacchi_barriera",
+   "position": [
+    -6.5,
+    0,
+    54.5
+   ],
+   "yaw": 0.0,
+   "scale": [
+    1.002,
+    1.119,
+    1.246
+   ]
   },
   {
    "type": "block",
@@ -5434,7 +5782,23 @@
     0.38,
     1
    ],
-   "material": "sandbags"
+   "material": "sandbags",
+   "stand_in": "sf_sacchi_barriera"
+  },
+  {
+   "type": "prop",
+   "model": "sf_sacchi_barriera",
+   "position": [
+    0.0,
+    0,
+    54.5
+   ],
+   "yaw": 0.0,
+   "scale": [
+    1.002,
+    1.119,
+    1.246
+   ]
   },
   {
    "type": "block",
@@ -5454,7 +5818,23 @@
     0.38,
     1
    ],
-   "material": "sandbags"
+   "material": "sandbags",
+   "stand_in": "sf_sacchi_barriera"
+  },
+  {
+   "type": "prop",
+   "model": "sf_sacchi_barriera",
+   "position": [
+    6.5,
+    0,
+    54.5
+   ],
+   "yaw": 0.0,
+   "scale": [
+    1.002,
+    1.119,
+    1.246
+   ]
   },
   {
    "type": "prop",
@@ -7634,7 +8014,23 @@
     0.38,
     1
    ],
-   "material": "sandbags"
+   "material": "sandbags",
+   "stand_in": "sf_sacchi_barriera"
+  },
+  {
+   "type": "prop",
+   "model": "sf_sacchi_barriera",
+   "position": [
+    -22.0,
+    0,
+    14
+   ],
+   "yaw": 0.0,
+   "scale": [
+    0.651,
+    1.007,
+    1.246
+   ]
   },
   {
    "type": "block",
@@ -7654,7 +8050,23 @@
     0.38,
     1
    ],
-   "material": "sandbags"
+   "material": "sandbags",
+   "stand_in": "sf_sacchi_barriera"
+  },
+  {
+   "type": "prop",
+   "model": "sf_sacchi_barriera",
+   "position": [
+    6.0,
+    0,
+    11
+   ],
+   "yaw": 0.0,
+   "scale": [
+    0.651,
+    1.007,
+    1.246
+   ]
   },
   {
    "type": "block",
@@ -7674,7 +8086,23 @@
     0.38,
     1
    ],
-   "material": "sandbags"
+   "material": "sandbags",
+   "stand_in": "sf_sacchi_barriera"
+  },
+  {
+   "type": "prop",
+   "model": "sf_sacchi_barriera",
+   "position": [
+    31.0,
+    0,
+    19
+   ],
+   "yaw": 0.0,
+   "scale": [
+    0.651,
+    1.007,
+    1.246
+   ]
   },
   {
    "type": "block",
@@ -7694,7 +8122,23 @@
     0.38,
     1
    ],
-   "material": "sandbags"
+   "material": "sandbags",
+   "stand_in": "sf_sacchi_barriera"
+  },
+  {
+   "type": "prop",
+   "model": "sf_sacchi_barriera",
+   "position": [
+    -37.0,
+    0,
+    18
+   ],
+   "yaw": 0.0,
+   "scale": [
+    0.651,
+    1.007,
+    1.246
+   ]
   },
   {
    "type": "prop",
@@ -11865,7 +12309,23 @@
     0.38,
     1
    ],
-   "material": "sandbags"
+   "material": "sandbags",
+   "stand_in": "sf_sacchi_barriera"
+  },
+  {
+   "type": "prop",
+   "model": "sf_sacchi_barriera",
+   "position": [
+    42.0,
+    1.5,
+    -29.4
+   ],
+   "yaw": 180.0,
+   "scale": [
+    1.202,
+    0.615,
+    1.402
+   ]
   },
   {
    "type": "block",
@@ -11905,7 +12365,23 @@
     0.38,
     1
    ],
-   "material": "sandbags"
+   "material": "sandbags",
+   "stand_in": "sf_sacchi_barriera"
+  },
+  {
+   "type": "prop",
+   "model": "sf_sacchi_barriera",
+   "position": [
+    35.0,
+    1.5,
+    -29.4
+   ],
+   "yaw": 180.0,
+   "scale": [
+    0.701,
+    0.615,
+    1.402
+   ]
   },
   {
    "type": "block",
@@ -11965,7 +12441,23 @@
     0.38,
     1
    ],
-   "material": "sandbags"
+   "material": "sandbags",
+   "stand_in": "sf_sacchi_barriera"
+  },
+  {
+   "type": "prop",
+   "model": "sf_sacchi_barriera",
+   "position": [
+    19.75,
+    1.5,
+    -29.4
+   ],
+   "yaw": 180.0,
+   "scale": [
+    0.826,
+    0.615,
+    1.402
+   ]
   },
   {
    "type": "block",
@@ -12005,7 +12497,23 @@
     0.38,
     1
    ],
-   "material": "sandbags"
+   "material": "sandbags",
+   "stand_in": "sf_sacchi_barriera"
+  },
+  {
+   "type": "prop",
+   "model": "sf_sacchi_barriera",
+   "position": [
+    13.25,
+    1.5,
+    -29.4
+   ],
+   "yaw": 180.0,
+   "scale": [
+    0.826,
+    0.615,
+    1.402
+   ]
   },
   {
    "type": "block",
@@ -12045,7 +12553,38 @@
     0.38,
     1
    ],
-   "material": "sandbags"
+   "material": "sandbags",
+   "stand_in": "sf_sacchi_barriera"
+  },
+  {
+   "type": "prop",
+   "model": "sf_sacchi_barriera",
+   "position": [
+    7.95,
+    1.5,
+    -33.4
+   ],
+   "yaw": 180.0,
+   "scale": [
+    1.227,
+    0.615,
+    1.402
+   ]
+  },
+  {
+   "type": "prop",
+   "model": "sf_sacchi_barriera",
+   "position": [
+    3.05,
+    1.5,
+    -33.4
+   ],
+   "yaw": 180.0,
+   "scale": [
+    1.227,
+    0.615,
+    1.402
+   ]
   },
   {
    "type": "block",
@@ -12085,7 +12624,38 @@
     0.38,
     1
    ],
-   "material": "sandbags"
+   "material": "sandbags",
+   "stand_in": "sf_sacchi_barriera"
+  },
+  {
+   "type": "prop",
+   "model": "sf_sacchi_barriera",
+   "position": [
+    -3.05,
+    1.5,
+    -29.4
+   ],
+   "yaw": 180.0,
+   "scale": [
+    1.227,
+    0.615,
+    1.402
+   ]
+  },
+  {
+   "type": "prop",
+   "model": "sf_sacchi_barriera",
+   "position": [
+    -7.95,
+    1.5,
+    -29.4
+   ],
+   "yaw": 180.0,
+   "scale": [
+    1.227,
+    0.615,
+    1.402
+   ]
   },
   {
    "type": "block",
@@ -12125,7 +12695,23 @@
     0.38,
     1
    ],
-   "material": "sandbags"
+   "material": "sandbags",
+   "stand_in": "sf_sacchi_barriera"
+  },
+  {
+   "type": "prop",
+   "model": "sf_sacchi_barriera",
+   "position": [
+    -13.25,
+    1.5,
+    -33.4
+   ],
+   "yaw": 180.0,
+   "scale": [
+    0.826,
+    0.615,
+    1.402
+   ]
   },
   {
    "type": "block",
@@ -12165,7 +12751,23 @@
     0.38,
     1
    ],
-   "material": "sandbags"
+   "material": "sandbags",
+   "stand_in": "sf_sacchi_barriera"
+  },
+  {
+   "type": "prop",
+   "model": "sf_sacchi_barriera",
+   "position": [
+    -19.75,
+    1.5,
+    -33.4
+   ],
+   "yaw": 180.0,
+   "scale": [
+    0.826,
+    0.615,
+    1.402
+   ]
   },
   {
    "type": "block",
@@ -12205,7 +12807,38 @@
     0.38,
     1
    ],
-   "material": "sandbags"
+   "material": "sandbags",
+   "stand_in": "sf_sacchi_barriera"
+  },
+  {
+   "type": "prop",
+   "model": "sf_sacchi_barriera",
+   "position": [
+    -25.05,
+    1.5,
+    -29.4
+   ],
+   "yaw": 180.0,
+   "scale": [
+    1.227,
+    0.615,
+    1.402
+   ]
+  },
+  {
+   "type": "prop",
+   "model": "sf_sacchi_barriera",
+   "position": [
+    -29.95,
+    1.5,
+    -29.4
+   ],
+   "yaw": 180.0,
+   "scale": [
+    1.227,
+    0.615,
+    1.402
+   ]
   },
   {
    "type": "block",
@@ -12245,7 +12878,23 @@
     0.38,
     1
    ],
-   "material": "sandbags"
+   "material": "sandbags",
+   "stand_in": "sf_sacchi_barriera"
+  },
+  {
+   "type": "prop",
+   "model": "sf_sacchi_barriera",
+   "position": [
+    -35.0,
+    1.5,
+    -33.4
+   ],
+   "yaw": 180.0,
+   "scale": [
+    0.701,
+    0.615,
+    1.402
+   ]
   },
   {
    "type": "block",
@@ -12285,7 +12934,23 @@
     0.38,
     1
    ],
-   "material": "sandbags"
+   "material": "sandbags",
+   "stand_in": "sf_sacchi_barriera"
+  },
+  {
+   "type": "prop",
+   "model": "sf_sacchi_barriera",
+   "position": [
+    -42.0,
+    1.5,
+    -33.4
+   ],
+   "yaw": 180.0,
+   "scale": [
+    1.202,
+    0.615,
+    1.402
+   ]
   },
   {
    "type": "block",
@@ -12970,7 +13635,38 @@
     0.38,
     1
    ],
-   "material": "sandbags"
+   "material": "sandbags",
+   "stand_in": "sf_sacchi_barriera"
+  },
+  {
+   "type": "prop",
+   "model": "sf_sacchi_barriera",
+   "position": [
+    7.15,
+    3.7,
+    -38.1
+   ],
+   "yaw": 180.0,
+   "scale": [
+    0.826,
+    0.503,
+    1.402
+   ]
+  },
+  {
+   "type": "prop",
+   "model": "sf_sacchi_barriera",
+   "position": [
+    3.85,
+    3.7,
+    -38.1
+   ],
+   "yaw": 180.0,
+   "scale": [
+    0.826,
+    0.503,
+    1.402
+   ]
   },
   {
    "type": "block",
@@ -12990,7 +13686,23 @@
     0.38,
     1
    ],
-   "material": "sandbags"
+   "material": "sandbags",
+   "stand_in": "sf_sacchi_barriera"
+  },
+  {
+   "type": "prop",
+   "model": "sf_sacchi_barriera",
+   "position": [
+    9.1,
+    1.0,
+    -40.0
+   ],
+   "yaw": 270.0,
+   "scale": [
+    1.002,
+    1.007,
+    1.402
+   ]
   },
   {
    "type": "block",
@@ -13010,7 +13722,23 @@
     0.38,
     1
    ],
-   "material": "sandbags"
+   "material": "sandbags",
+   "stand_in": "sf_sacchi_barriera"
+  },
+  {
+   "type": "prop",
+   "model": "sf_sacchi_barriera",
+   "position": [
+    1.9,
+    1.0,
+    -40.0
+   ],
+   "yaw": 270.0,
+   "scale": [
+    1.002,
+    1.007,
+    1.402
+   ]
   },
   {
    "type": "block",
@@ -13030,7 +13758,23 @@
     0.38,
     1
    ],
-   "material": "sandbags"
+   "material": "sandbags",
+   "stand_in": "sf_sacchi_barriera"
+  },
+  {
+   "type": "prop",
+   "model": "sf_sacchi_barriera",
+   "position": [
+    -20.0,
+    0,
+    -40.0
+   ],
+   "yaw": 180.0,
+   "scale": [
+    1.002,
+    1.23,
+    1.402
+   ]
   },
   {
    "type": "block",
@@ -13050,7 +13794,23 @@
     0.38,
     1
    ],
-   "material": "sandbags"
+   "material": "sandbags",
+   "stand_in": "sf_sacchi_barriera"
+  },
+  {
+   "type": "prop",
+   "model": "sf_sacchi_barriera",
+   "position": [
+    -18.4,
+    0,
+    -41.8
+   ],
+   "yaw": 270.0,
+   "scale": [
+    0.751,
+    1.23,
+    1.402
+   ]
   },
   {
    "type": "block",
@@ -13070,7 +13830,23 @@
     0.38,
     1
    ],
-   "material": "sandbags"
+   "material": "sandbags",
+   "stand_in": "sf_sacchi_barriera"
+  },
+  {
+   "type": "prop",
+   "model": "sf_sacchi_barriera",
+   "position": [
+    -21.6,
+    0,
+    -41.8
+   ],
+   "yaw": 270.0,
+   "scale": [
+    0.751,
+    1.23,
+    1.402
+   ]
   },
   {
    "type": "block",
@@ -13210,7 +13986,23 @@
     0.38,
     1
    ],
-   "material": "sandbags"
+   "material": "sandbags",
+   "stand_in": "sf_sacchi_barriera"
+  },
+  {
+   "type": "prop",
+   "model": "sf_sacchi_barriera",
+   "position": [
+    6.5,
+    0,
+    -54.5
+   ],
+   "yaw": 180.0,
+   "scale": [
+    1.002,
+    1.119,
+    1.246
+   ]
   },
   {
    "type": "block",
@@ -13230,7 +14022,23 @@
     0.38,
     1
    ],
-   "material": "sandbags"
+   "material": "sandbags",
+   "stand_in": "sf_sacchi_barriera"
+  },
+  {
+   "type": "prop",
+   "model": "sf_sacchi_barriera",
+   "position": [
+    -0.0,
+    0,
+    -54.5
+   ],
+   "yaw": 180.0,
+   "scale": [
+    1.002,
+    1.119,
+    1.246
+   ]
   },
   {
    "type": "block",
@@ -13250,7 +14058,23 @@
     0.38,
     1
    ],
-   "material": "sandbags"
+   "material": "sandbags",
+   "stand_in": "sf_sacchi_barriera"
+  },
+  {
+   "type": "prop",
+   "model": "sf_sacchi_barriera",
+   "position": [
+    -6.5,
+    0,
+    -54.5
+   ],
+   "yaw": 180.0,
+   "scale": [
+    1.002,
+    1.119,
+    1.246
+   ]
   },
   {
    "type": "prop",
@@ -15430,7 +16254,23 @@
     0.38,
     1
    ],
-   "material": "sandbags"
+   "material": "sandbags",
+   "stand_in": "sf_sacchi_barriera"
+  },
+  {
+   "type": "prop",
+   "model": "sf_sacchi_barriera",
+   "position": [
+    22.0,
+    0,
+    -14
+   ],
+   "yaw": 180.0,
+   "scale": [
+    0.651,
+    1.007,
+    1.246
+   ]
   },
   {
    "type": "block",
@@ -15450,7 +16290,23 @@
     0.38,
     1
    ],
-   "material": "sandbags"
+   "material": "sandbags",
+   "stand_in": "sf_sacchi_barriera"
+  },
+  {
+   "type": "prop",
+   "model": "sf_sacchi_barriera",
+   "position": [
+    -6.0,
+    0,
+    -11
+   ],
+   "yaw": 180.0,
+   "scale": [
+    0.651,
+    1.007,
+    1.246
+   ]
   },
   {
    "type": "block",
@@ -15470,7 +16326,23 @@
     0.38,
     1
    ],
-   "material": "sandbags"
+   "material": "sandbags",
+   "stand_in": "sf_sacchi_barriera"
+  },
+  {
+   "type": "prop",
+   "model": "sf_sacchi_barriera",
+   "position": [
+    -31.0,
+    0,
+    -19
+   ],
+   "yaw": 180.0,
+   "scale": [
+    0.651,
+    1.007,
+    1.246
+   ]
   },
   {
    "type": "block",
@@ -15490,7 +16362,23 @@
     0.38,
     1
    ],
-   "material": "sandbags"
+   "material": "sandbags",
+   "stand_in": "sf_sacchi_barriera"
+  },
+  {
+   "type": "prop",
+   "model": "sf_sacchi_barriera",
+   "position": [
+    37.0,
+    0,
+    -18
+   ],
+   "yaw": 180.0,
+   "scale": [
+    0.651,
+    1.007,
+    1.246
+   ]
   },
   {
    "type": "prop",
