@@ -10481,10 +10481,11 @@ namespace SunEngine {
     // della coda), i bot in campo se li simulo io. Poi 20 secondi di riscaldamento chiusi nelle basi.
     // Mappe del Vs Bot: a ogni battaglia una a caso (SUN_VSBOT_MAP=<id> la fissa, per le prove)
     std::string GameLayer::VsBotPickMap() const {
-        static const char* kMaps[] = { "vsbot_trincee", "vsbot_piana", "vsbot_fonderia" };
+        static const char* kMaps[] = { "vsbot_trincee", "vsbot_piana", "vsbot_fonderia", "vsbot_metro" };
+        constexpr int kMapCount = static_cast<int>(sizeof(kMaps) / sizeof(kMaps[0]));
         if (const char* f = std::getenv("SUN_VSBOT_MAP"); f && *f) return f;
         static std::mt19937 rng{ std::random_device{}() };
-        return kMaps[std::uniform_int_distribution<int>(0, 2)(rng)];
+        return kMaps[std::uniform_int_distribution<int>(0, kMapCount - 1)(rng)];
     }
 
     bool GameLayer::VsBotLaunch(int tierIdx, std::vector<VsBotPlayer> players) {

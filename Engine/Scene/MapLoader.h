@@ -28,6 +28,13 @@ namespace SunEngine {
         bool decor = false;           // detrito da vedere (si spegne con l'opzione "Detriti sparsi")
     };
 
+    // Blocco di collisione che fa da controfigura a un prop ("stand_in": "<modello>" nel JSON): nascosto se il modello
+    // c'e', disegnato al suo posto se manca (i pezzi presi da Fab non stanno nel repository: niente muri invisibili)
+    struct MapStandIn {
+        entt::entity block = entt::null;
+        std::string model;
+    };
+
     struct MapData {
         std::string id;
         std::string name;
@@ -36,6 +43,7 @@ namespace SunEngine {
         std::vector<TrainingDummySpawn> trainingDummies;   // opzionale: "training_dummies" nel JSON
         std::vector<MapPropSpawn> props;                   // opzionale: strutture "type": "prop" (crateri, passerelle...)
         glm::vec3 terrainSize{ 0.0f };                     // dimensioni del terreno (0 = nessun terreno): confini per l'IA
+        std::vector<MapStandIn> standIns;                  // blocchi con "stand_in" (GameLayer::DressMap li mostra se il prop manca)
         bool scatterProps = true;                          // "scatter_props": false = niente filo/frisia/croci a caso (sparsi qui, con la collisione)
         // Ownership esclusiva: quando MapData muore, la mesh viene liberata
         NavMeshPtr navMesh;

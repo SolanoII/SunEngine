@@ -6,6 +6,7 @@
 //   - sacchi di sabbia       -> sandbag_wall (pezzi da 2 m, adattati al blocco)
 //   - terrapieni di trincea  -> trench_berm  (pezzi da 3 m)
 //   - tronchi (+ chiome)     -> dead_tree    (albero morto spezzato; la chioma a cubo sparisce)
+//   - mucchi di macerie      -> concrete_rubble (lastre spezzate e ferri, stirate sul blocco)
 // Filo spinato, cavalli di frisia e croci sparsi sul terreno libero li mette MapLoader (con un blocco nascosto per la
 // collisione): qui arrivano come prop della mappa. Tutto cio' che ha una figura solida ha anche la sua collisione.
 #include "GameLayer.h"
@@ -29,6 +30,7 @@ namespace SunEngine {
         struct PropFit { const char* id; glm::vec3 size; };
         constexpr PropFit kSandbag{ "sandbag_wall", { 2.0f, 1.0f, 0.8f } };
         constexpr PropFit kBerm{ "trench_berm", { 3.0f, 1.3f, 1.0f } };
+        constexpr PropFit kRubble{ "concrete_rubble", { 3.0f, 1.25f, 2.5f } };   // un po' meno del suo ingombro: copre il blocco
         constexpr float kTreeHeight = 7.4f;
     }
 
@@ -62,8 +64,18 @@ namespace SunEngine {
             for (auto e : reg.view<MapPropTag>()) old.push_back(e);
             for (auto e : old) m_Scene.DestroyEntity(e);
         }
-        if (m_PropModels.empty()) return;
         auto model = [&](const char* id) -> const BlockModel* { auto it = m_PropModels.find(id); return it != m_PropModels.end() ? it->second.get() : nullptr; };
+        // Blocchi "stand_in": la collisione di un prop che puo' mancare (i pezzi Fab, Tools/ModelForge/fab, non sono nel
+        // repository). Se il modello non c'e' si torna a vedere il blocco: la mappa resta giocabile, niente muri invisibili.
+        int standIns = 0;
+        for (const auto& si : m_CurrentMapData.standIns) {
+            if (!reg.valid(si.block) || model(si.model.c_str())) continue;
+            reg.remove<HideProceduralVisualTag>(si.block);
+            reg.remove<MapCollisionOnlyTag>(si.block);
+            ++standIns;
+        }
+        if (standIns > 0) SUN_CORE_WARN("Mappa {0}: {1} prop mancanti, al loro posto i blocchi (Tools/ModelForge/fab)", mapId, standIns);
+        if (m_PropModels.empty()) return;
 
         uint32_t seed = 2166136261u;
         for (char c : mapId) { seed ^= static_cast<uint8_t>(c); seed *= 16777619u; }
@@ -124,11 +136,21 @@ namespace SunEngine {
         const BlockModel* sandbag = model(kSandbag.id);
         const BlockModel* berm = model(kBerm.id);
         const BlockModel* tree = model("dead_tree");
+        const BlockModel* rubble = model(kRubble.id);
         std::vector<glm::vec3> trunks;
         bool treeBodies = false;
         for (const auto& b : blocks) {
             if (b.mat == Surface_Sandbags && sandbag && b.s.y <= 2.0f) dressRow(b, kSandbag, sandbag);
             else if (b.mat == Surface_Earthworks && berm && b.s.y <= 2.2f && std::min(b.s.x, b.s.z) <= 2.5f) dressRow(b, kBerm, berm);
+            else if (b.mat == Surface_Rubble && rubble && b.s.y <= 1.8f && std::min(b.s.x, b.s.z) >= 0.8f
+                && std::max(b.s.x, b.s.z) <= 3.5f * std::min(b.s.x, b.s.z)) {
+                // mucchio di macerie: un concrete_rubble stirato sul blocco (i muri di macerie lunghi e sottili restano cubi)
+                const float flip = (rnd() < 0.5f) ? 180.0f : 0.0f;
+                spawn(rubble, glm::vec3(b.c.x, b.c.y - b.s.y * 0.5f, b.c.z), b.yaw + flip,
+                    glm::vec3(b.s.x / kRubble.size.x, b.s.y / kRubble.size.y, b.s.z / kRubble.size.z), false);
+                reg.emplace_or_replace<HideProceduralVisualTag>(b.e);
+                ++dressed;
+            }
             else if (b.mat == Surface_Wood && tree && b.s.x < 1.2f && b.s.z < 1.2f && b.s.y > 1.8f) {
                 const float h = b.s.y + 2.5f;   // il tronco della mappa + la chioma che c'era sopra
                 const float k = std::clamp(h / kTreeHeight, 0.6f, 1.6f);

@@ -626,9 +626,11 @@ namespace SunEngine {
                     reg.emplace_or_replace<MapBlockRuleComponent>(blk, MapBlockRuleComponent{ kind });
                     if (s.value("terrain", false)) tagTerrain(blk);   // gradini sotto un argine: l'appoggio vero e' la mesh (griglia)
                     navBuilder.AddBox(center, scale * 0.5f);
-                    if (hidden) {   // collisione senza figura (bordi, pendii di terra, reticolati: la figura e' di un prop)
+                    const std::string standIn = s.value("stand_in", std::string());
+                    if (hidden || !standIn.empty()) {   // collisione senza figura (bordi, pendii di terra, reticolati: la figura e' di un prop)
                         scene.GetRegistry().emplace_or_replace<HideProceduralVisualTag>(blk);
                         scene.GetRegistry().emplace_or_replace<MapCollisionOnlyTag>(blk);
+                        if (!standIn.empty()) data.standIns.push_back({ blk, standIn });
                     }
                     else decorBlocks.push_back({ center, scale, surf.id });   // detriti ai piedi solo delle cose che si vedono
                 }

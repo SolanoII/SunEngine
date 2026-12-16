@@ -3,8 +3,9 @@
 #   python3 Tools/MapForge/arenas.py [--only piana|fonderia]
 #
 #   vsbot_piana     Piana di Grauvel: APERTA. Campi lunghi e viste lunghe, tre corsie: a sinistra la cappella in rovina,
-#                   al centro l'acquedotto spezzato fra i crateri, a destra il treno deragliato. Muretti dei campi, massi,
-#                   alberi morti. Premia chi tira da lontano e chi sa muoversi fra un riparo e l'altro.
+#                   al centro l'acquedotto spezzato fra i crateri, a destra il treno deragliato. Muretti dei campi, massi spaccati,
+#                   alberi morti e tronchi bruciati. Premia chi tira da lontano e chi sa muoversi fra un
+#                   riparo e l'altro.
 #   vsbot_fonderia  Fonderia di Kessel: STRETTA E VERTICALE. Vicoli fra capannoni, un edificio a due piani con la scala
 #                   dentro e le finestre sul cortile, un capannone col tetto praticabile, una passerella sospesa fra i due,
 #                   l'altoforno al centro fra casse e macchinari. Premia la mischia e chi prende l'alto.
@@ -174,7 +175,9 @@ def piana():
             x, z = rng.uniform(-48, 48), rng.uniform(2, 50)
             if free(x, z, 2.5): break
         s = rng.uniform(0.9, 2.2)
-        m.block(x, 0, z, s * rng.uniform(1.0, 1.8), s * rng.uniform(0.6, 1.0), s * rng.uniform(0.8, 1.4), RUBBLE, 'rubble')
+        bx, by, bz = s * rng.uniform(1.0, 1.8), s * rng.uniform(0.6, 1.0), s * rng.uniform(0.8, 1.4)
+        m.prop('rock_cluster', x, z, round(x * 37.0 + z * 11.0) % 360, [bx / 3.1, by / 1.3, bz / 2.1])   # massi spaccati
+        m.block(x, 0, z, bx, by, bz, RUBBLE, 'rubble', hidden=True)
         taken.append((x, z, 2.5))
     for _ in range(9):
         for _ in range(80):
@@ -198,6 +201,20 @@ def piana():
         if any(abs(z - zz) < 1.2 + 2.2 * s * 1.42 for zz in (54, 40, 26, 24)): continue
         taken.append((x, z, 3.2 * s)); taken.append((-x, -z, 3.2 * s))
         m.crater(x, z, rng.uniform(0, 360), s, rng.uniform(0.7, 1.2) * s); craters += 1
+    # tronchi bruciati abbattuti nei campi (riparo basso, ci si accuccia dietro) e il ceppo con l'ascia alla masseria;
+    # un generatore a parte, cosi' crateri e massi restano dove erano
+    lrng = random.Random(23)
+    for _ in range(4):
+        for _ in range(200):
+            x, z = lrng.uniform(-46, 46), lrng.uniform(4, 50)
+            walls = any(abs(z - zz) < 1.4 for zz in (54, 40, 26, 24)) or (abs(x + 8) < 3.2 and 43 < z < 53) or (abs(x - 10) < 3.2 and 29 < z < 39)
+            if free(x, z, 3.4) and abs(x) < HX - 8 and not walls: break
+        along_x = lrng.random() < 0.5
+        yaw = (0.0 if along_x else 90.0) + lrng.uniform(-6, 6) + (180.0 if lrng.random() < 0.5 else 0.0)
+        m.prop('burnt_log', x, z, yaw)
+        m.block(x, 0, z, 5.4 if along_x else 0.8, 0.75, 0.8 if along_x else 5.4, TRUNK, 'wood', hidden=True)
+        taken.append((x, z, 3.4))
+    m.prop('axe_stump', -11.0, 61.5, 40.0); m.block(-11.0, 0, 61.5, 0.7, 0.55, 0.7, TRUNK, 'wood', hidden=True)
     m.border(HX, HZ)
     m.write('vsbot_piana', 'Piana di Grauvel (5 contro 5)', 'Mappa aperta: cappella, acquedotto, treno deragliato.', HX, HZ,
             [0.19, 0.17, 0.12, 1.0], [[-8, 0, 70], [-4, 0, 72], [0, 0, 70], [4, 0, 72], [8, 0, 70]])

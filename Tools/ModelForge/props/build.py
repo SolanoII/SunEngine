@@ -183,8 +183,8 @@ def add(nt, a, b):
 PHOTO_DIR = os.path.join(HERE, '_photo')
 PHOTO = {'Burlap': ('hessian_230', 0.55), 'Wood': ('rough_wood', 0.55), 'Bark': ('bark_brown_02', 0.45),
          'Iron': ('rusty_metal_04', 0.6), 'Earth': ('brown_mud_02', 0.5), 'Crater': ('brown_mud_02', 0.5),
-         'Bank': ('brown_mud_02', 0.95)}
-PHOTO_IDS = ['hessian_230', 'rough_wood', 'bark_brown_02', 'rusty_metal_04', 'brown_mud_02']
+         'Bank': ('brown_mud_02', 0.95), 'Concrete': ('concrete_wall_006', 0.5), 'Rock': ('rock_face', 0.4)}
+PHOTO_IDS = ['hessian_230', 'rough_wood', 'bark_brown_02', 'rusty_metal_04', 'brown_mud_02', 'concrete_wall_006', 'rock_face']
 
 
 def ensure_photos():
@@ -352,6 +352,46 @@ def procedural(nt, kind):
         c = mixc(nt, mrange(nt, nbig.outputs['Fac'], 0.3, 0.7), (0.06, 0.012, 0.01), (0.12, 0.03, 0.02))    # stoffa rossa sporca
         c = mixc(nt, mul(nt, mrange(nt, nmid.outputs['Fac'], 0.45, 0.7), 0.8), c, (0.03, 0.02, 0.015))
         return c, 0.95, 0.0, nfine.outputs['Fac'], 0.1
+    if kind == 'Concrete':
+        # cemento armato rotto: grigio caldo spento, colature verticali, macchie d'umido, scheggiature chiare sugli
+        # spigoli, polvere e fango nelle cavita' e in basso
+        ph = photo(nt, obj, kind)
+        base = ph[0] if ph else (0.12, 0.115, 0.105)
+        c = mixc(nt, mul(nt, mrange(nt, nbig.outputs['Fac'], 0.4, 0.7), 0.5), base, (0.05, 0.048, 0.045))
+        mp = node(nt, 'ShaderNodeMapping'); mp.inputs['Scale'].default_value = (7.0, 7.0, 0.35); L(obj, mp.inputs['Vector'])
+        st = node(nt, 'ShaderNodeTexNoise', Scale=3.0, Detail=3.0); L(mp.outputs['Vector'], st.inputs['Vector'])
+        c = mixc(nt, mul(nt, mrange(nt, st.outputs['Fac'], 0.5, 0.65), 0.55), c, (0.035, 0.032, 0.028))   # colature
+        c = mixc(nt, mul(nt, edge, 0.55), c, (0.26, 0.25, 0.23))                                             # scheggiature
+        c = mixc(nt, mul(nt, add(nt, low, mul(nt, cav, 0.8)), 0.8), c, mud)
+        r = ph[1] if ph else mrange(nt, nfine.outputs['Fac'], 0, 1, 0.75, 0.95)
+        h = add(nt, ph[2] if ph else nmid.outputs['Fac'], mul(nt, nfine.outputs['Fac'], 0.3))
+        return c, r, 0.0, h, 0.5
+    if kind == 'Rock':
+        # pietra scura spaccata: facce fresche un po' piu' chiare, licheni morti grigi, base bagnata e nera
+        ph = photo(nt, obj, kind)
+        base = (0.07, 0.068, 0.064)
+        if ph:   # la foto e' calda: grigio freddo e spento come la pietra delle mappe
+            hs = node(nt, 'ShaderNodeHueSaturation'); hs.inputs['Saturation'].default_value = 0.2; hs.inputs['Value'].default_value = 0.8
+            L(ph[0], hs.inputs['Color']); base = hs.outputs['Color']
+        c = mixc(nt, mul(nt, mrange(nt, nbig.outputs['Fac'], 0.45, 0.7), 0.6), base, (0.03, 0.03, 0.029))
+        lich = mul(nt, mrange(nt, nmid.outputs['Fac'], 0.58, 0.66), mrange(nt, Z, 0.3, 1.0))
+        c = mixc(nt, mul(nt, lich, 0.6), c, (0.13, 0.13, 0.12))
+        c = mixc(nt, mul(nt, edge, 0.4), c, (0.18, 0.175, 0.165))
+        c = mixc(nt, mul(nt, low, 0.85), c, (0.02, 0.018, 0.015))
+        r = mixf(nt, mul(nt, low, 0.8), ph[1] if ph else 0.8, 0.35)                                         # bagnata al piede
+        return c, r, 0.0, add(nt, ph[2] if ph else nmid.outputs['Fac'], mul(nt, nfine.outputs['Fac'], 0.25)), 0.7
+    if kind == 'Char':
+        # legno carbonizzato: scaglie a "pelle di coccodrillo" nere e lucide, crepe piu' profonde, cenere grigia sopra
+        mp = node(nt, 'ShaderNodeMapping'); mp.inputs['Scale'].default_value = (2.2, 5.0, 5.0); L(obj, mp.inputs['Vector'])
+        vo = node(nt, 'ShaderNodeTexVoronoi', feature='DISTANCE_TO_EDGE'); vo.inputs['Scale'].default_value = 4.5; L(mp.outputs['Vector'], vo.inputs['Vector'])
+        crack = mrange(nt, vo.outputs['Distance'], 0.06, 0.0)
+        c = mixc(nt, mrange(nt, nfine.outputs['Fac'], 0.3, 0.7), (0.012, 0.011, 0.01), (0.03, 0.027, 0.024))
+        c = mixc(nt, crack, c, (0.002, 0.002, 0.002))
+        ash = mul(nt, mrange(nt, nmid.outputs['Fac'], 0.55, 0.7), mrange(nt, Z, 0.2, 0.6))
+        c = mixc(nt, mul(nt, ash, 0.7), c, (0.1, 0.098, 0.094))
+        c = mixc(nt, mul(nt, low, 0.6), c, mud)
+        r = mixf(nt, crack, mixf(nt, ash, 0.55, 0.95), 0.9)                                                 # carbone lucido, cenere opaca
+        return c, r, 0.0, add(nt, vo.outputs['Distance'], mul(nt, nfine.outputs['Fac'], 0.1)), 0.9
     raise ValueError(kind)
 
 
@@ -750,9 +790,142 @@ def build_duckboard():
     finish('duckboard', {'Wood': parts}, {'Wood': 512})
 
 
+# ---- prop ispirati ai Megascans della libreria Fab che non si possono scaricare (solo UEFN): rifatti da zero
+def chunk(name, c, s, rot, amp, seed, cuts=3):
+    """blocco spaccato: cubo suddiviso, spigoli smangiati dal rumore, ruotato e messo al suo posto"""
+    bpy.ops.mesh.primitive_cube_add(size=1, location=(0, 0, 0))
+    ob = bpy.context.active_object; ob.name = name; ob.scale = s
+    bpy.ops.object.transform_apply(scale=True)
+    activate(ob); bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT')
+    bpy.ops.mesh.subdivide(number_cuts=cuts); bpy.ops.object.mode_set(mode='OBJECT')
+    for v in ob.data.vertices:
+        p = np.array(v.co[:])
+        v.co = p + p / max(np.linalg.norm(p), 1e-6) * amp * noise3(p * 4.0, seed)
+    ob.rotation_euler = rot; ob.location = c
+    bpy.ops.object.transform_apply(location=True, rotation=True)
+    return ob
+
+
+def build_burnt_log():
+    """tronco bruciato e abbattuto: 5 m a terra, carbonizzato a scaglie, radici strappate da un lato, spezzato a
+    schegge dall'altro, moncherini dei rami"""
+    rng = random.Random(21)
+    n, L_ = 26, 5.0
+    pts, rad = [], []
+    for k in range(n + 1):
+        t = k / n
+        r = 0.36 * (1 - t) + 0.25 * t
+        rad.append(r); pts.append((-L_ / 2 + L_ * t, 0.09 * math.sin(t * 3.1 + 0.4), r - 0.08))   # affonda 8 cm nel fango
+    rad[0] *= 1.18; rad[1] *= 1.06
+    log = tube('Log', pts, rad, sides=16)
+    nv = len(log.data.vertices)
+    for i in range(nv - 16, nv):   # cima spezzata: anello sfrangiato in schegge lungo il tronco
+        v = log.data.vertices[i]; v.co.x += rng.uniform(-0.05, 0.4)
+    displace(log, 0.03, 2.4, seed=4)
+    char = [log]
+    for k in range(5):   # moncherini dei rami bruciati
+        t = rng.uniform(0.25, 0.85); i = int(t * n); base = np.array(pts[i])
+        ang = rng.uniform(-0.3, math.pi + 0.3)
+        d = np.array([rng.uniform(-0.3, 0.5), math.cos(ang), math.sin(ang) * 0.8 + 0.4]); d /= np.linalg.norm(d)
+        ln = rng.uniform(0.25, 0.8)
+        char.append(tube(f'Stub{k}', [base, base + d * ln * 0.6, base + d * ln], [rad[i] * 0.35, rad[i] * 0.25, 0.02], sides=7))
+    for k in range(7):   # radici strappate, a ventaglio
+        ang = -0.4 + k * (math.pi + 0.8) / 6 + rng.uniform(-0.15, 0.15)
+        d = np.array([-0.35, math.cos(ang), math.sin(ang)])
+        p0 = np.array(pts[0]) + np.array([0.05, 0, 0])
+        ln = rng.uniform(0.7, 1.05)
+        rp = [p0, p0 + d * 0.35, p0 + d * ln * 0.75 + np.array([-0.08, 0, -0.08]), p0 + d * ln + np.array([-0.18, 0, -0.25])]
+        rp = [np.array([q[0], q[1], max(q[2], -0.12)]) for q in rp]
+        char.append(tube(f'Root{k}', rp, [0.16, 0.1, 0.06, 0.03], sides=8))
+    wood = []   # schegge di legno vivo dove si e' spezzato
+    for k in range(6):
+        a = rng.uniform(0, 2 * math.pi); r = 0.18 * rng.uniform(0.3, 1.0)
+        wood.append(box(f'Spl{k}', (L_ / 2 - 0.02 + rng.uniform(0, 0.15), 0.09 * math.sin(3.5) + r * math.cos(a), 0.17 + r * math.sin(a)),
+                        (rng.uniform(0.3, 0.6), 0.04, 0.05), rot=(rng.uniform(-0.3, 0.3), rng.uniform(-0.3, 0.3), rng.uniform(-0.2, 0.2)), bevel=0.004))
+    finish('burnt_log', {'Char': char, 'Wood': wood}, {'Char': 1024, 'Wood': 256})
+
+
+def build_concrete_rubble():
+    """macerie di cemento armato: due lastre spezzate (una appoggiata in piedi), blocchi, ferri piegati; 3 x 2.4 m"""
+    rng = random.Random(31)
+    conc = [chunk('SlabA', (-0.2, 0.1, 0.09), (2.0, 1.5, 0.18), (0.03, -0.04, 0.12), 0.05, 1),
+            chunk('SlabB', (0.55, -0.2, 0.62), (1.7, 1.2, 0.17), (0.08, -0.62, -0.25), 0.05, 2)]
+    for k in range(16):
+        sz = rng.uniform(0.22, 0.7)
+        conc.append(chunk(f'Ch{k}', (rng.uniform(-1.3, 1.3), rng.uniform(-1.0, 1.0), sz * 0.35 + rng.uniform(0.0, 0.2)),
+                          (sz * rng.uniform(0.8, 1.6), sz * rng.uniform(0.7, 1.2), sz * rng.uniform(0.5, 0.9)),
+                          (rng.uniform(-0.6, 0.6), rng.uniform(-0.6, 0.6), rng.uniform(0, 3.1)), 0.08 * sz, 10 + k, cuts=2))
+    iron = []   # tondini che escono dai bordi rotti delle lastre, storti
+    for k in range(9):
+        sx = rng.uniform(-1.0, 1.1); top = k % 2 == 0
+        p0 = np.array([sx, 0.6 if top else -0.65, 0.12 if top else 0.25])
+        d = np.array([rng.uniform(-0.3, 0.3), 1.0 if top else -1.0, rng.uniform(0.2, 1.4)]); d /= np.linalg.norm(d)
+        bend = np.array([rng.uniform(-0.4, 0.4), rng.uniform(-0.2, 0.2), rng.uniform(-0.6, 0.2)])
+        ln = rng.uniform(0.35, 0.9)
+        iron.append(tube(f'Rb{k}', [p0 - d * 0.1, p0 + d * ln * 0.5, p0 + d * ln * 0.8 + bend * ln * 0.4, p0 + d * ln + bend * ln * 0.8], 0.011, sides=6))
+    finish('concrete_rubble', {'Concrete': conc, 'Iron': iron}, {'Concrete': 1024, 'Iron': 256})
+
+
+def build_rock_cluster():
+    """gruppo di massi spaccati di pietra scura, mezzi affondati: 3.6 x 2.6 m, alto 1.6"""
+    rng = random.Random(41)
+    specs = [((0.0, 0.0, 0.62), (1.7, 1.4, 1.25)), ((1.15, 0.55, 0.36), (1.05, 0.95, 0.78)), ((-1.1, -0.45, 0.3), (1.0, 0.85, 0.65)),
+             ((0.45, -0.85, 0.2), (0.62, 0.55, 0.45)), ((-0.7, 0.85, 0.16), (0.45, 0.42, 0.34)), ((1.55, -0.45, 0.1), (0.3, 0.28, 0.22))]
+    rocks = []
+    for i, (c, s) in enumerate(specs):
+        bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=4, radius=0.5, location=(0, 0, 0))
+        ob = bpy.context.active_object; ob.name = f'Rock{i}'
+        planes = []
+        for _ in range(7):   # piani di frattura: facce piatte e spigoli netti
+            nrm = np.array([rng.uniform(-1, 1), rng.uniform(-1, 1), rng.uniform(-0.6, 1)]); nrm /= np.linalg.norm(nrm)
+            planes.append((nrm, rng.uniform(0.36, 0.46)))
+        for v in ob.data.vertices:
+            p = np.array(v.co[:])
+            p = p * (1 + 0.12 * noise3(p * 3.0, i) + 0.04 * noise3(p * 9.0, i + 7))
+            for nrm, d in planes:
+                e = np.dot(p, nrm) - d
+                if e > 0: p = p - nrm * e
+            v.co = p * np.array(s)
+        ob.rotation_euler = (rng.uniform(-0.15, 0.15), rng.uniform(-0.15, 0.15), rng.uniform(0, 6.28)); ob.location = c
+        bpy.ops.object.transform_apply(location=True, rotation=True)
+        rocks.append(ob)
+    finish('rock_cluster', {'Rock': rocks}, {'Rock': 1024})
+
+
+def build_axe_stump():
+    """ceppo da spaccalegna con l'ascia piantata: tronco segato con le radici, ascia di traverso; alto 1 m con l'ascia"""
+    rng = random.Random(51)
+    pts = [(0, 0, -0.06), (0, 0, 0.2), (0, 0, 0.5)]
+    stump = tube('Stump', pts, [0.38, 0.34, 0.33], sides=22)
+    displace(stump, 0.02, 3.0, seed=6)
+    bark = [stump]
+    for k in range(5):   # radici che entrano nel fango
+        a = k * 2 * math.pi / 5 + rng.uniform(-0.3, 0.3)
+        d = np.array([math.cos(a), math.sin(a), 0.0])
+        ln = rng.uniform(0.5, 0.65)
+        bark.append(tube(f'R{k}', [d * 0.22 + np.array([0, 0, 0.16]), d * 0.4 + np.array([0, 0, 0.05]), d * ln + np.array([0, 0, -0.06])],
+                         [0.13, 0.09, 0.05], sides=8))
+    bpy.ops.mesh.primitive_cylinder_add(vertices=22, radius=0.315, depth=0.03, location=(0, 0, 0.495))
+    top = bpy.context.active_object; top.name = 'Top'
+    wood = [top]
+    # ascia: lama piantata 5 cm nel ceppo, filo parallelo a Y; il manico esce di traverso verso l'alto (asse h)
+    h = np.array([0.8, 0.0, 0.6]); b = np.array([0.6, 0.0, -0.8]); y = np.array([0.0, 1.0, 0.0])
+    eye = np.array([-0.05, 0.0, 0.586])
+    wood.append(tube('Haft', [eye - h * 0.06, eye + h * 0.3 + np.array([0, 0.01, 0.01]), eye + h * 0.6 + np.array([0, 0.02, 0.0]), eye + h * 0.75],
+                     [0.021, 0.019, 0.018, 0.023], sides=10))
+    bv = [eye + y * 0.035 * sy + h * 0.02 * sh for sy, sh in ((-1, -1), (1, -1), (1, 1), (-1, 1))] + \
+         [eye + b * 0.17 + y * 0.085 * sy + h * 0.002 * sh for sy, sh in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
+    bf = [(0, 1, 2, 3), (4, 7, 6, 5), (0, 4, 5, 1), (1, 5, 6, 2), (2, 6, 7, 3), (3, 7, 4, 0)]
+    head = [link('Blade', [tuple(v) for v in bv], bf),
+            box('Poll', tuple(eye - b * 0.02), (0.075, 0.07, 0.06), rot=(0, -math.atan2(0.6, 0.8), 0), bevel=0.008)]
+    finish('axe_stump', {'Bark': bark, 'Wood': wood, 'Iron': head}, {'Bark': 512, 'Wood': 512, 'Iron': 256})
+
+
 PROPS = {'sandbag_wall': build_sandbag_wall, 'trench_berm': build_trench_berm, 'dead_tree': build_dead_tree,
          'barbed_wire': build_barbed_wire, 'czech_hedgehog': build_czech_hedgehog, 'grave_cross': build_grave_cross,
-         'crater': build_crater, 'earth_bank': build_earth_bank, 'duckboard': build_duckboard}
+         'crater': build_crater, 'earth_bank': build_earth_bank, 'duckboard': build_duckboard,
+         'burnt_log': build_burnt_log, 'concrete_rubble': build_concrete_rubble, 'rock_cluster': build_rock_cluster,
+         'axe_stump': build_axe_stump}
 
 PHOTO_DIMS.update(ensure_photos())
 for pid, fn in PROPS.items():

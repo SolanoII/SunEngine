@@ -16,3 +16,4 @@ ExportedMaps/
 *.orig
 # strumenti di importazione degli asset (npm install in Tools/AssetImport)
 Tools/AssetImport/node_modules/
+*.blend1
