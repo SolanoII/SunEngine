@@ -160,4 +160,5 @@ def main():
     open(os.path.join(OUT, 'CREDITI_POLYHAVEN.md'), 'w', encoding='utf-8').write('\n'.join(credits) + '\n')
 
 
-main()
+if __name__ == "__main__":
+    main()

@@ -1,0 +1,60 @@
+# Crediti dei modelli da Sketchfab
+
+Modelli gratuiti scaricati da Sketchfab, convertiti da `Tools/AssetImport/importa_sketchfab.py` (misure, triangoli, texture e colori cambiati). Licenza CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/) salvo dove scritto CC0.
+
+- `sf_riccio_ceco`: "Rusted Czech Hedgehog" di Kane Griffiths (https://sketchfab.com/GrostyBoi), CC BY 4.0, https://sketchfab.com/3d-models/cfa712e8851a4881989ea890bfc6910e
+- `sf_cavallo_frisia`: "Barrier _ Wooden_ Barbed_ Wire Protection_13_MB" di Mehdi Shahsavan (https://sketchfab.com/ahmagh2e), CC BY 4.0, https://sketchfab.com/3d-models/a99f8daa113a4439b24869e41643ecb4
+- `sf_barricata_punte`: "Wooden_ Spike_ Barricad 3d model free" di iGauravRajput (https://sketchfab.com/iGauravRajput), CC BY 4.0, https://sketchfab.com/3d-models/0a61ae606efb493f94b9f126d2273d1e
+- `sf_reticolato`: "Barbed wire wooden - 9MB - 2PART" di Mehdi Shahsavan (https://sketchfab.com/ahmagh2e), CC BY 4.0, https://sketchfab.com/3d-models/0b8ae84babcf402ebc55e1b55d4a84a3
+- `sf_sacchi_barriera`: "Sandbag Barrier (Ready for Unreal Engine)" di G4AGamingLabs (https://sketchfab.com/G4AGamingLabs), CC BY 4.0, https://sketchfab.com/3d-models/593800671c8e45eca93b8b7c765c0f77
+- `sf_sacchi_mucchio`: "Sandbags" di Youssef (https://sketchfab.com/TurkeyMaster), CC BY 4.0, https://sketchfab.com/3d-models/07c4a89f45824a52b6c6055b615b11e6
+- `sf_sacchi_angolo`: "Sandbags Corner (Ready for Unreal Engine)" di G4AGamingLabs (https://sketchfab.com/G4AGamingLabs), CC BY 4.0, https://sketchfab.com/3d-models/6de05c8525cd4498b4f7f31e7a7c132a
+- `sf_sacco_juta`: "Old burlap bag photo scan" di Teilor Andersen (https://sketchfab.com/teilorandersen), CC BY 4.0, https://sketchfab.com/3d-models/d52b9c947f994d528e872f71a1cabba1
+- `sf_cassa_munizioni`: "Old Ammo Crate" di SuperMopsek (https://sketchfab.com/pajamakeke), CC BY 4.0, https://sketchfab.com/3d-models/6a834e917e4f4194a29e9f66e6915d8a
+- `sf_cassa_guerra`: "FREE Old war ammo case WW1-WW2" di remidoes3d (https://sketchfab.com/remidoes3d), CC BY 4.0, https://sketchfab.com/3d-models/d5d50decc3464768ad979bbee29e51af
+- `sf_cassa_armi`: "Soviet Weapons Ammo Crate Box Animated Low Poly" di lil_bentley (https://sketchfab.com/lil_bentley), CC BY 4.0, https://sketchfab.com/3d-models/e8566467ba3f4dffb686a669add07b3f
+- `sf_granata_artiglieria`: "Artillery Shell" di SomeGuyUsingBlender (https://sketchfab.com/SomeGuyUsingBlender), CC BY 4.0, https://sketchfab.com/3d-models/ea28a6a5dc554a6a92653a80b9acca34
+- `sf_mina`: "Soviet AT Land Mine" di Coozy (https://sketchfab.com/GameDevNick), CC BY 4.0, https://sketchfab.com/3d-models/b087652da1b6446c856494df7804503c
+- `sf_elmo_piatto`: "WW1 Helmet" di MacDrawz (https://sketchfab.com/MacDrawz), CC BY 4.0, https://sketchfab.com/3d-models/a2338f3c15a94b75948b966cf141ae7a
+- `sf_pala_trincea`: "WW2 Military Trench Shovel" di Caboose3d (https://sketchfab.com/caboose3d), CC BY 4.0, https://sketchfab.com/3d-models/dd42667505104df8b3de54ecbbac08ec
+- `sf_caduto`: "Corpse" di Tamal De Quezo (https://sketchfab.com/tamaldequezo), CC BY 4.0, https://sketchfab.com/3d-models/be9b034525c246cebab3620acb5a8027
+- `sf_cingoli`: "Wrecked" di 3dhdscan (https://sketchfab.com/3dhdscan), CC BY 4.0, https://sketchfab.com/3d-models/dd6ee450adfc400c91c524e74ed28de9
+- `sf_locomotiva_trincea`: "WWI Trench Locomotive" di Ashley Aslett (https://sketchfab.com/AshleyAslett), CC BY 4.0, https://sketchfab.com/3d-models/4579db0196964cca89d322bfb930f67d
+- `sf_mattoni_mucchio`: "Red Brick Pile Rubble Debris" di 3DWALKABOUT (https://sketchfab.com/3dwalkabout), CC BY 4.0, https://sketchfab.com/3d-models/a61ea99ff8da40c8998741afb8a57a84
+- `sf_mattoni_macerie`: "Pile of brick debris on the grass" di Оrрндп ЯТG (https://sketchfab.com/orphanrtg), CC BY 4.0, https://sketchfab.com/3d-models/574936e3c130421e97e503c8dba2e5d5
+- `sf_cemento_macerie`: "A Pile Of Concrete Debris - 3D Scan" di Alben Tan (https://sketchfab.com/albentan2012), CC BY 4.0, https://sketchfab.com/3d-models/194bec2429da4b74b3926ac981616da8
+- `sf_asfalto_macerie`: "Crushed asphalt and concrete rubble small" di Оrрндп ЯТG (https://sketchfab.com/orphanrtg), CC BY 4.0, https://sketchfab.com/3d-models/87687f3171cb4474b1885bfba33f1020
+- `sf_colonna_pietra`: "Broken Stone Pillar" di Aupuma (https://sketchfab.com/aupuma), CC BY 4.0, https://sketchfab.com/3d-models/fa6b7acf284041428b8a0fbe9fd5e762
+- `sf_pilastro_cemento`: "Broken Pillar Concrete Damaged" di ㅤㅤㅤ (https://sketchfab.com/aaaaaaaaaaaaaaaaaaaaaac), CC BY 4.0, https://sketchfab.com/3d-models/78882f19551b41fdb740cd1d78c62aae
+- `sf_muro_crollato`: "Destroyed wall" di ivan_aladin (https://sketchfab.com/ivanjirons0708), CC BY 4.0, https://sketchfab.com/3d-models/2e87f00f53b447a58c87f4eee9801e0b
+- `sf_chiesa_rovina`: "Church-Ruins-X-'St.Jonas'" di -X-ScornGames (https://sketchfab.com/XX-XX), CC BY 4.0, https://sketchfab.com/3d-models/ad241cfdc0f249749b3fd3a3717cacad
+- `sf_angelo`: "free Angels Statues - Retopoed (kinda)" di JJORIS (https://sketchfab.com/JJORIS), CC BY 4.0, https://sketchfab.com/3d-models/4797a1710dd84e1cbe7a25585e4d3f20
+- `sf_statua`: "Scanned Angel Statue Collection" di That's Cool Jack (https://sketchfab.com/thats_cool_jack), CC BY 4.0, https://sketchfab.com/3d-models/8ac9f760bc7e4931a491d56a57986199
+- `sf_gargoyle`: "Gargoyle Statue (Photogrammetry)" di pigfinite (https://sketchfab.com/pigfinite), CC BY 4.0, https://sketchfab.com/3d-models/cb31805592fc4a4a99d9a294cbe50694
+- `sf_statua_giacente`: "Gothic Statue 2" di Zver 3D (https://sketchfab.com/zver.3d), CC BY 4.0, https://sketchfab.com/3d-models/f6a0f3a5057e4d66b14f4dbce03218f3
+- `sf_lapide`: "Grave Stone Collection" di Kigha (https://sketchfab.com/Kigha), CC BY 4.0, https://sketchfab.com/3d-models/216711532d5a4078b9c0d5020af01eb1
+- `sf_croce`: "Graveyard props" di max_imum (https://sketchfab.com/max_imum), CC BY 4.0, https://sketchfab.com/3d-models/ae35b6086e0b45d3941a61086b5e3d10
+- `sf_gabbia`: "Rusty Hanging Cage" di Stuffin3D.com (https://sketchfab.com/noobozkurt), CC0, https://sketchfab.com/3d-models/deac0035a6f4445a8cf720b84b8bdec9
+- `sf_gancio`: "CC0 - Meat Hook 5" di plaggy (https://sketchfab.com/plaggy), CC BY 4.0, https://sketchfab.com/3d-models/f7f218975c8449c48c41b4c096f8a5b7
+- `sf_reliquiario`: "Cursed Wrought Iron Reliquary" di Stuffin3D.com (https://sketchfab.com/noobozkurt), CC0, https://sketchfab.com/3d-models/9dc8e9f790484ac3a2ec5a89e0d0f623
+- `sf_caldaia`: "Old Industrial furnace" di Mike_McLaren (https://sketchfab.com/analplug3), CC BY 4.0, https://sketchfab.com/3d-models/6062d49e2897428da70b2c3e4878bc9d
+- `sf_stufa`: "Realistic Small Furnace | Game Ready HQ Prop" di GAMICO (https://sketchfab.com/gamico), CC BY 4.0, https://sketchfab.com/3d-models/2f5d5647fc3a413ea195934209bfa983
+- `sf_maglio`: "RG Ross & Sons Steam Hammer" di Scottish Maritime Museum (https://sketchfab.com/ScottishMaritimeMuseum), CC0, https://sketchfab.com/3d-models/d80b52dc800e4c76b6b27749bbd8e782
+- `sf_argano`: "Old Machine" di re1monsen (https://sketchfab.com/re1monsen), CC BY 4.0, https://sketchfab.com/3d-models/2cd85a013c69451781fb207b5c2f3e22
+- `sf_macchina`: "Rusted factory machine" di Mark Bai (https://sketchfab.com/bcfbox), CC BY 4.0, https://sketchfab.com/3d-models/e1aa6b17ff2a4f7d9b7be67756e12848
+- `sf_quadro_rotto`: "Rusty Abandoned Electrical Panel Game Ready(UE5)" di olegolegperepelica (https://sketchfab.com/olegolegperepelica), CC BY 4.0, https://sketchfab.com/3d-models/20defba0caf04a5d9e589bf5a1ac4adf
+- `sf_cisternetta`: "IBC Water Tank" di Mystyc (https://sketchfab.com/Mystyc), CC BY 4.0, https://sketchfab.com/3d-models/41cb527dd5b340878799559d5ed3abd7
+- `sf_fusto_vecchio`: "Old rusted Metal Barrel" di Be-Ru (https://sketchfab.com/beru837), CC BY 4.0, https://sketchfab.com/3d-models/5a81fe9284a44a5a86b2141822a4af99
+- `sf_carrello_miniera`: "Mine cart Rusted" di Gustavo Simas (https://sketchfab.com/guguxa), CC BY 4.0, https://sketchfab.com/3d-models/0b391322171c449fa0eb9092416fd2a6
+- `sf_tubi_hangar`: "Old rusted hangar pipes" di Mouad Hsaine (https://sketchfab.com/ittoKubashi7), CC BY 4.0, https://sketchfab.com/3d-models/94889355601e4dbb90b14d460407ac96
+- `sf_tubi_acqua`: "Rusty water pipes" di Plaxa (https://sketchfab.com/plaxa3), CC BY 4.0, https://sketchfab.com/3d-models/aed9bc4e429243d98bf640b5a37a9532
+- `sf_volantino`: "Rusty Industrial Valve Wheel 3D Model" di Poligonik (https://sketchfab.com/Poligonik), CC BY 4.0, https://sketchfab.com/3d-models/629d9deb3e4e4ac6af28c8136933a919
+- `sf_valvola`: "Pipe Wheel 3D scan" di grafi (https://sketchfab.com/zdenkoroman), CC BY 4.0, https://sketchfab.com/3d-models/5b8d5bb5ecdd4d8a80f71eabd4d08249
+- `sf_trave`: "Steel Girder Kit" di Dumokan Art (https://sketchfab.com/dumokanart), CC BY 4.0, https://sketchfab.com/3d-models/506c9743618f4d4aa28c24fbcf720036
+- `sf_impalcatura`: "Realistic Metal Scaffolding" di Jungle Jim (https://sketchfab.com/jungle_jim), CC BY 4.0, https://sketchfab.com/3d-models/c1f03864ec72449c8968f0630c287c8d
+- `sf_calderone`: "Old Forged Fire Cauldron" di Incg5764 (https://sketchfab.com/incg5764), CC BY 4.0, https://sketchfab.com/3d-models/1ecacae62f8e47a887c324a542ef6dbe
+- `sf_incudine`: "Anvil Nature Morte" di crazyshroomz (https://sketchfab.com/crazyshroomz), CC BY 4.0, https://sketchfab.com/3d-models/970427a0aff3465689ac509f4fde9d94
+- `sf_incudine_morsa`: "Anvil-Vise Combo" di Steven Janes (https://sketchfab.com/Ebethrone), CC BY 4.0, https://sketchfab.com/3d-models/2cc3a34bdd7f48799474878334673116
+- `sf_attrezzo`: "Medieval Tools Set" di Thangzy (https://sketchfab.com/thangzy), CC BY 4.0, https://sketchfab.com/3d-models/e543a102465a4fbdb2eb89e3b8d3afb0
+- `sf_carro_cisterna`: "Railway tank" di Dmitriev Nikita (https://sketchfab.com/dmitriev_nd), CC BY 4.0, https://sketchfab.com/3d-models/c87b96181fd249ae8de1ac14575ec475
+- `sf_trave_paranco`: "Rusty Industrial Crane Beam & Pulley System" di Renend Studio (https://sketchfab.com/RenendStudio), CC BY 4.0, https://sketchfab.com/3d-models/222560774f6f4ab9b0d5cbbe87c84e10

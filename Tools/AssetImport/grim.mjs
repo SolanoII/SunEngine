@@ -1,5 +1,5 @@
 // Tinta grimdark: toglie saturazione e luce ai colori di base (texture baseColor e baseColorFactor) di un .glb, cosi'
-// fusti rossi, bombole e casse verdi non stonano con il campo di battaglia spento.
+// fusti rossi, bombole e casse verdi non stonano con il campo di battaglia spento. Le PNG opache diventano JPEG.
 //   node grim.mjs in.glb out.glb [saturazione=0.45] [luminosita'=0.85]
 import { NodeIO } from '@gltf-transform/core';
 import { ALL_EXTENSIONS } from '@gltf-transform/extensions';
@@ -24,5 +24,19 @@ for (const mat of doc.getRoot().listMaterials()) {
   let p = sharp(Buffer.from(img)).modulate({ saturation: sat });
   p = mime === 'image/png' ? p.png({ compressionLevel: 9 }) : mime === 'image/webp' ? p.webp({ quality: 88 }) : p.jpeg({ quality: 88 });
   tex.setImage(new Uint8Array(await p.toBuffer()));
+}
+// PNG senza trasparenza vera -> JPEG (molto piu' leggeri; i modelli di Sketchfab hanno spesso le mappe in PNG)
+for (const tex of doc.getRoot().listTextures()) {
+  if (tex.getMimeType() !== 'image/png' || !tex.getImage()) continue;
+  const buf = Buffer.from(tex.getImage());
+  const img = sharp(buf);
+  const meta = await img.metadata();
+  if (meta.hasAlpha) {
+    const st = await sharp(buf).stats();
+    if (st.channels[3] && st.channels[3].min < 250) continue;   // trasparenza usata (reticolati, foglie): resta PNG
+  }
+  tex.setImage(new Uint8Array(await sharp(buf).removeAlpha().jpeg({ quality: 88 }).toBuffer()));
+  tex.setMimeType('image/jpeg');
+  if (tex.getURI()) tex.setURI(tex.getURI().replace(/\.png$/i, '.jpg'));
 }
 await io.write(dst, doc);
