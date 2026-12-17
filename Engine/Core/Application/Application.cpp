@@ -40,6 +40,23 @@ namespace SunEngine
             reinterpret_cast<const char*>(glGetString(GL_RENDERER)),
             reinterpret_cast<const char*>(glGetString(GL_VENDOR)));
 
+        // Messaggi del driver (errori, avvisi di prestazioni) nel log: se la scheda video rifiuta qualcosa si vede qui
+        // invece di diventare uno sfarfallio senza spiegazione. Al massimo 40 messaggi, quelli uguali una volta sola.
+        if (GLAD_GL_VERSION_4_3) {
+            glEnable(GL_DEBUG_OUTPUT);
+            glDebugMessageCallback([](GLenum source, GLenum type, GLuint id, GLenum severity, GLsizei, const GLchar* msg, const void*) {
+                (void)source;
+                if (severity == GL_DEBUG_SEVERITY_NOTIFICATION) return;
+                static int s_Count = 0;
+                static GLuint s_Seen[64]; static int s_SeenN = 0;
+                for (int i = 0; i < s_SeenN; ++i) if (s_Seen[i] == id) return;
+                if (s_SeenN < 64) s_Seen[s_SeenN++] = id;
+                if (++s_Count > 40) return;
+                const char* kind = type == GL_DEBUG_TYPE_ERROR ? "ERRORE" : type == GL_DEBUG_TYPE_PERFORMANCE ? "prestazioni" :
+                                   type == GL_DEBUG_TYPE_UNDEFINED_BEHAVIOR ? "comportamento indefinito" : "avviso";
+                SUN_CORE_WARN("[OpenGL {0}] {1}", kind, msg);
+            }, nullptr);
+        }
         SUN_CORE_INFO("Window created successfully");
         m_LastFrameTime = std::chrono::steady_clock::now();
     }

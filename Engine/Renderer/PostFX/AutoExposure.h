@@ -33,6 +33,7 @@ namespace SunEngine {
         void SetSpeed(float s) { m_Speed = s; }            // unità: 1/secondo
         void SetRange(float minE, float maxE) { m_MinExposure = minE; m_MaxExposure = maxE; }
         void SetKeyValue(float k) { m_KeyValue = k; }       // moltiplicatore target
+        void Snap() { m_SnapFrames = 3; }                   // cambio di scena: i prossimi fotogrammi vanno subito al valore giusto
 
         float GetCurrentExposure() const { return m_CurrentExposure; }
 
@@ -50,6 +51,7 @@ namespace SunEngine {
         std::unique_ptr<Shader> m_AdaptPass;
 
         float m_CurrentExposure = 1.0f;
+        int m_SnapFrames = 0;
         float m_Speed = 1.5f;
         float m_MinExposure = 0.05f;
         float m_MaxExposure = 8.0f;

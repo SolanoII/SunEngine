@@ -1,3 +1,4 @@
+#include <cstdlib>
 #include "GLFWWindow.h"
 #include "../../Core/Logger/Log.h"
 #include "../../Core/Input.h"
@@ -23,11 +24,20 @@ namespace SunEngine {
             return;
         }
 
+        // OpenGL 4.3: il motore usa compute shader e immagini (esposizione automatica, effetti). Prima si chiedeva un
+        // contesto 4.1: i driver NVIDIA danno comunque il massimo, altri (AMD, Intel) davano proprio un 4.1 e quelle
+        // parti restavano a meta'. Se il 4.3 non c'e' si riprova col 4.1 (il log lo dice).
         glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, 4);
-        glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 1);
+        glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 3);
         glfwWindowHint(GLFW_OPENGL_PROFILE, GLFW_OPENGL_CORE_PROFILE);
+        if (std::getenv("SUN_GL_DEBUG")) glfwWindowHint(GLFW_OPENGL_DEBUG_CONTEXT, GLFW_TRUE);   // SUN_GL_DEBUG=1: anche gli avvisi minori del driver
 
         m_Window = glfwCreateWindow(width, height, title.c_str(), nullptr, nullptr);
+        if (!m_Window) {
+            SUN_CORE_WARN("OpenGL 4.3 non disponibile: provo il 4.1 (esposizione automatica ed effetti potrebbero non funzionare)");
+            glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 1);
+            m_Window = glfwCreateWindow(width, height, title.c_str(), nullptr, nullptr);
+        }
         if (!m_Window) {
             SUN_CORE_ERROR("Impossibile creare la finestra GLFW!");
             glfwTerminate();

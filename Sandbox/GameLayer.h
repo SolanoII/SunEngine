@@ -854,7 +854,7 @@ namespace SunEngine {
         // --- Profilo locale (impostazioni, valute, exp, roster) ---
         void LoadProfile();                    // legge il file e applica le impostazioni
         void LoadRosterFromProfile();          // sostituisce il roster di default se il profilo ne ha uno
-        void SaveProfileIfChanged();           // scrive su disco solo se qualcosa e' cambiato
+        void SaveProfileIfChanged(bool waitWrite = false);   // waitWrite: scrive subito (uscita dal gioco)           // scrive su disco solo se qualcosa e' cambiato
         void AwardKill();                      // +1 kill, +1 energia, +1 exp unita' e arma
         std::string WeaponLabel(const std::string& name, const std::string& weaponId) const;
         void SyncWeaponAttachment();    // FIX #8/#10: arma del player agganciata allo scheletro
@@ -1453,6 +1453,7 @@ namespace SunEngine {
         GameState m_GameState = GameState::MainMenu;
         GameState m_PrevGameState = GameState::MainMenu;   // per accorgersi di quando si entra o si esce da una partita
         void ResetMatchState(bool leaving);                            // tutto quello che una partita lascia in giro (vedi GameLayer.cpp)
+        void RestoreGarageScene();                                     // ritorno al menu: la scena del garage come all'avvio
         MenuTab m_CurrentTab = MenuTab::Home;   // si parte dall'ingresso
         std::string m_PendingNav;               // scheda chiesta da fuori della barra (riquadri dell'ingresso): la apre RenderTopNavBar
 

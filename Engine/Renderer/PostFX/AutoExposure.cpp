@@ -175,7 +175,8 @@ namespace SunEngine {
         glBindImageTexture(0, m_LuminanceTex, 0, GL_FALSE, 0, GL_READ_ONLY, GL_R32F);
         glBindImageTexture(1, m_ExposureTex, 0, GL_FALSE, 0, GL_READ_WRITE, GL_R32F);
 
-        m_AdaptPass->SetFloat("u_DeltaTime", deltaTime);
+        m_AdaptPass->SetFloat("u_DeltaTime", m_SnapFrames > 0 ? 30.0f : deltaTime);   // dopo un cambio di scena: niente adattamento lento
+        if (m_SnapFrames > 0) --m_SnapFrames;
         m_AdaptPass->SetFloat("u_Speed", m_Speed);
         m_AdaptPass->SetFloat("u_KeyValue", m_KeyValue);
         m_AdaptPass->SetFloat("u_MinExposure", m_MinExposure);
@@ -185,10 +186,8 @@ namespace SunEngine {
         glDispatchCompute(1, 1, 1);
         glMemoryBarrier(GL_SHADER_IMAGE_ACCESS_BARRIER_BIT);
 
-        // Legge l'exposure appena calcolata per debug/HUD
-        glBindTexture(GL_TEXTURE_2D, m_ExposureTex);
-        glGetTexImage(GL_TEXTURE_2D, 0, GL_RED, GL_FLOAT, &m_CurrentExposure);
-        glBindTexture(GL_TEXTURE_2D, 0);
+        // (Prima qui si rileggeva l'esposizione dalla scheda video a ogni fotogramma, solo per il debug: la CPU
+        // aspettava che la GPU finisse tutto il fotogramma, e su alcuni driver il gioco si inceppava a scatti.)
     }
 
     void AutoExposure::BindExposureTexture(int unit) const {

@@ -11,6 +11,7 @@
 //            spacing=1.8
 //            look=chiave:valore,...  prova della resa (anteprime): key (esposizione automatica, 0.15), fog (densita'),
 //                         fogr/fogg/fogb (colore nebbia), sat, con (contrasto), black (neri), hdri (luce del cielo), vig
+//            tomenu=<s>   a quel secondo si torna al garage (prova del ritorno al menu)
 //            shottest=x,z colpi lenti in volo verso +x (plasma, razzo, gravita', laser a turno): la luce che portano
 //            vfxtest=x,z  prova degli effetti dei colpi: ogni 0,3 s un lampo alla bocca (fucile, pompa, cecchino a turno)
 //                         in x,z, cinque impatti in fila davanti (terra, pietra, lamiera, legno, sacchi) e due colpi su un
@@ -287,7 +288,7 @@ namespace SunEngine {
         if (C.stage != 1) return;
         // il giocatore: sotto la mappa, senza squadra, intoccabile
         auto& reg = m_Scene.GetRegistry();
-        if (CaptureKey("mode", "battle") != "menu" && reg.valid(m_PlayerEntity)) {
+        if (CaptureKey("mode", "battle") != "menu" && m_GameState == GameState::Gameplay && reg.valid(m_PlayerEntity)) {   // tornati al garage (tomenu) resta dov'e'
             if (reg.all_of<TeamComponent>(m_PlayerEntity)) reg.remove<TeamComponent>(m_PlayerEntity);
             if (auto* hp = reg.try_get<HealthComponent>(m_PlayerEntity)) hp->currentHealth = hp->maxHealth;
             const glm::vec3 hide(0.0f, -60.0f, 0.0f);
@@ -354,6 +355,18 @@ namespace SunEngine {
                 }
                 ++s_N;
             }
+        }
+        if (C.kv.count("logpos")) {   // diagnostica: dove sono il giocatore e la telecamera
+            static float s_Next = 0.0f;
+            if (C.t >= s_Next && m_Scene.GetRegistry().valid(m_PlayerEntity)) {
+                s_Next = C.t + 0.5f;
+                const glm::vec3 p = m_Scene.GetRegistry().get<TransformComponent>(m_PlayerEntity).Position;
+                const glm::vec3 c = glm::vec3(glm::inverse(m_Camera.GetView())[3]);
+                SUN_CORE_INFO("[riprese] t={0:.1f} stato={1} giocatore=({2:.1f},{3:.1f},{4:.1f}) camera=({5:.1f},{6:.1f},{7:.1f})", C.t, static_cast<int>(m_GameState), p.x, p.y, p.z, c.x, c.y, c.z);
+            }
+        }
+        if (C.kv.count("tomenu") && m_GameState == GameState::Gameplay && C.t >= CaptureNum("tomenu", 1.0f)) {   // prova del ritorno al garage
+            m_GameState = GameState::MainMenu; m_CurrentTab = MenuTab::StasisVault;
         }
         if (C.kv.count("shottest")) {   // colpi lenti in volo (plasma, razzo, gravita', laser) da x,z verso +x: la loro luce
             static float s_NextShot = 0.0f; static int s_Shot = 0;

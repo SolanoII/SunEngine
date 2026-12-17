@@ -2,6 +2,8 @@
 #include <glad/glad.h>
 
 #include "GameLayer.h"
+#include <atomic>
+#include <thread>
 #include "Engine/Renderer/GearMesh.h"
 #include "Engine/Renderer/Core/TextureCompress.h"
 #include "Engine/Core/Application/Application.h"
@@ -1326,6 +1328,7 @@ namespace SunEngine {
     void GameLayer::ResetMatchState(bool leaving) {
         auto& reg = m_Scene.GetRegistry();
         m_WeaponSystem.ClearPendingShots();
+        m_DeferredRenderer.ResetTemporal();   // la scena cambia: niente esposizione o fotogrammi della scena di prima
         FeelEventQueue().clear();
         VfxEventQueue().clear();
         XpEventLog().clear();
@@ -1371,6 +1374,50 @@ namespace SunEngine {
         if (auto* am = reg.try_get<AmmoComponent>(m_PlayerEntity)) { am->useTimer = 0.0f; am->useSlot = -1; am->useTarget = entt::null; am->feedbackTimer = 0.0f; }
         if (auto* aim = reg.try_get<AimRayComponent>(m_PlayerEntity)) aim->valid = false;
         if (auto* t = reg.try_get<TransformComponent>(m_PlayerEntity)) { t->Rotation.x = 0.0f; t->Rotation.z = 0.0f; t->AimPitch = 0.0f; }
+    }
+
+    // Ritorno al menu da una partita (qualunque strada: pausa, fine del Vs Bot, storia, incursione, squadra in rete):
+    // la scena torna com'era all'avvio. Prima il personaggio del garage restava dove l'avevi lasciato in battaglia,
+    // sulla mappa della battaglia, con quello che era rimasto in campo intorno.
+    void GameLayer::RestoreGarageScene() {
+        auto& reg = m_Scene.GetRegistry();
+        {   // unita' rimaste in campo (bot, orda, creature, aggregati, evocati): via, con le loro armi (observer)
+            std::vector<entt::entity> units;
+            for (auto e : reg.view<HealthComponent>(entt::exclude<PlayerTag>)) units.push_back(e);
+            for (auto e : units) {
+                if (!reg.valid(e) || e == m_PlayerEntity) continue;
+                m_PhysicsSystem.DestroyJoltBody(m_Scene, e);
+                m_Scene.DestroyEntity(e);
+            }
+        }
+        ClearSummons();
+        m_VsBotUnits.clear();
+        // la mappa del garage, intera (anche i pezzi distrutti in partita tornano a posto)
+        ReloadMap("warzone_sector4");
+        if (!reg.valid(m_PlayerEntity)) return;
+        ClearPlayerDeathState();
+        reg.remove<TeamComponent>(m_PlayerEntity);
+        if (auto* t = reg.try_get<TransformComponent>(m_PlayerEntity)) {
+            t->Position = m_CurrentMapData.playerSpawnPoints.empty() ? glm::vec3(0.0f) : m_CurrentMapData.playerSpawnPoints[0];
+            t->Rotation = glm::vec3(0.0f);
+            t->AimPitch = 0.0f;
+            m_PhysicsSystem.SetBodyPosition(m_Scene, m_PlayerEntity, t->Position);
+        }
+        if (auto* rb = reg.try_get<RigidBodyComponent>(m_PlayerEntity)) { rb->velocity = glm::vec3(0.0f); rb->isGrounded = true; }
+        if (auto* hp = reg.try_get<HealthComponent>(m_PlayerEntity)) hp->currentHealth = hp->maxHealth;
+        // il personaggio del garage e' la prima unita' della squadra scelta, con la sua dotazione
+        if (!m_PlayerRoster.empty()) {
+            if (m_SelectedSquadIndices.empty() || m_SelectedSquadIndices[0] < 0 || m_SelectedSquadIndices[0] >= static_cast<int>(m_PlayerRoster.size())) m_SelectedSquadIndices = { 0 };
+            ApplyUnitVisuals(m_PlayerRoster[m_SelectedSquadIndices[0]]);
+        }
+        // telecamera del garage da capo
+        m_GarageCameraAngle = 0.0f;
+        m_GarageCamDistSmooth = m_GarageCameraDistance;
+        m_CustomizeCamInit = false;
+        m_IsPaused = false;
+        m_PlayerDeathHandled = false;
+        m_DeferredRenderer.ResetTemporal();
+        SUN_CORE_INFO("Ritorno al menu: scena del garage rimessa com'era all'avvio");
     }
 
     static int DetectGraphicsLevel(std::string& gpuName, std::string& reason);
@@ -2010,7 +2057,7 @@ namespace SunEngine {
 
     // Riallinea il profilo allo stato corrente e lo scrive solo se e' cambiato (confronto sul JSON
     // serializzato: non serve ricordarsi di segnare "dirty" in ogni punto della UI).
-    void GameLayer::SaveProfileIfChanged() {
+    void GameLayer::SaveProfileIfChanged(bool waitWrite) {
         EnsureUnitUids();   // unita' nuove: identita' stabile per le squadre salvate
         m_Profile.resolutionIdx = m_SelectedResolutionIdx;
         m_Profile.fullscreen = m_IsFullscreen;
@@ -2070,18 +2117,27 @@ namespace SunEngine {
             m_Profile.roster.push_back(std::move(u));
         }
 
+        // Scrittura su disco fuori dal fotogramma: su Windows (antivirus, dischi lenti) scrivere e rinominare il file
+        // dal thread del gioco poteva fermare un paio di fotogrammi ogni volta che il profilo cambiava. Un thread alla
+        // volta, nell'ordine; se fallisce si riprova al prossimo intervallo.
+        static std::mutex s_WriteMutex;
+        static std::atomic<bool> s_WriteFailed{ false }, s_WarnedWriteFailure{ false };
+        if (s_WriteFailed.exchange(false)) {
+            m_LastSavedProfile.clear();   // la scrittura di prima non e' andata: si riscrive
+            if (!s_WarnedWriteFailure.exchange(true)) SUN_CORE_WARN("Profilo: impossibile scrivere {0}", PlayerProfile::GetProfilePath().string());
+        }
         const std::string text = m_Profile.Serialize();
         if (text == m_LastSavedProfile) return;
-
-        static bool s_WarnedWriteFailure = false;
-        if (PlayerProfile::WriteText(text)) {
-            m_LastSavedProfile = text;
-            s_WarnedWriteFailure = false;
+        m_LastSavedProfile = text;
+        if (waitWrite) {
+            std::lock_guard<std::mutex> lock(s_WriteMutex);   // dopo le scritture ancora in corso
+            if (!PlayerProfile::WriteText(text)) SUN_CORE_WARN("Profilo: impossibile scrivere {0}", PlayerProfile::GetProfilePath().string());
+            return;
         }
-        else if (!s_WarnedWriteFailure) {
-            s_WarnedWriteFailure = true;   // niente spam nel log: riprova al prossimo intervallo
-            SUN_CORE_WARN("Profilo: impossibile scrivere {0}", PlayerProfile::GetProfilePath().string());
-        }
+        std::thread([t = text]() {
+            std::lock_guard<std::mutex> lock(s_WriteMutex);
+            if (PlayerProfile::WriteText(t)) s_WarnedWriteFailure = false; else s_WriteFailed = true;
+        }).detach();
     }
 
     // Nemico eliminato: +1 al contatore e +1 exp all'unita' (energia e punti studio: vedi esperienza di partita)
@@ -2109,7 +2165,7 @@ namespace SunEngine {
 
     GameLayer::~GameLayer()
     {
-        SaveProfileIfChanged();   // ultimo salvataggio all'uscita
+        SaveProfileIfChanged(true);   // ultimo salvataggio all'uscita: si aspetta che sia sul disco
 
         // FIX #15: shutdown ImGui (ordine inverso all'init: backend renderer, backend platform,
         // contesto). Va fatto col contesto GL ancora valido, prima di renderer e audio.
@@ -5773,6 +5829,7 @@ namespace SunEngine {
             if (m_PrevGameState == GameState::Gameplay || m_GameState == GameState::Gameplay) ResetMatchState(m_PrevGameState == GameState::Gameplay);
             if (m_GameState == GameState::MainMenu && m_Story.active) EndStory();   // fuori da un capitolo della PVE-STORY: torna il garage
             if (m_GameState == GameState::MainMenu && m_Inc.active) EndIncursion();   // fuori dall'Incursione Profonda: torna il garage
+            if (m_PrevGameState == GameState::Gameplay && m_GameState == GameState::MainMenu) RestoreGarageScene();   // garage come all'avvio
             m_PrevGameState = m_GameState;
         }
 

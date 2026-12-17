@@ -160,6 +160,9 @@ namespace SunEngine {
         }
         void SetCascadeFade(float f) { m_CascadeFade = glm::clamp(f, 0.0f, 0.5f); }
         AutoExposure& GetAutoExposure() { return m_AutoExposure; }
+        // Cambio di scena (menu <-> partita): via la storia dei fotogrammi prima (antialiasing temporale) e l'esposizione
+        // adattata alla scena vecchia, che altrimenti si vedevano per un paio di secondi (bianco o buio, scie)
+        void ResetTemporal() { m_TAAValid = false; m_AutoExposure.Snap(); }
         void SetAutoExposureEnabled(bool e) { m_AutoExposureEnabled = e; }
         // Esposti per debug HUD
         GpuTexture* GetHDRResult() { return m_HDRTarget.GetColorTexture(0); }
