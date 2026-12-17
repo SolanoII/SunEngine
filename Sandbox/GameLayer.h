@@ -570,6 +570,7 @@ namespace SunEngine {
         std::vector<VsBotPlayer> VsBotMakeRoster(int tierIdx, const std::vector<std::pair<std::uint64_t, std::string>>& humans);   // giocatori veri + bot misti
         bool VsBotLaunch(int tierIdx, std::vector<VsBotPlayer> players);
         std::string VsBotPickMap() const;
+        std::string m_VsBotMapChoice;              // mappa scelta nello schieramento (vuota = a caso); in squadra vale quella del capo
         std::string m_VsBotMap;                    // mappa della battaglia in corso   // scena, la mia squadra, i bot (se li simulo io)
         int VsBotMeIndex() const;                          // la mia riga nel roster (-1 = nessuna)
         void VsBotFinish(int winnerTeam, int why);         // fine partita: vincitore (-1 pari) e motivo (0 eliminazione, 1 punti, 2 parita')

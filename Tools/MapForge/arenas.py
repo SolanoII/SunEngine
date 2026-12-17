@@ -33,7 +33,8 @@ WOOD = [0.33, 0.24, 0.16, 1]
 
 # misure dei modelli Sketchfab (x, y, z in metri), lette dai .glb: servono per scalarli sui blocchi
 MS = {
-    'sf_mattoni_macerie': (4.0, 1.34, 3.3), 'sf_mattoni_mucchio': (2.4, 0.81, 2.26), 'sf_cemento_macerie': (2.34, 0.71, 2.4),
+    'sf_mattoni_macerie': (4.0, 1.34, 3.3), 'concrete_rubble': (3.0, 1.25, 2.5),   # macerie: le nostre (la scansione si stira sui fianchi)
+    'sf_mattoni_mucchio': (2.4, 0.81, 2.26), 'sf_cemento_macerie': (2.34, 0.71, 2.4),
     'sf_macchina': (2.18, 1.85, 2.2), 'sf_quadro_rotto': (1.36, 1.36, 1.4), 'sf_cisternetta': (1.62, 2.8, 1.44),
     'sf_calderone': (0.56, 0.7, 0.48),
 }
@@ -165,7 +166,7 @@ def piana():
     m.wall_z(cx - 6, cz - 5, cz + 6, 3.2, 0.8, STONE, 'stone', (cz,), 1.6)
     m.wall_z(cx + 6, cz - 5, cz + 3, 2.2, 0.8, STONE, 'stone')                            # muro est crollato a meta'
     m.wall_x(cx - 6, cx - 1, cz + 6, 2.6, 0.8, STONE, 'stone')
-    m.dressed('sf_mattoni_macerie', cx + 3.5, cz + 6.5, 0.0, (3.0, 1.0, 2.0), MS['sf_mattoni_macerie'], RUBBLE, 'rubble')   # macerie dell'abside
+    m.dressed('concrete_rubble', cx + 3.5, cz + 6.5, 0.0, (3.0, 1.0, 2.0), MS['concrete_rubble'], RUBBLE, 'rubble')   # macerie dell'abside
     m.block(cx - 6, 0, cz - 5, 2.4, 6.5, 2.4, STONE, 'stone')                              # campanile mozzo
     for k in range(3): m.block(cx - 2 + k * 2.2, 0, cz + 1.0, 0.8, 0.5, 2.6, WOOD, 'wood')    # panche rovesciate
     m.prop('grave_cross', cx + 8.5, cz + 2.0, 10); m.block(cx + 8.5, 0, cz + 2.0, 0.2, 1.55, 0.2, TRUNK, 'wood', hidden=True)
@@ -197,10 +198,10 @@ def piana():
             m.deco('sf_mattoni_mucchio', x + 1.5, 3.7, x * 23.0, (1.3, 0.5, 1.3), RUBBLE, 'rubble', scale=0.6)   # pietre cadute ai piedi
         else:
             m.block(x, 0, 5.0, 2.2, 2.0, 2.2, STONE, 'stone')
-            m.dressed('sf_mattoni_macerie', x + 1.5, 8.0, 0.0, (5.0, 1.2, 2.0), MS['sf_mattoni_macerie'], RUBBLE, 'rubble')
+            m.dressed('concrete_rubble', x + 1.5, 8.0, 0.0, (5.0, 1.2, 2.0), MS['concrete_rubble'], RUBBLE, 'rubble')
     m.block(10.5, 6.0, 5.0, 9.2, 1.2, 2.2, STONE, 'stone')                                 # arco rimasto in piedi (sopra la testa)
-    m.dressed('sf_mattoni_macerie', 0, 0, 0.0, (3.0, 1.4, 3.0), MS['sf_mattoni_macerie'], RUBBLE, 'rubble', out=m.SHARED)   # pilastro crollato al centro
-    for sgn in (1, -1): m.dressed('sf_mattoni_macerie', sgn * 3.5, sgn * -1.0, 0.0 if sgn > 0 else 180.0, (5.0, 1.1, 1.6), MS['sf_mattoni_macerie'], RUBBLE, 'rubble', out=m.SHARED)
+    m.dressed('concrete_rubble', 0, 0, 0.0, (3.0, 1.4, 3.0), MS['concrete_rubble'], RUBBLE, 'rubble', out=m.SHARED)   # pilastro crollato al centro
+    for sgn in (1, -1): m.dressed('concrete_rubble', sgn * 3.5, sgn * -1.0, 0.0 if sgn > 0 else 180.0, (5.0, 1.1, 1.6), MS['concrete_rubble'], RUBBLE, 'rubble', out=m.SHARED)
     # massi e alberi morti sparsi: ripari isolati in campo aperto
     taken = [(cx, cz, 9.0), (tx, 20.0, 8.0), (0, 0, 6.0), (-14, 5, 3), (-7, 5, 4), (7, 5, 3), (14, 5, 3)]
     def free(x, z, r): return all(math.hypot(x - a, z - b) > c + r for a, b, c in taken) and abs(z - 54) > 2 and abs(z - 40) > 2

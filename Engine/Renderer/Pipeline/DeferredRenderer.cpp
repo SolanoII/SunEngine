@@ -1065,6 +1065,13 @@ void main() {
     float ssao = u_UseSSAO == 1 ? pow(texture(u_SSAO, v_TexCoord).r, u_SSAOStrength) : 1.0;
     vec3 ambient = ComputeAmbient(N, V, albedo, roughness, metallic, ao * ssao, worldPos, viewDist);
     Lo *= mix(1.0, ssao, 0.25);   // un filo anche sulla luce diretta: gli oggetti "toccano" il terreno
+    if (normalSample.a > 1.5) {
+        // corpi delle unita': un riempimento e un bordo di luce dal lato della camera, come nei giochi a squadre,
+        // perche' una sagoma in ombra contro un muro in ombra si legga sempre (il look resta scuro)
+        float edge = pow(1.0 - clamp(dot(N, V), 0.0, 1.0), 2.5);
+        vec3 fillCol = (u_AtmoOn == 1 ? mix(u_Horizon, vec3(0.6), 0.5) : u_AmbientSkyColor);
+        ambient = ambient * 1.6 + albedo * fillCol * 0.10 * u_AmbientIntensity + fillCol * edge * 0.22 * u_AmbientIntensity;
+    }
     if (sss > 0.0) {
         // peluria e sebo: un leggero alone sul bordo controluce, e un'ambiente un po' piu' caldo
         float rim = pow(1.0 - NdotV, 4.0) * 0.18 * sss;
@@ -1389,6 +1396,7 @@ uniform int   u_UseTexture;   // 1 = strato di vestito con texture
 uniform sampler2D u_Albedo;
 uniform float u_TexScale;     // ripetizioni per unita' del modello
 uniform float u_AlphaCut;     // alpha sotto soglia = buco (stracci)
+uniform int u_Unit;           // corpo di un'unita': segnato nell'alfa delle normali (2) per il riempimento
 // Modelli d'autore (AuthoredModel.h): texture PBR sulle coordinate UV del modello, al posto dei dettagli procedurali
 uniform int   u_Authored;
 uniform sampler2D u_TexAlbedo;     // unita' 1, sRGB
@@ -1685,7 +1693,7 @@ R"(                aoTex *= mix(1.0, sd.a, k * 0.7);
         }
     }
     out_Albedo   = vec4(color.rgb, color.a * aoTex);   // alfa del G-Buffer = occlusione ambientale
-    out_Normal   = vec4(N, 1.0);
+    out_Normal   = vec4(N, u_Unit == 1 ? 2.0 : 1.0);
     out_Material = vec4(rough, metal, emissive, subsurface);
 }
 )";
@@ -2725,6 +2733,7 @@ R"(                aoTex *= mix(1.0, sd.a, k * 0.7);
         if (mat && mat->hidden) return;
         m_GBufferSkinnedShader->SetInt("u_Detail", (invHeight > 0.0f && !mat) ? detail : 0);
         m_GBufferSkinnedShader->SetInt("u_Authored", mat ? 1 : 0);
+        m_GBufferSkinnedShader->SetInt("u_Unit", m_UnitDraw ? 1 : 0);
         if (mat) {
             // modello d'autore: texture del materiale sulle unita' 1-4, fattori al posto di rugosita'/metallo del chiamante
             auto bindTex = [&](const std::shared_ptr<GpuTexture>& t, int unit, const char* sampler, const char* flag) {

@@ -26,7 +26,7 @@ namespace SunEngine {
         bool enabled = true;
         // Stile 2 (Tools/ModelForge/ART_DIRECTION.md): cielo piu' basso e sporco, nebbia piu' densa e scura con i
         // raggi del sole, neri profondi. I profili salvati con lo stile 1 ripartono da questi valori.
-        static constexpr int kStyleVersion = 4;   // 3: cielo fotografico (hdri); 4: resa "ferro e fango" (dic 2026)
+        static constexpr int kStyleVersion = 6;   // 3: cielo fotografico (hdri); 4: resa "ferro e fango" (dic 2026); 5: ombre meno nere; 6: luminoso ma grimdark (colori spenti, cielo di smog, niente neri)
         glm::vec3 zenith{ 0.055f, 0.06f, 0.075f };       // cielo in alto
         glm::vec3 horizon{ 0.40f, 0.285f, 0.195f };    // orizzonte (smog, polvere)
         glm::vec3 ground{ 0.10f, 0.08f, 0.06f };       // sotto l'orizzonte
@@ -34,20 +34,20 @@ namespace SunEngine {
         float fogDensity = 0.005f;                     // nebbia (per metro)
         float fogHeightFalloff = 0.08f;                // quanto si dirada salendo
         float fogBaseHeight = 0.0f;
-        glm::vec3 fogColor{ 0.15f, 0.13f, 0.11f };      // nebbia scura: il fango resta marrone anche lontano
+        glm::vec3 fogColor{ 0.30f, 0.27f, 0.23f };      // foschia di smog grigio-bruna: lontano tutto sbiadisce, non annerisce
         float dust = 0.5f;                             // polvere che si muove nel vento (variazione della nebbia)
         float shafts = 1.0f;                           // raggi di luce volumetrici (ombre del sole nella nebbia)
         // cielo fotografico (GameData/Textures/Sky/sky.hdr): cielo visibile, riflessi e luce d'ambiente
         bool hdri = true;
-        float hdriIntensity = 0.12f;
+        float hdriIntensity = 0.34f;                   // 0.12 schiacciava le facce in ombra nel nero
         glm::vec3 hdriTint{ 1.08f, 0.92f, 0.76f };     // smog caldo sopra un cielo grigio
         float hdriYaw = 0.0f;                          // gradi: gira il cielo (la parte chiara verso il sole)
         // correzione colore (dopo il tonemap)
         float saturation = 0.7f;
-        float contrast = 1.35f;
-        float vignette = 0.38f;
+        float contrast = 1.18f;
+        float vignette = 0.3f;
         float grain = 0.018f;
-        float blackPoint = 0.03f;                     // neri schiacciati
+        float blackPoint = 0.006f;                    // il grimdark lo fanno i colori spenti e lo smog, non il buio
         float aberration = 0.0f;                       // aberrazione cromatica ai bordi (spenta: sdoppiava i contorni)
         glm::vec3 shadowTint{ 0.86f, 0.95f, 1.10f };   // ombre fredde
         glm::vec3 highlightTint{ 1.08f, 1.00f, 0.86f };// luci calde
@@ -172,6 +172,9 @@ namespace SunEngine {
         };
         // boneMatrices = transform di ogni osso (dal Animator).
 // Il chiamante deve aver già bindato il GBuffer (BeginGeometryPass).
+        // Corpi delle unita': fra Begin e End i disegni skinnati sono segnati come unita' (riempimento e bordo di luce)
+        void BeginUnit() { m_UnitDraw = true; }
+        void EndUnit() { m_UnitDraw = false; }
         void DrawSkinnedMesh(
             const SkinnedMesh& mesh,
             const glm::mat4& model,
@@ -227,6 +230,7 @@ namespace SunEngine {
         struct CloakCube { glm::mat4 model; float amount; };
         struct CloakSkinned { const SkinnedMesh* mesh; glm::mat4 model; std::vector<glm::mat4> bones; float amount; };
         bool m_CloakCapture = false;
+        bool m_UnitDraw = false;   // si stanno disegnando i corpi delle unita': segnati nel G-Buffer per la luce di riempimento
         float m_CloakAmount = 0.0f;
         float m_CloakTime = 0.0f;
         std::vector<CloakCube> m_CloakCubes;

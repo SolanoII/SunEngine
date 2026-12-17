@@ -114,6 +114,7 @@ namespace SunEngine {
 
                 // 0. MODELLO SKINNATO FBX (nuova priorità più alta)
                 if (auto* skinnedInst = scene.GetRegistry().try_get<SkinnedModelInstanceComponent>(entity)) {
+                    struct UnitScope { DeferredRenderer& d; UnitScope(DeferredRenderer& r) : d(r) { d.BeginUnit(); } ~UnitScope() { d.EndUnit(); } } unitScope(deferred);
                     if (skinnedInst->sourceModel && skinnedInst->boneMatrices) {
                         // fuori dalla vista (personaggio alle spalle della camera): niente da disegnare
                         if (!deferred.IsSphereVisible(transform.Position + glm::vec3(0.0f, 1.2f, 0.0f), 2.2f)) continue;

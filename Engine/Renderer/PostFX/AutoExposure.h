@@ -53,7 +53,7 @@ namespace SunEngine {
         float m_Speed = 1.5f;
         float m_MinExposure = 0.05f;
         float m_MaxExposure = 8.0f;
-        float m_KeyValue = 0.10f;   // resa "ferro e fango" (dic 2026): era 0.15  // grigio medio piu' basso del solito (0.18): immagine scura, da guerra (ART_DIRECTION.md)
+        float m_KeyValue = 0.16f;   // resa "ferro e fango" (dic 2026): era 0.15  // grigio medio piu' basso del solito (0.18): immagine scura, da guerra (ART_DIRECTION.md)
 
         static constexpr int LUM_SIZE = 16;
     };

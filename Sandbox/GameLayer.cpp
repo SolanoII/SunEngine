@@ -55,6 +55,14 @@ extern std::string FindValidDir(const std::string& targetDirName);
 
 namespace SunEngine {
 
+    // Campi di battaglia del Vs Bot (scelta nello schieramento)
+    namespace { struct VsBotMapInfo { const char* id; const char* name; const char* sub; };
+        const VsBotMapInfo kVsBotMaps[] = {
+            { "vsbot_trincee",  "Trincee di Solemnace", "trincee, crateri, terra di nessuno" },
+            { "vsbot_piana",    "Piana di Grauvel",     "aperta, acquedotto e cappella" },
+            { "vsbot_fonderia", "Fonderia di Kessel",   "stretta e verticale, edifici" },
+            { "vsbot_metro",    "Scalo di Tiefenbahn",  "binari, vagoni e tunnel" } }; }
+
     // Cartella del modello d'autore per ogni corpo (GameData/Models/Characters/<cartella>/)
     static std::string AuthoredFolderOf(const std::string& label) {
         if (label == "candidato") return "candidate";
@@ -9037,12 +9045,17 @@ namespace SunEngine {
         for (const auto& m : kModes) if (m.idx == m_SelectedEventIndex) modeName = m.name;
 
         // mappe per Sandbox e Incursione (l'id e' quello del file: lo salva il profilo)
-        static const char* kMapIds[] = { "warzone_sector4", "vaulting_test" };
-        static const char* kMapNames[] = { "Vespera IV - Terza Serra", "Testing Lobby" };
+        static const char* kMapIds[] = { "warzone_sector4", "vaulting_test", "vsbot_trincee", "vsbot_piana", "vsbot_fonderia", "vsbot_metro" };
+        static const char* kMapNames[] = { "Vespera IV - Terza Serra", "Testing Lobby", "Trincee di Solemnace", "Piana di Grauvel", "Fonderia di Kessel", "Scalo di Tiefenbahn" };
         static const char* kMapDesc[] = { "La piattaforma orbitale caduta, le serre, la linea della milizia.",
-                                          "Ostacoli da scavalcare e campo da tiro." };
+                                          "Ostacoli da scavalcare e campo da tiro.",
+                                          "Trincee, crateri e filo spinato in terra di nessuno.",
+                                          "Campi aperti, l'acquedotto spezzato e la cappella.",
+                                          "Edifici di mattoni, capannoni e vicoli stretti.",
+                                          "Binari, vagoni sventrati e tunnel." };
+        constexpr int kMapCount = static_cast<int>(sizeof(kMapIds) / sizeof(kMapIds[0]));
         std::string mapName = m_SelectedMapId;
-        for (int i = 0; i < 2; ++i) if (m_SelectedMapId == kMapIds[i]) mapName = kMapNames[i];
+        for (int i = 0; i < kMapCount; ++i) if (m_SelectedMapId == kMapIds[i]) mapName = kMapNames[i];
 
         // ---- barra dei passi ----
         {
@@ -9276,16 +9289,16 @@ namespace SunEngine {
                     text(d3, Ui::FontBody(), ImVec2(o.x, y), Ui::Col::Phosphor, "La mappa e la modalita' le sceglie il capo del gruppo: quando avvia, entri con lui con le unita' scelte al passo 2.", W);
                     y += 40.0f;
                 }
-                const float gap = 18.0f, cw = (W - gap) * 0.5f, ch = 92.0f;
-                for (int i = 0; i < 2; ++i) {
-                    const ImVec2 a(o.x + i * (cw + gap), y);
+                const float gap = 18.0f, cw = (W - 2.0f * gap) / 3.0f, ch = 92.0f;
+                for (int i = 0; i < kMapCount; ++i) {
+                    const ImVec2 a(o.x + (i % 3) * (cw + gap), y + (i / 3) * (ch + 14.0f));
                     const bool sel = m_SelectedMapId == kMapIds[i];
                     char id[16]; std::snprintf(id, sizeof(id), "##map%d", i);
                     if (card(d3, id, a, ImVec2(cw, ch), sel, chooser, Ui::Col::Gold)) m_SelectedMapId = kMapIds[i];
                     text(d3, Ui::FontHeading(), ImVec2(a.x + 24.0f, a.y + 18.0f), Ui::Col::Bone, kMapNames[i]);
                     text(d3, Ui::FontBody(), ImVec2(a.x + 24.0f, a.y + 24.0f + Ui::FontHeading()->FontSize), sel ? Ui::Col::Bone : Ui::Col::Ash, kMapDesc[i], cw - 48.0f);
                 }
-                y += ch + 16.0f;
+                y += ((kMapCount + 2) / 3) * (ch + 14.0f) + 2.0f;
                 ImGui::SetCursorScreenPos(ImVec2(o.x, y));
                 if (chooser) {
                     ImGui::TextColored(Ui::Col::Ash, "Oppure l'id di un'altra mappa (file in GameData/Maps):");
@@ -9953,6 +9966,25 @@ namespace SunEngine {
             dl->AddText(fB, fB->FontSize, ImVec2(o.x, y), Ui::U32(Ui::Col::Ember), (capProblem + ". Torna alla squadra per cambiarla.").c_str());
             y += fB->FontSize + 10.0f;
         }
+        // Campo di battaglia: a caso oppure uno preciso (in squadra lo sceglie il capo)
+        {
+            dl->AddText(fS, fS->FontSize, ImVec2(o.x, y), Ui::U32(Ui::Col::Gold), "CAMPO DI BATTAGLIA");
+            y += fS->FontSize + 6.0f;
+            constexpr int kN = 1 + static_cast<int>(sizeof(kVsBotMaps) / sizeof(kVsBotMaps[0]));
+            const float mg = 12.0f, mw = (W - (kN - 1) * mg) / kN, mh = 62.0f;
+            for (int k = 0; k < kN; ++k) {
+                const bool rnd = k == 0;
+                const char* id = rnd ? "" : kVsBotMaps[k - 1].id;
+                ImGui::SetCursorScreenPos(ImVec2(o.x + k * (mw + mg), y));
+                char wid[48]; std::snprintf(wid, sizeof(wid), "##vsbotmap%d", k);
+                const bool sel = m_VsBotMapChoice == id;
+                if (!canStart) ImGui::BeginDisabled();
+                if (Ui::ListItem(wid, rnd ? "A caso" : kVsBotMaps[k - 1].name, rnd ? "una diversa a ogni battaglia" : kVsBotMaps[k - 1].sub, sel, ImVec2(mw, mh)))
+                    m_VsBotMapChoice = id;
+                if (!canStart) ImGui::EndDisabled();
+            }
+            y += mh + 16.0f;
+        }
         const float gap = 18.0f, cw = (W - 2.0f * gap) / 3.0f, ch = 250.0f;
         int okCount = 0;
         for (int i = 0; i < 3; ++i) {
@@ -10335,11 +10367,12 @@ namespace SunEngine {
 
     // Avvio comune (da solo o in squadra): scena, mappa, basi, la mia squadra (quella dello schieramento, entro il cap
     // della coda), i bot in campo se li simulo io. Poi 20 secondi di riscaldamento chiusi nelle basi.
-    // Mappe del Vs Bot: a ogni battaglia una a caso (SUN_VSBOT_MAP=<id> la fissa, per le prove)
+    // Mappe del Vs Bot: quella scelta nello schieramento, oppure una a caso a ogni battaglia (SUN_VSBOT_MAP=<id> la fissa, per le prove)
     std::string GameLayer::VsBotPickMap() const {
         static const char* kMaps[] = { "vsbot_trincee", "vsbot_piana", "vsbot_fonderia", "vsbot_metro" };
         constexpr int kMapCount = static_cast<int>(sizeof(kMaps) / sizeof(kMaps[0]));
         if (const char* f = std::getenv("SUN_VSBOT_MAP"); f && *f) return f;
+        if (!m_VsBotMapChoice.empty()) return m_VsBotMapChoice;
         static std::mt19937 rng{ std::random_device{}() };
         return kMaps[std::uniform_int_distribution<int>(0, kMapCount - 1)(rng)];
     }

@@ -1009,11 +1009,11 @@
     1
    ],
    "material": "rubble",
-   "stand_in": "sf_mattoni_macerie"
+   "stand_in": "concrete_rubble"
   },
   {
    "type": "prop",
-   "model": "sf_mattoni_macerie",
+   "model": "concrete_rubble",
    "position": [
     -30.5,
     0.0,
@@ -1021,9 +1021,9 @@
    ],
    "yaw": 0.0,
    "scale": [
-    0.75,
-    0.746,
-    0.606
+    1.0,
+    0.8,
+    0.8
    ]
   },
   {
@@ -1771,11 +1771,11 @@
     1
    ],
    "material": "rubble",
-   "stand_in": "sf_mattoni_macerie"
+   "stand_in": "concrete_rubble"
   },
   {
    "type": "prop",
-   "model": "sf_mattoni_macerie",
+   "model": "concrete_rubble",
    "position": [
     -5.5,
     0.0,
@@ -1783,9 +1783,9 @@
    ],
    "yaw": 0.0,
    "scale": [
-    1.25,
-    0.896,
-    0.606
+    1.667,
+    0.96,
+    0.8
    ]
   },
   {
@@ -3917,11 +3917,11 @@
     1
    ],
    "material": "rubble",
-   "stand_in": "sf_mattoni_macerie"
+   "stand_in": "concrete_rubble"
   },
   {
    "type": "prop",
-   "model": "sf_mattoni_macerie",
+   "model": "concrete_rubble",
    "position": [
     30.5,
     0.0,
@@ -3929,9 +3929,9 @@
    ],
    "yaw": 180.0,
    "scale": [
-    0.75,
-    0.746,
-    0.606
+    1.0,
+    0.8,
+    0.8
    ]
   },
   {
@@ -4679,11 +4679,11 @@
     1
    ],
    "material": "rubble",
-   "stand_in": "sf_mattoni_macerie"
+   "stand_in": "concrete_rubble"
   },
   {
    "type": "prop",
-   "model": "sf_mattoni_macerie",
+   "model": "concrete_rubble",
    "position": [
     5.5,
     0.0,
@@ -4691,9 +4691,9 @@
    ],
    "yaw": 180.0,
    "scale": [
-    1.25,
-    0.896,
-    0.606
+    1.667,
+    0.96,
+    0.8
    ]
   },
   {
@@ -6184,11 +6184,11 @@
     1
    ],
    "material": "rubble",
-   "stand_in": "sf_mattoni_macerie"
+   "stand_in": "concrete_rubble"
   },
   {
    "type": "prop",
-   "model": "sf_mattoni_macerie",
+   "model": "concrete_rubble",
    "position": [
     0,
     0.0,
@@ -6196,9 +6196,9 @@
    ],
    "yaw": 0.0,
    "scale": [
-    0.75,
-    1.045,
-    0.909
+    1.0,
+    1.12,
+    1.2
    ]
   },
   {
@@ -6220,11 +6220,11 @@
     1
    ],
    "material": "rubble",
-   "stand_in": "sf_mattoni_macerie"
+   "stand_in": "concrete_rubble"
   },
   {
    "type": "prop",
-   "model": "sf_mattoni_macerie",
+   "model": "concrete_rubble",
    "position": [
     3.5,
     0.0,
@@ -6232,9 +6232,9 @@
    ],
    "yaw": 0.0,
    "scale": [
-    1.25,
-    0.821,
-    0.485
+    1.667,
+    0.88,
+    0.64
    ]
   },
   {
@@ -6256,11 +6256,11 @@
     1
    ],
    "material": "rubble",
-   "stand_in": "sf_mattoni_macerie"
+   "stand_in": "concrete_rubble"
   },
   {
    "type": "prop",
-   "model": "sf_mattoni_macerie",
+   "model": "concrete_rubble",
    "position": [
     -3.5,
     0.0,
@@ -6268,9 +6268,9 @@
    ],
    "yaw": 180.0,
    "scale": [
-    1.25,
-    0.821,
-    0.485
+    1.667,
+    0.88,
+    0.64
    ]
   },
   {
